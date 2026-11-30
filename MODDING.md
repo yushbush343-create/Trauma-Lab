@@ -1,6 +1,12 @@
 # Modding Bloody Lab with code
 
-Drop `.js` and `.css` files into the app's mods folder. No rebuild or zip needed. Restart the app to reload them.
+## Easiest: import inside the app
+Open **Mods** on the start screen and tap the import button. Pick one or more `.js` / `.css` files (zip kits still work too). A "JS mods" box under the button lists what you imported, with a Remove button for each. A new mod runs immediately; restart the app to apply an updated or removed one.
+
+If the game fails to start with JS mods on, they turn themselves off on the next launch; remove the bad mod, then tap **Turn on**.
+
+## Or: the mods folder
+Drop `.js` and `.css` files into the app's mods folder. Restart the app to reload them.
 
 Folder on the phone (created on first launch):
 `Android/data/com.abyn.bloodylab/files/mods/`

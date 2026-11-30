@@ -1,4 +1,4 @@
-package com.abynotic.traumalab;
+package com.abyn.bloodylab;
 
 import android.app.Activity;
 import android.os.Bundle;

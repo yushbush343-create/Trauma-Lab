@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE"/>
-    <application android:label="Trauma Lab" android:icon="@mipmap/ic_launcher"
+    <application android:label="Bloody Lab" android:icon="@mipmap/ic_launcher"
         android:allowBackup="true" android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <activity android:name=".MainActivity" android:exported="true"

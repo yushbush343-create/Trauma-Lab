@@ -12,5 +12,5 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: TraumaLab-debug-apk
+          name: BloodyLab-debug-apk
           path: app/build/outputs/apk/debug/*.apk

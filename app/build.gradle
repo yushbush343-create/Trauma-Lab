@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
+base.archivesName = 'BloodyLab'
 android {
-    base.archivesName = 'BloodyLab'
     namespace 'com.abyn.bloodylab'
     compileSdk 34
     defaultConfig {

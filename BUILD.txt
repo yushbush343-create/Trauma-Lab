@@ -1,0 +1,4 @@
+Build: open this folder in Android Studio (Gradle sync, JDK 17), then Build > Build APK(s).
+Or CLI with Android SDK installed: gradle assembleDebug  -> app/build/outputs/apk/debug/
+For Play Store / sideload release: Build > Generate Signed Bundle/APK with your own keystore.
+Game lives in app/src/main/assets/index.html.

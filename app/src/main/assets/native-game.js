@@ -1,3 +1,50 @@
+/* Core game content: 30 built-in melee weapons and localized character frost rendering.
+   Loaded as an app asset by MainActivity; this is not part of the user mod loader. */
+(function(){
+  if(window.__nativeGameContentLoaded)return;
+  try{
+    function nativeFrostMark(seg,s,w,strength=1){
+      if(!seg||seg.gone||!Number.isFinite(s)||!Number.isFinite(w))return;
+      const marks=seg.__nativeFrost||(seg.__nativeFrost=[]);
+      for(let i=marks.length-1;i>=0;i--)if(T-marks[i].t>=marks[i].life)marks.splice(i,1);
+      marks.push({s,w,r:clamp(1.2+.9*strength,1.2,3.4),t:T,life:5.5,seed:Math.random()*6.283});
+      if(marks.length>12)marks.shift();
+    }
+    function drawNativeFrostSkin(c,seg){
+      const marks=seg.__nativeFrost;
+      if(!marks||!marks.length)return;
+      c.save();setLocal(c,seg);
+      for(const f of marks){
+        const age=T-f.t,fade=clamp(Math.min(age/.08,(f.life-age)/.8),0,1);
+        if(fade<=0)continue;
+        c.save();c.globalAlpha*=fade*.9;
+        c.fillStyle="rgba(105,205,255,.26)";
+        ell(c,f.w,f.s,f.r*1.3,f.r*.76,.16*Math.sin(f.seed));c.fill();
+        c.strokeStyle="rgba(220,248,255,.94)";c.lineWidth=.24;
+        ell(c,f.w,f.s,f.r*1.3,f.r*.76,.16*Math.sin(f.seed));c.stroke();
+        for(let k=0;k<3;k++){
+          const a=f.seed+k*2.094,x=f.w+Math.cos(a)*f.r*.34,y=f.s+Math.sin(a)*f.r*.24;
+          c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*f.r*.72,y+Math.sin(a)*f.r*.62);c.stroke();
+        }
+        c.fillStyle="rgba(245,253,255,.96)";
+        for(let k=0;k<4;k++){const a=f.seed+k*1.571;c.beginPath();c.arc(f.w+Math.cos(a)*f.r*.72,f.s+Math.sin(a)*f.r*.44,.15,0,6.283);c.fill();}
+        c.restore();
+      }
+      c.restore();
+    }
+    const oldSkinKey=skinKey;
+    skinKey=function(seg){
+      const key=oldSkinKey.apply(this,arguments);
+      if(key&&seg.__nativeFrost&&seg.__nativeFrost.length)
+        key[0]+="|NF"+seg.__nativeFrost.map(f=>Math.max(0,Math.floor((f.t+f.life-T)*4))).join(",");
+      return key;
+    };
+    const oldDrawSkinFlesh=drawSkinFlesh;
+    drawSkinFlesh=function(seg){
+      const result=oldDrawSkinFlesh.apply(this,arguments);
+      drawNativeFrostSkin(SKC?SKC.cx:sctx,seg);
+      return result;
+    };
 // Bloody Lab melee pack: 30 new melee weapons, each with its own shape, art and on-hit effect.
 // Runs once the game has booted. Weapons are registered through the game's own tables (MWDEF, TOOLS, MODX).
 (function () {
@@ -436,7 +483,7 @@
     drug: (h, id) => inject(id, h.x, h.y),
     pain: (h, p) => hurt(h.seg, h.s, h.wd, p),
     bleed: (h, k) => { const w = lastWound(h.seg, 'cut'); if (w) w.bleed = Math.min(6, w.bleed * k + 0.05); },
-    cold: (h, d) => { V.temp = Math.max(20, V.temp - d); FX.push({ k: 'ring', x: h.x, y: h.y, t: 0, life: 0.25 }); },
+    cold: (h, d) => { V.temp = Math.max(20, V.temp - d); nativeFrostMark(h.seg, h.s, h.wd, 1); FX.push({ k: 'ring', x: h.x, y: h.y, t: 0, life: 0.25 }); },
     rad: (h, g) => { V.rad += g; V.radT = T; },
     fever: (h, d) => { V.temp = Math.min(42, V.temp + d); },
     nausea: (h, d) => { const g = gutS(); g.irr = Math.min(1.2, (g.irr || 0) + d); },
@@ -564,7 +611,13 @@
 
   // Item ids carry the game's "mod." prefix so its own mod code (art, resets) treats them as mod items.
   for (const w of LIST) { w.key = w.id; w.id = 'mod.bl_' + w.key; REG[w.id] = w; BYNAME[w.n] = w; }
-  window.BL_MELEE = { REG, E, nearest, apply }; // for other mods and tests
   hooks();
   register();
+})();
+
+    window.__nativeGameContentLoaded=true;
+  }catch(e){
+    try{AndroidMods.toast("Native game content: "+(e&&e.message||e));}catch(_){}
+    console.error("Native game content failed",e);
+  }
 })();

@@ -16,6 +16,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.util.Arrays;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -68,14 +69,10 @@ public class MainActivity extends Activity {
                 try (DataInputStream in = new DataInputStream(new FileInputStream(f))) { in.readFully(bytes); }
                 mods.put(new JSONArray().put(f.getName()).put(new String(bytes, "UTF-8")));
             }
-            // Built-in packs (assets/builtin/*.js) always run, in filename order.
-            JSONArray builtin = new JSONArray();
-            String[] names = getAssets().list("builtin");
-            if (names != null) {
-                Arrays.sort(names);
-                for (String n : names) builtin.put(new JSONArray().put(n).put(readAsset("builtin/" + n)));
-            }
-            web.evaluateJavascript("window.__folderMods=" + mods + ";window.__builtin=" + builtin + ";" + readAsset("mods-loader.js"), null);
+            // Native weapons/rendering are bundled game source, separate from the optional user mod loader.
+            String nativeCode = readAsset("native-game.js");
+            String nativeLoad = "(function(){if(window.__nativeGameContentLoaded)return;var s=document.createElement('script');s.textContent=" + JSONObject.quote(nativeCode) + ";document.head.appendChild(s);})();";
+            web.evaluateJavascript(nativeLoad + "window.__folderMods=" + mods + ";window.__builtin=[];" + readAsset("mods-loader.js"), null);
         } catch (Exception e) {
             toastUi("Mods not loaded: " + e);
         }

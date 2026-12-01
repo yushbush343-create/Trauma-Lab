@@ -21,6 +21,66 @@
   const TAG = 'Lab Expansion';
   const PIXELS = 12;
 
+  // Visible, self-contained hit feedback. This does not depend on undocumented game FX.
+  const VISUAL_CSS = `
+    #blx-fx-layer { position:fixed; inset:0; z-index:2147483000; pointer-events:none; overflow:hidden; }
+    .blx-flash { position:absolute; inset:0; opacity:0; animation:blx-flash .72s ease-out forwards; }
+    .blx-banner { position:absolute; left:50%; top:14%; transform:translate(-50%,-12px) scale(.92);
+      min-width:190px; max-width:86vw; padding:12px 18px; border:1px solid var(--fx);
+      border-radius:14px; background:rgba(8,15,28,.88); color:#fff; text-align:center;
+      font:700 14px/1.35 system-ui,sans-serif; letter-spacing:.08em;
+      box-shadow:0 0 24px var(--fx), inset 0 0 18px rgba(255,255,255,.08);
+      text-shadow:0 0 12px var(--fx); animation:blx-banner 1.8s ease-out forwards; }
+    .blx-icon { display:block; font-size:30px; line-height:1.2; margin-bottom:4px; }
+    .blx-shard { position:absolute; width:9px; height:34px; border-radius:8px;
+      background:linear-gradient(180deg,transparent,var(--fx),#fff,transparent);
+      filter:drop-shadow(0 0 7px var(--fx)); animation:blx-shard 1.25s ease-out forwards; }
+    @keyframes blx-flash { 0%{opacity:.32} 100%{opacity:0} }
+    @keyframes blx-banner { 0%{opacity:0;transform:translate(-50%,-12px) scale(.92)}
+      12%{opacity:1;transform:translate(-50%,0) scale(1)} 72%{opacity:1}
+      100%{opacity:0;transform:translate(-50%,-18px) scale(.98)} }
+    @keyframes blx-shard { 0%{opacity:0;transform:translateY(-20px) rotate(0)}
+      20%{opacity:1} 100%{opacity:0;transform:translateY(70px) rotate(100deg)} }
+  `;
+  function ensureVisualLayer() {
+    if (!document.getElementById('blx-fx-style')) {
+      const style = document.createElement('style');
+      style.id = 'blx-fx-style'; style.textContent = VISUAL_CSS;
+      (document.head || document.documentElement).appendChild(style);
+    }
+    let layer = document.getElementById('blx-fx-layer');
+    if (!layer) { layer = document.createElement('div'); layer.id = 'blx-fx-layer'; document.body.appendChild(layer); }
+    return layer;
+  }
+  function showVisual(kind, title, subtitle, color, icon) {
+    try {
+      const layer = ensureVisualLayer();
+      const flash = document.createElement('div');
+      flash.className = 'blx-flash';
+      flash.style.background = 'radial-gradient(ellipse at center, transparent 30%, ' + color + ' 160%)';
+      const banner = document.createElement('div');
+      banner.className = 'blx-banner'; banner.style.setProperty('--fx', color);
+      banner.innerHTML = '<span class="blx-icon"></span><span class="blx-title"></span><small class="blx-sub"></small>';
+      banner.querySelector('.blx-icon').textContent = icon;
+      banner.querySelector('.blx-title').textContent = title;
+      banner.querySelector('.blx-sub').textContent = subtitle;
+      layer.append(flash, banner);
+      if (kind === 'frost') {
+        for (let i = 0; i < 12; i++) {
+          const shard = document.createElement('i'); shard.className = 'blx-shard';
+          shard.style.setProperty('--fx', color);
+          shard.style.left = (5 + Math.random() * 90) + '%';
+          shard.style.top = (8 + Math.random() * 75) + '%';
+          shard.style.animationDelay = (Math.random() * .18) + 's';
+          shard.style.transform = 'rotate(' + (Math.random() * 90 - 45) + 'deg)';
+          layer.appendChild(shard);
+          setTimeout(() => shard.remove(), 1500);
+        }
+      }
+      setTimeout(() => { flash.remove(); banner.remove(); }, 2100);
+    } catch (err) { console.warn('Lab Expansion visual:', err); }
+  }
+
   // These are game-only status effects provided by Bloody Lab's existing systems.
   const WEAPONS = [
     {
@@ -39,7 +99,7 @@
         c.strokeStyle = '#35bfff'; c.lineWidth = 0.35;
         for (let x = 36; x < 82; x += 11) { c.beginPath(); c.moveTo(x, -1); c.lineTo(x + 3, 0.7); c.lineTo(x + 6, -0.8); c.stroke(); }
       },
-      fx(h) { E.zap(h); E.say(h, 'arc pulse discharged', 1); }
+      fx(h) { E.zap(h); showVisual('arc', 'ARC DISCHARGE', 'ELECTRIC SHOCK', '#42dfff', '⚡'); E.say(h, 'arc pulse discharged', 1); }
     },
     {
       key: 'cryo_fang', name: 'Cryo Fang', base: 'knife', kind: 'knife',
@@ -56,7 +116,7 @@
         c.shadowBlur = 0;
         c.strokeStyle = '#fff'; c.lineWidth = 0.2; c.beginPath(); c.moveTo(20, -0.7); c.lineTo(28, 0.6); c.lineTo(34, -0.5); c.stroke();
       },
-      fx(h) { E.cold(h, 0.7); E.say(h, 'frost spreads', 1); }
+      fx(h) { E.cold(h, 0.7); showVisual('frost', 'FROSTBITE', 'ICE CRYSTALS FORMING', '#8ce8ff', '❄️'); E.say(h, 'frost spreads', 1); }
     },
     {
       key: 'gravity_edge', name: 'Gravity Edge', base: 'machete', kind: 'machete',
@@ -75,7 +135,7 @@
         c.strokeStyle = '#b08aff'; c.lineWidth = 0.25;
         for (let x = 28; x < 65; x += 10) { c.beginPath(); c.ellipse(x, 0, 2.2, 1.1, 0, 0, Math.PI * 2); c.stroke(); }
       },
-      fx(h) { E.knock(h, 70); E.say(h, 'gravity pulse', 1); }
+      fx(h) { E.knock(h, 70); showVisual('gravity', 'GRAVITY PULSE', 'KINETIC FORCE RELEASED', '#ad8aff', '◉'); E.say(h, 'gravity pulse', 1); }
     },
     {
       key: 'phantom_rapier', name: 'Phantom Rapier', base: 'katana', kind: 'katana',
@@ -93,7 +153,7 @@
         c.strokeStyle = '#8c66d9'; c.lineWidth = 0.3;
         c.beginPath(); c.moveTo(37, -1.2); c.quadraticCurveTo(51, 1.4, 64, -1); c.stroke();
       },
-      fx(h) { E.fear(h, 0.8); E.say(h, 'phantom aura', 1); }
+      fx(h) { E.fear(h, 0.8); showVisual('phantom', 'PHANTOM AURA', 'FEAR RESPONSE', '#bca5ff', '✧'); E.say(h, 'phantom aura', 1); }
     },
     {
       key: 'solar_cleaver', name: 'Solar Cleaver', base: 'machete', kind: 'machete',
@@ -110,7 +170,7 @@
         c.fillStyle = '#fff1b0'; c.fillRect(23, -0.35, 39, 0.7);
         c.shadowBlur = 0;
       },
-      fx(h) { E.ignite(h, 3); E.say(h, 'solar heat flares', 1); }
+      fx(h) { E.ignite(h, 3); showVisual('solar', 'SOLAR BURN', 'THERMAL FLARE', '#ff9a36', '☀️'); E.say(h, 'solar heat flares', 1); }
     }
   ];
 

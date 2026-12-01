@@ -94,6 +94,7 @@
   var tries = 0;
   (function go() {
     if (!window.__lab && tries++ < 300) return setTimeout(go, 100);
+    (window.__builtin || []).forEach(function (m) { run(m[0], m[1]); }); // built-in packs are not user mods: always on
     // If the last run never got 4 s past mod start, assume a mod broke the game and skip all JS mods.
     if (get(BOOT) === '1') { set(OFF, '1'); del(BOOT); toast('JS mods turned off: the last start failed. Remove the bad mod in the Mods tab.'); }
     if (get(OFF) === '1') return;

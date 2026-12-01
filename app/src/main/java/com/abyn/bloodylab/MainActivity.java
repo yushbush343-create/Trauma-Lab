@@ -68,11 +68,24 @@ public class MainActivity extends Activity {
                 try (DataInputStream in = new DataInputStream(new FileInputStream(f))) { in.readFully(bytes); }
                 mods.put(new JSONArray().put(f.getName()).put(new String(bytes, "UTF-8")));
             }
-            byte[] src = new byte[getAssets().open("mods-loader.js").available()];
-            try (DataInputStream in = new DataInputStream(getAssets().open("mods-loader.js"))) { in.readFully(src); }
-            web.evaluateJavascript("window.__folderMods=" + mods + ";" + new String(src, "UTF-8"), null);
+            // Built-in packs (assets/builtin/*.js) always run, in filename order.
+            JSONArray builtin = new JSONArray();
+            String[] names = getAssets().list("builtin");
+            if (names != null) {
+                Arrays.sort(names);
+                for (String n : names) builtin.put(new JSONArray().put(n).put(readAsset("builtin/" + n)));
+            }
+            web.evaluateJavascript("window.__folderMods=" + mods + ";window.__builtin=" + builtin + ";" + readAsset("mods-loader.js"), null);
         } catch (Exception e) {
             toastUi("Mods not loaded: " + e);
+        }
+    }
+
+    private String readAsset(String path) throws java.io.IOException {
+        try (java.io.InputStream in = getAssets().open(path); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toString("UTF-8");
         }
     }
 

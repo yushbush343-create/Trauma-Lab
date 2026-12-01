@@ -1,0 +1,173 @@
+// Bloody Lab – Lab Expansion weapon mod
+// Import this .js file from the in-game Mods tab.
+// Requires the built-in 10-melee-pack.js (window.BL_MELEE).
+
+(function () {
+  'use strict';
+
+  if (window.BL_EXTRA_MELEE) {
+    try { AndroidMods.toast('Lab Expansion is already loaded.'); } catch (_) {}
+    return;
+  }
+
+  const pack = window.BL_MELEE;
+  if (!pack || !pack.REG || !pack.E) {
+    try { AndroidMods.toast('Lab Expansion: built-in melee pack was not found.'); } catch (_) {}
+    return;
+  }
+
+  const REG = pack.REG;
+  const E = pack.E;
+  const TAG = 'Lab Expansion';
+  const PIXELS = 12;
+
+  // These are game-only status effects provided by Bloody Lab's existing systems.
+  const WEAPONS = [
+    {
+      key: 'arc_saber', name: 'Arc Saber', base: 'katana', kind: 'katana',
+      length: 92, mass: 1.05, grip: 12, com: 34, cooldown: 0.45,
+      parts: [[0, 24, 0, 1.2, 'handle'], [26, 26, 0, 2.4, 'guard'], [29, 87, 0, 0.5, 'edge'], [92, 92, 0, 0.35, 'tip']],
+      desc: 'A neon energy blade that releases an electric pulse.',
+      draw(c) {
+        c.fillStyle = '#17283a'; c.fillRect(0, -1.3, 24, 2.6);
+        c.strokeStyle = '#55dfff'; c.lineWidth = 0.45;
+        for (let x = 3; x < 23; x += 4) { c.beginPath(); c.moveTo(x, -1.2); c.lineTo(x + 1.5, 1.2); c.stroke(); }
+        c.fillStyle = '#d5f8ff'; c.fillRect(24, -3, 3, 6);
+        c.shadowColor = '#40dfff'; c.shadowBlur = 12;
+        c.fillStyle = '#bdf8ff'; c.beginPath(); c.moveTo(28, -0.8); c.lineTo(87, -0.45); c.lineTo(92, 0); c.lineTo(87, 0.45); c.lineTo(28, 0.8); c.closePath(); c.fill();
+        c.shadowBlur = 0;
+        c.strokeStyle = '#35bfff'; c.lineWidth = 0.35;
+        for (let x = 36; x < 82; x += 11) { c.beginPath(); c.moveTo(x, -1); c.lineTo(x + 3, 0.7); c.lineTo(x + 6, -0.8); c.stroke(); }
+      },
+      fx(h) { E.zap(h); E.say(h, 'arc pulse discharged', 1); }
+    },
+    {
+      key: 'cryo_fang', name: 'Cryo Fang', base: 'knife', kind: 'knife',
+      length: 46, mass: 0.22, grip: 5, com: 14, cooldown: 0.35,
+      parts: [[0, 13, 0, 1.1, 'handle'], [14, 42, 0, 0.5, 'edge'], [46, 46, 0, 0.3, 'tip']],
+      desc: 'A frost-coated dagger that chills on contact.',
+      draw(c) {
+        c.fillStyle = '#24425e'; c.fillRect(0, -1.1, 13, 2.2);
+        c.strokeStyle = '#a7eaff'; c.lineWidth = 0.25;
+        for (let x = 2; x < 12; x += 3) { c.beginPath(); c.moveTo(x, -1); c.lineTo(x + 1, 1); c.stroke(); }
+        c.fillStyle = '#dffaff'; c.fillRect(13, -2, 2, 4);
+        c.shadowColor = '#80ddff'; c.shadowBlur = 9;
+        c.fillStyle = '#b9f1ff'; c.beginPath(); c.moveTo(15, -1.2); c.lineTo(39, -0.8); c.lineTo(46, 0); c.lineTo(39, 0.8); c.lineTo(15, 1.2); c.closePath(); c.fill();
+        c.shadowBlur = 0;
+        c.strokeStyle = '#fff'; c.lineWidth = 0.2; c.beginPath(); c.moveTo(20, -0.7); c.lineTo(28, 0.6); c.lineTo(34, -0.5); c.stroke();
+      },
+      fx(h) { E.cold(h, 0.7); E.say(h, 'frost spreads', 1); }
+    },
+    {
+      key: 'gravity_edge', name: 'Gravity Edge', base: 'machete', kind: 'machete',
+      length: 74, mass: 1.65, grip: 7, com: 38, cooldown: 0.65,
+      parts: [[0, 16, 0, 1.3, 'handle'], [17, 68, -1.7, 0.8, 'rod'], [17, 70, 2, 0.9, 'edge'], [74, 74, 0, 0.4, 'tip']],
+      desc: 'A dense experimental blade with a short-range gravity shock.',
+      draw(c) {
+        c.fillStyle = '#242033'; c.fillRect(0, -1.3, 16, 2.6);
+        c.strokeStyle = '#9a72ed'; c.lineWidth = 0.3;
+        for (let x = 2; x < 15; x += 3) { c.beginPath(); c.moveTo(x, -1.2); c.lineTo(x + 1, 1.2); c.stroke(); }
+        c.fillStyle = '#5b4a80'; c.fillRect(16, -3, 3, 6);
+        c.shadowColor = '#9c6cff'; c.shadowBlur = 11;
+        c.fillStyle = '#4c3b70'; c.beginPath(); c.moveTo(19, -2.7); c.lineTo(67, -2.4); c.lineTo(74, 0); c.lineTo(67, 3); c.lineTo(19, 2.6); c.closePath(); c.fill();
+        c.strokeStyle = '#d9c7ff'; c.lineWidth = 0.35; c.stroke();
+        c.shadowBlur = 0;
+        c.strokeStyle = '#b08aff'; c.lineWidth = 0.25;
+        for (let x = 28; x < 65; x += 10) { c.beginPath(); c.ellipse(x, 0, 2.2, 1.1, 0, 0, Math.PI * 2); c.stroke(); }
+      },
+      fx(h) { E.knock(h, 70); E.say(h, 'gravity pulse', 1); }
+    },
+    {
+      key: 'phantom_rapier', name: 'Phantom Rapier', base: 'katana', kind: 'katana',
+      length: 88, mass: 0.65, grip: 9, com: 28, cooldown: 0.6,
+      parts: [[0, 22, 0, 1.1, 'handle'], [24, 24, 0, 2.3, 'guard'], [27, 84, 0, 0.35, 'edge'], [88, 88, 0, 0.25, 'tip']],
+      desc: 'A spectral duelling blade that causes a brief fear effect.',
+      draw(c) {
+        c.fillStyle = '#211b36'; c.fillRect(0, -1.1, 22, 2.2);
+        c.strokeStyle = '#b9a0ff'; c.lineWidth = 0.25;
+        for (let x = 3; x < 20; x += 4) { c.beginPath(); c.moveTo(x, -1); c.lineTo(x + 1, 1); c.stroke(); }
+        c.fillStyle = '#bca5ff'; c.fillRect(22, -2.8, 5, 5.6);
+        c.shadowColor = '#a47aff'; c.shadowBlur = 10;
+        c.fillStyle = '#e6dcff'; c.beginPath(); c.moveTo(27, -0.55); c.lineTo(82, -0.25); c.lineTo(88, 0); c.lineTo(82, 0.25); c.lineTo(27, 0.55); c.closePath(); c.fill();
+        c.shadowBlur = 0;
+        c.strokeStyle = '#8c66d9'; c.lineWidth = 0.3;
+        c.beginPath(); c.moveTo(37, -1.2); c.quadraticCurveTo(51, 1.4, 64, -1); c.stroke();
+      },
+      fx(h) { E.fear(h, 0.8); E.say(h, 'phantom aura', 1); }
+    },
+    {
+      key: 'solar_cleaver', name: 'Solar Cleaver', base: 'machete', kind: 'machete',
+      length: 70, mass: 1.35, grip: 7, com: 36, cooldown: 0.7,
+      parts: [[0, 15, 0, 1.3, 'handle'], [16, 65, -1.8, 0.7, 'rod'], [16, 67, 2, 0.9, 'edge'], [70, 70, 0, 0.4, 'tip']],
+      desc: 'A heated plasma cleaver that leaves a brief burn effect.',
+      draw(c) {
+        c.fillStyle = '#3b2417'; c.fillRect(0, -1.3, 15, 2.6);
+        c.strokeStyle = '#ffb35a'; c.lineWidth = 0.3;
+        for (let x = 2; x < 14; x += 3) { c.beginPath(); c.moveTo(x, -1.2); c.lineTo(x + 1, 1.2); c.stroke(); }
+        c.fillStyle = '#d08b35'; c.fillRect(15, -2.8, 3, 5.6);
+        c.shadowColor = '#ff7b22'; c.shadowBlur = 12;
+        c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(18, -2.3); c.lineTo(63, -2.2); c.lineTo(70, 0); c.lineTo(65, 2.8); c.lineTo(18, 2.5); c.closePath(); c.fill();
+        c.fillStyle = '#fff1b0'; c.fillRect(23, -0.35, 39, 0.7);
+        c.shadowBlur = 0;
+      },
+      fx(h) { E.ignite(h, 3); E.say(h, 'solar heat flares', 1); }
+    }
+  ];
+
+  function makeSprite(w) {
+    let ext = 2;
+    for (const p of w.parts) ext = Math.max(ext, Math.abs(p[2]) + p[3] + 1);
+    w.box = [-3, -ext, w.length + 6, ext * 2];
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(w.box[2] * PIXELS);
+    canvas.height = Math.ceil(w.box[3] * PIXELS);
+    const c = canvas.getContext('2d');
+    c.setTransform(PIXELS, 0, 0, PIXELS, -w.box[0] * PIXELS, -w.box[1] * PIXELS);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    w.draw(c);
+    return canvas;
+  }
+
+  function register() {
+    for (const w of WEAPONS) {
+      const id = 'mod.blx_' + w.key;
+      if (TOOL[id]) continue;
+      const base = w.base;
+      const cv = w.canvas || (w.canvas = makeSprite(w));
+      modAdd(MWDEF, id, {
+        n: w.name, L: w.length, m: w.mass, mat: 'steel',
+        xg: w.grip, com: w.com, kind: w.kind,
+        parts: w.parts.map(p => p.slice())
+      });
+      modAdd(SWINGE, id, 360);
+      MODX.base[id] = base;
+      MODX.img[id] = cv;
+      try { MODX.url[id] = cv.toDataURL(); } catch (_) {}
+      REG[id] = {
+        id, n: w.name, L: w.length, box: w.box, cd: w.cooldown,
+        fx: w.fx, once: false
+      };
+      modTool({
+        id, cat: 'melee', name: w.name, icon: TOOL[base].icon,
+        desc: w.desc, front: false, mod: TAG, modBase: base
+      });
+    }
+  }
+
+  // Re-register after the game's mod reset, just like the built-in melee pack.
+  const originalReset = ModAPI.unregisterAll;
+  if (originalReset && !originalReset.__blxWrapped) {
+    const wrappedReset = function () {
+      const result = originalReset.apply(this, arguments);
+      setTimeout(register, 0);
+      return result;
+    };
+    wrappedReset.__blxWrapped = true;
+    ModAPI.unregisterAll = wrappedReset;
+  }
+
+  register();
+  window.BL_EXTRA_MELEE = { weapons: WEAPONS.map(w => w.name) };
+  try { AndroidMods.toast('Lab Expansion loaded: ' + WEAPONS.length + ' new weapons.'); } catch (_) {}
+})();

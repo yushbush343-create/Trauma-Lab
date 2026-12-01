@@ -7,27 +7,57 @@
       if(!seg||seg.gone||!Number.isFinite(s)||!Number.isFinite(w))return;
       const marks=seg.__nativeFrost||(seg.__nativeFrost=[]);
       for(let i=marks.length-1;i>=0;i--)if(T-marks[i].t>=marks[i].life)marks.splice(i,1);
-      marks.push({s,w,r:clamp(1.2+.9*strength,1.2,3.4),t:T,life:5.5,seed:Math.random()*6.283});
-      if(marks.length>12)marks.shift();
+      const near=marks.find(f=>Math.hypot(f.s-s,f.w-w)<2.8);
+      if(near){
+        near.strength=clamp((near.strength||1)+.35*strength,1,2.5);
+        near.t=T;
+        near.life=24;
+        near.r=clamp(near.r+.25,1.2,4.2);
+      }else{
+        marks.push({s,w,r:clamp(1.5+.9*strength,1.5,3.8),t:T,life:24,seed:Math.random()*6.283,strength});
+      }
+      if(marks.length>14)marks.shift();
+      seg.__nativeFrostbiteUntil=T+24;
     }
     function drawNativeFrostSkin(c,seg){
       const marks=seg.__nativeFrost;
       if(!marks||!marks.length)return;
       c.save();setLocal(c,seg);
       for(const f of marks){
-        const age=T-f.t,fade=clamp(Math.min(age/.08,(f.life-age)/.8),0,1);
+        const age=Math.max(0,T-f.t),p=clamp(age/f.life,0,1);
+        const fade=clamp(Math.min(age/.18,(1-p)/.20),0,1);
         if(fade<=0)continue;
-        c.save();c.globalAlpha*=fade*.9;
-        c.fillStyle="rgba(105,205,255,.26)";
-        ell(c,f.w,f.s,f.r*1.3,f.r*.76,.16*Math.sin(f.seed));c.fill();
-        c.strokeStyle="rgba(220,248,255,.94)";c.lineWidth=.24;
-        ell(c,f.w,f.s,f.r*1.3,f.r*.76,.16*Math.sin(f.seed));c.stroke();
-        for(let k=0;k<3;k++){
-          const a=f.seed+k*2.094,x=f.w+Math.cos(a)*f.r*.34,y=f.s+Math.sin(a)*f.r*.24;
-          c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*f.r*.72,y+Math.sin(a)*f.r*.62);c.stroke();
+        const severity=clamp(f.strength||1,1,2.5);
+        const stage=p<.18?0:p<.58?1:2;
+        const scale=1+.16*Math.sin(age*2.1+f.seed);
+        c.save();c.globalAlpha*=fade*(.76+.08*severity);
+        // Broad, translucent pallor first; the blue-grey centre develops gradually.
+        c.fillStyle=stage===0?"rgba(218,239,246,.34)":stage===1?"rgba(126,190,211,.43)":"rgba(105,157,183,.40)";
+        ell(c,f.w,f.s,f.r*1.72*scale,f.r*.94*scale,.13*Math.sin(f.seed));c.fill();
+        c.fillStyle=stage===0?"rgba(235,247,250,.30)":stage===1?"rgba(151,202,218,.38)":"rgba(151,181,197,.38)";
+        ell(c,f.w-.12,f.s+.08,f.r*1.22*scale,f.r*.70*scale,-.12*Math.sin(f.seed));c.fill();
+        // Irregular mottling keeps the effect attached to the struck skin rather than a screen overlay.
+        for(let k=0;k<7;k++){
+          const a=f.seed+k*2.399,rr=f.r*(.24+.12*(k%3));
+          c.fillStyle=k%2?"rgba(76,139,170,.20)":"rgba(241,249,250,.26)";
+          ell(c,f.w+Math.cos(a)*f.r*.55,f.s+Math.sin(a)*f.r*.34,rr,rr*.58,a*.2);c.fill();
         }
-        c.fillStyle="rgba(245,253,255,.96)";
-        for(let k=0;k<4;k++){const a=f.seed+k*1.571;c.beginPath();c.arc(f.w+Math.cos(a)*f.r*.72,f.s+Math.sin(a)*f.r*.44,.15,0,6.283);c.fill();}
+        if(stage>0){
+          c.strokeStyle="rgba(225,246,251,.70)";c.lineWidth=.18;
+          for(let k=0;k<4;k++){
+            const a=f.seed+k*1.571,x=f.w+Math.cos(a)*f.r*.18,y=f.s+Math.sin(a)*f.r*.12;
+            c.beginPath();c.moveTo(x,y);
+            c.lineTo(x+Math.cos(a)*f.r*.48,y+Math.sin(a)*f.r*.34);
+            c.lineTo(x+Math.cos(a+.34)*f.r*.68,y+Math.sin(a+.34)*f.r*.48);c.stroke();
+          }
+        }
+        if(stage===2){
+          c.fillStyle="rgba(244,251,253,.84)";
+          for(let k=0;k<5;k++){
+            const a=f.seed+k*1.257;
+            c.beginPath();c.arc(f.w+Math.cos(a)*f.r*.82,f.s+Math.sin(a)*f.r*.48,.11+.025*severity,0,6.283);c.fill();
+          }
+        }
         c.restore();
       }
       c.restore();

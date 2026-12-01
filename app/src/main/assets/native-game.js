@@ -17,8 +17,15 @@
         marks.push({s,w,r:clamp(1.5+.9*strength,1.5,3.8),t:T,life:24,seed:Math.random()*6.283,strength});
       }
       if(marks.length>14)marks.shift();
-      const state=seg.__nativeFrostbite||(seg.__nativeFrostbite={severity:0,lastHit:T,lastUpdate:T});
+      const state=seg.__nativeFrostbite||(seg.__nativeFrostbite={severity:0,lastHit:T,lastUpdate:T,hitCount:0,freezeUntil:0});
       state.severity=clamp((state.severity||0)+.18*strength,0,1);
+      state.hitCount=(state.hitCount||0)+1;
+      // Every third frostbite application freezes this body segment briefly.
+      if(state.hitCount>=3){
+        state.hitCount=0;
+        state.freezeUntil=Math.max(state.freezeUntil||0,T)+3;
+        state.severity=1;
+      }
       state.lastHit=T;
       state.lastUpdate=T;
       seg.__nativeFrostbiteUntil=T+24;
@@ -82,7 +89,8 @@
           if(now-(state.lastHit??now)>2)
             state.severity=Math.max(0,(state.severity||0)-dt*.009);
           if(state.severity<=.001){state.severity=0;continue;}
-          const damp=Math.min(.32,state.severity*.32);
+          const frozen=now<(state.freezeUntil||0);
+          const damp=frozen?1:Math.min(.32,state.severity*.32);
           for(const index of [seg.a,seg.b]){
             if(!Number.isInteger(index)||!P[index]||P[index].gone)continue;
             dampByPoint.set(index,Math.max(dampByPoint.get(index)||0,damp));

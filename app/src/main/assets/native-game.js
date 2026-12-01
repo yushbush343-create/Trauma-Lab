@@ -17,6 +17,10 @@
         marks.push({s,w,r:clamp(1.5+.9*strength,1.5,3.8),t:T,life:24,seed:Math.random()*6.283,strength});
       }
       if(marks.length>14)marks.shift();
+      const state=seg.__nativeFrostbite||(seg.__nativeFrostbite={severity:0,lastHit:T,lastUpdate:T});
+      state.severity=clamp((state.severity||0)+.18*strength,0,1);
+      state.lastHit=T;
+      state.lastUpdate=T;
       seg.__nativeFrostbiteUntil=T+24;
     }
     function drawNativeFrostSkin(c,seg){
@@ -61,6 +65,38 @@
         c.restore();
       }
       c.restore();
+    }
+    // Frostbite changes the affected segment's simulated motion, not just its appearance.
+    // Damp the Verlet velocity of the two points belonging to each chilled segment.
+    // Shared points use the strongest local penalty only once per simulation step.
+    if(typeof bodyStep==="function"&&!bodyStep.__nativeFrostbiteHook){
+      const oldBodyStep=bodyStep;
+      const frostBodyStep=function(){
+        const result=oldBodyStep.apply(this,arguments);
+        const dampByPoint=new Map();
+        for(const seg of segs){
+          const state=seg.__nativeFrostbite;
+          if(!state||!seg.connected||seg.gone)continue;
+          const now=T,dt=clamp(now-(state.lastUpdate??now),0,.1);
+          state.lastUpdate=now;
+          if(now-(state.lastHit??now)>2)
+            state.severity=Math.max(0,(state.severity||0)-dt*.009);
+          if(state.severity<=.001){state.severity=0;continue;}
+          const damp=Math.min(.32,state.severity*.32);
+          for(const index of [seg.a,seg.b]){
+            if(!Number.isInteger(index)||!P[index]||P[index].gone)continue;
+            dampByPoint.set(index,Math.max(dampByPoint.get(index)||0,damp));
+          }
+        }
+        for(const [index,damp] of dampByPoint){
+          const point=P[index];
+          point.px=point.x-(point.x-point.px)*(1-damp);
+          point.py=point.y-(point.y-point.py)*(1-damp);
+        }
+        return result;
+      };
+      frostBodyStep.__nativeFrostbiteHook=true;
+      bodyStep=frostBodyStep;
     }
     const oldSkinKey=skinKey;
     skinKey=function(seg){

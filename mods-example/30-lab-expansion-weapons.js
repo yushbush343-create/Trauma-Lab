@@ -32,6 +32,13 @@
       box-shadow:0 0 24px var(--fx), inset 0 0 18px rgba(255,255,255,.08);
       text-shadow:0 0 12px var(--fx); animation:blx-banner 1.8s ease-out forwards; }
     .blx-icon { display:block; font-size:30px; line-height:1.2; margin-bottom:4px; }
+    .blx-frost-patch { position:absolute; width:58px; height:42px; transform:translate(-50%,-50%); border-radius:48% 52% 44% 56%; background:radial-gradient(ellipse,rgba(225,250,255,.82),rgba(112,211,255,.48) 34%,rgba(40,139,210,.18) 66%,transparent 74%); border:1px solid rgba(207,247,255,.9); box-shadow:0 0 10px #73dfff,inset 0 0 12px rgba(225,250,255,.8); animation:blx-frost-form .35s ease-out,blx-frost-fade 4.8s ease-out forwards; }
+    .blx-frost-patch:before,.blx-frost-patch:after { content:''; position:absolute; left:50%; top:50%; width:34px; height:2px; background:linear-gradient(90deg,transparent,#fff,#8be7ff,transparent); box-shadow:0 0 5px #8be7ff; }
+    .blx-frost-patch:before { transform:translate(-50%,-50%) rotate(32deg); }
+    .blx-frost-patch:after { transform:translate(-50%,-50%) rotate(-32deg); }
+    .blx-frost-patch i { position:absolute; left:50%; top:50%; width:2px; height:30px; background:linear-gradient(transparent,#fff,#8be7ff,transparent); transform:translate(-50%,-50%); }
+    @keyframes blx-frost-form { from{opacity:0;scale:.35} to{opacity:1;scale:1} }
+    @keyframes blx-frost-fade { 0%,65%{opacity:1} 100%{opacity:0} }
     .blx-shard { position:absolute; width:9px; height:34px; border-radius:8px;
       background:linear-gradient(180deg,transparent,var(--fx),#fff,transparent);
       filter:drop-shadow(0 0 7px var(--fx)); animation:blx-shard 1.25s ease-out forwards; }
@@ -81,6 +88,29 @@
     } catch (err) { console.warn('Lab Expansion visual:', err); }
   }
 
+  // Place the frost decal at the actual hit coordinate on the character canvas.
+  function showLocalizedFrost(hit) {
+    try {
+      const canvases = Array.from(document.querySelectorAll('canvas')).filter(c => {
+        const r = c.getBoundingClientRect(); return r.width > 80 && r.height > 80;
+      }).sort((a,b) => {
+        const x=a.getBoundingClientRect(), y=b.getBoundingClientRect();
+        return (y.width*y.height)-(x.width*x.height);
+      });
+      const canvas = canvases[0];
+      if (!canvas) { showVisual('frost','FROSTBITE','ICE CRYSTALS FORMING','#8ce8ff','❄️'); return; }
+      const rect = canvas.getBoundingClientRect();
+      const px = rect.left + (hit.x / canvas.width) * rect.width;
+      const py = rect.top + (hit.y / canvas.height) * rect.height;
+      const patch = document.createElement('div');
+      patch.className = 'blx-frost-patch';
+      patch.style.left = px + 'px'; patch.style.top = py + 'px';
+      patch.innerHTML = '<i></i>';
+      ensureVisualLayer().appendChild(patch);
+      setTimeout(() => patch.remove(), 5200);
+    } catch (err) { console.warn('Localized frost visual:', err); }
+  }
+
   // These are game-only status effects provided by Bloody Lab's existing systems.
   const WEAPONS = [
     {
@@ -116,7 +146,7 @@
         c.shadowBlur = 0;
         c.strokeStyle = '#fff'; c.lineWidth = 0.2; c.beginPath(); c.moveTo(20, -0.7); c.lineTo(28, 0.6); c.lineTo(34, -0.5); c.stroke();
       },
-      fx(h) { E.cold(h, 0.7); showVisual('frost', 'FROSTBITE', 'ICE CRYSTALS FORMING', '#8ce8ff', '❄️'); E.say(h, 'frost spreads', 1); }
+      fx(h) { E.cold(h, 0.7); showLocalizedFrost(h); showVisual('frost', 'FROSTBITE', 'LOCALIZED FREEZE', '#8ce8ff', '❄️'); E.say(h, 'frost spreads', 1); }
     },
     {
       key: 'gravity_edge', name: 'Gravity Edge', base: 'machete', kind: 'machete',

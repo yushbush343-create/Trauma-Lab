@@ -27,3 +27,5 @@ See `mods-example/`.
 ## Built into the game
 The 30 "Bloody Lab" melee weapons are part of the game itself, not a mod: they live in the `<script id="blMelee">` block at the end of `app/src/main/assets/index.html` and always load. They appear in the melee list under the "Bloody Lab" tag, each with its own shape, art and on-hit effect (burn, poison, cold, radiation, shock, explosion, limb removal, bone breaking and more). The weapon table is at the top of that block: add or tweak entries there.
 Each weapon also has hit effects (sparks, flames, ice shards, poison, lightning, shockwaves, screen shake), a glowing swing trail, an animated glow on the blade and a hit sound. These are in the same block; each weapon's family is in `FAMOF`.
+
+10 hammers (also in that block): Acid Maul (acid melts skin, muscle, bone), Glacier Hammer (flash-freezes, then shatters the limb), Concussion Mallet (knockout), Quake Hammer (tremor drops him), Plague Mallet (fever, vomiting), Meat Tenderizer (bruises, burst vessels), Cinder Maul (fire and blast), Jack Hammer (three blows per hit), Ripper Claw (punctures, flaps, drags), Blood Gavel (bursts internal vessels).

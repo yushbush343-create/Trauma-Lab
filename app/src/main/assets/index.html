@@ -3925,7 +3925,7 @@ addEventListener('load',function go(n){n=+n||0;if(!window.__lab&&n<300)return vo
     {
       id: 'glacier_hammer', n: 'Glacier Hammer', base: 'hammer', L: 94, m: 6.5, xg: 10, com: 72, rodR: 1.4, mat: 'steel', ext: 12,
       parts: [[0, 80, 0, 1.4, 'rod'], [88, 88, 5.5, 3, 'face'], [88, 88, -5.5, 3, 'face']],
-      desc: 'Block of glacier ice. The first blow flash-freezes him solid, the next shatters the limb it hits', cd: 0.6,
+      desc: 'Block of glacier ice. A blow freezes only the part it hits. Two more blows shatter it', cd: 0.6,
       draw(c) {
         rect(c, 0, 84, 1.4, vg(c, -1.4, 1.4, ['#d8f2ff', '#8fc8e4', '#5a98b8']), 0.6); grip(c, 0, 26, 1.5, '#1e3a52', '#bfe8ff');
         glow(c, '#6ad0ff', 16, () => path(c, [[80, -3.5], [86, -11], [92, -6.5], [97, -10], [99, -1], [98, 9.4], [92, 6], [86, 11], [80, 3.5]], hg(c, 80, 99, ['#e8f8ff', '#7cc8f0', '#c4ecff']), '#4a9ad0', 0.35));
@@ -3963,14 +3963,14 @@ addEventListener('load',function go(n){n=+n||0;if(!window.__lab&&n<300)return vo
     {
       id: 'plague_mallet', n: 'Plague Mallet', base: 'hammer', L: 80, m: 3.8, xg: 9, com: 58, rodR: 1.3, mat: 'steel', ext: 11,
       parts: [[0, 66, 0, 1.3, 'rod'], [72, 72, 4, 2.6, 'face'], [72, 72, -4, 2.6, 'face']],
-      desc: 'Rusted mallet crusted with pus. Fever, vomiting and rot set in', cd: 0.4,
+      desc: 'Rusted mallet crusted with pus. Infects the wound: it swells, festers, then turns to sepsis', cd: 0.4,
       draw(c) {
         rect(c, 0, 70, 1.3, vg(c, -1.3, 1.3, ['#8a7a58', '#5a4a30', '#3a2e1c']), 0.6); grip(c, 0, 24, 1.4, '#d8d0b0', '#8a7a58');
         path(c, [[64, -7], [80, -7.6], [80, 7.6], [64, 7]], vg(c, -7.6, 7.6, ['#9a6a42', '#5a3a22', '#3a2414']), '#1a0e06', 0.3);
         [[68, -3, 1.4], [74, 2, 1.7], [71, 5, 1.1], [76, -4, 1.2], [69, 1, 0.9]].forEach((q) => { disc(c, q[0], q[1], q[2], '#9ad23a', '#4a6a10'); disc(c, q[0] - q[2] * 0.3, q[1] - q[2] * 0.3, q[2] * 0.3, 'rgba(255,255,230,.8)'); });
         path(c, [[66, 7], [67.4, 7], [66.7, 10.4]], '#9ad23a'); path(c, [[75, 7.4], [76.4, 7.4], [75.7, 11]], '#c070e0');
       },
-      fx: (h) => { E.fever(h, 1.2); E.nausea(h, 0.7); E.pain(h, 8); E.say(h, 'plague sets in', 1.4); },
+      fx: (h) => { E.infect(h, 0.35); E.nausea(h, 0.4); E.pain(h, 8); E.say(h, 'the wound is infected', 1.4); },
     },
     {
       id: 'tenderizer', n: 'Meat Tenderizer', base: 'hammer', L: 62, m: 1.8, xg: 7, com: 44, rodR: 1.2, mat: 'steel', ext: 8,
@@ -4053,6 +4053,38 @@ addEventListener('load',function go(n){n=+n||0;if(!window.__lab&&n<300)return vo
   const lastWound = (seg, type) => { const w = seg.wounds[seg.wounds.length - 1]; return w && (!type || w.type === type) ? w : null; };
   const zOf = (seg) => (seg.side === 'far' ? -0.85 : 0.85);
   // Acid: the game's own chemical burn (burnHit + meltStep), kept eating for a few seconds after the blow.
+  // Glacier Hammer: freezes only the part it hits (stiff joints, ice overlay); two more blows shatter it.
+  const FROZEN = new Map(), PLAGUE = new Set();
+  const jointsOf = (sg) => joints.filter((j) => segs[j.c] === sg || segs[j.p] === sg);
+  const release = (sg) => { FROZEN.delete(sg); for (const j of jointsOf(sg)) j.frzS = null; };
+  function holdFrozen() { for (const sg of FROZEN.keys()) for (const j of jointsOf(sg)) if (!j.broken && j.frzS != null) angC(j, j.frzS, 0.6, 0); }
+  function stepFrozen(dt) { for (const [sg, f] of FROZEN) { f.age += dt; if (!sg.connected || sg.gone || f.age > 45) release(sg); } }
+  // Plague Mallet: the game's infection grows slowly by itself, this makes it spread fast (antibiotics still slow it).
+  function stepPlague(dt) {
+    for (const sg of PLAGUE) {
+      if (!sg.connected || sg.gone || !sg.infect || sg.infect.inf < 0.002) { PLAGUE.delete(sg); continue; }
+      if (!V.dead) sg.infect.inf = Math.min(1.6, sg.infect.inf + dt * 0.02 * (1 - Math.min(1, 1.5 * ((DR.abx && DR.abx.l) || 0))));
+    }
+  }
+  function drawFrozen(c) {
+    if (!FROZEN.size || view !== 'side') return;
+    c.save();
+    for (const [sg, f] of FROZEN) {
+      if (!sg.connected || sg.gone) continue;
+      const a = toWorld(sg, 0, 0), b = toWorld(sg, sg.len, 0), dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const r0 = (radS(sg, 0) || sg.ra) + 0.7, r1 = (radS(sg, sg.len) || sg.ra) + 0.7;
+      c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(150,222,255,' + (0.42 - 0.04 * f.hits) + ')'; c.strokeStyle = 'rgba(235,250,255,.85)'; c.lineWidth = 0.4;
+      c.beginPath(); c.moveTo(a.x + nx * r0, a.y + ny * r0); c.lineTo(b.x + nx * r1, b.y + ny * r1); c.lineTo(b.x - nx * r1, b.y - ny * r1); c.lineTo(a.x - nx * r0, a.y - ny * r0); c.closePath(); c.fill(); c.stroke();
+      c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 0.3;
+      for (let i = 0; i < 3; i++) { const t = 0.2 + i * 0.3, x = a.x + dx * t, y = a.y + dy * t; c.beginPath(); c.moveTo(x - nx * r0 * 0.5, y - ny * r0 * 0.5); c.lineTo(x + dx / L * 2, y + dy / L * 2); c.stroke(); }
+      if (f.hits) { // cracked after the second blow
+        c.globalCompositeOperation = 'source-over'; c.strokeStyle = 'rgba(30,80,130,.9)'; c.lineWidth = 0.4; c.beginPath();
+        c.moveTo(a.x + dx * 0.42 + nx * r0, a.y + dy * 0.42 + ny * r0); c.lineTo(a.x + dx * 0.52, a.y + dy * 0.52); c.lineTo(a.x + dx * 0.47 - nx * r0, a.y + dy * 0.47 - ny * r0);
+        c.moveTo(a.x + dx * 0.52, a.y + dy * 0.52); c.lineTo(a.x + dx * 0.62 + nx * r0 * 0.4, a.y + dy * 0.62 + ny * r0 * 0.4); c.stroke();
+      }
+    }
+    c.restore();
+  }
   const ACID = [];
   function stepAcid(dt) {
     if (!ACID.length || dt <= 0) return;
@@ -4097,13 +4129,23 @@ addEventListener('load',function go(n){n=+n||0;if(!window.__lab&&n<300)return vo
       if (w) { w.chem = 1; w.acid = 1; w.ck = 'acid'; ACID.push({ seg: h.seg, s: h.s, wd: h.wd, left: 8, t: 0 }); if (ACID.length > 24) ACID.shift(); }
     },
     freeze: (h) => {
-      if (V.frozenT > 0) {
-        if (!LIMBK.includes(h.seg.kind) && h.seg.kind !== 'head') return 'ice cracks';
-        const l = []; shatter(h.seg, h.s, l);
-        return 'frozen ' + h.seg.label.toLowerCase() + ' shatters' + (l.length ? ': ' + [...new Set(l)].join(', ') : '');
+      const sg = h.seg, f = FROZEN.get(sg);
+      if (sg.pros || sg.gone) return '';
+      if (!f) { FROZEN.set(sg, { age: 0, hits: 0 }); for (const j of jointsOf(sg)) j.frzS = jointRel(j); return sg.label.toLowerCase() + ' frozen solid'; }
+      if (++f.hits < 2) return 'the ice cracks';
+      release(sg);
+      if (LIMBK.includes(sg.kind) || sg.kind === 'head') {
+        const l = []; shatter(sg, h.s, l);
+        return 'frozen ' + sg.label.toLowerCase() + ' shatters' + (l.length ? ': ' + [...new Set(l)].join(', ') : '');
       }
-      freezeBody();
-      return 'flash-frozen solid';
+      E.bone(h, 200); hurt(sg, h.s, h.wd, 40);
+      return 'frozen ' + sg.label.toLowerCase() + ' cracks wide open';
+    },
+    infect: (h, amt) => {
+      const sg = h.seg;
+      if (sg.pros || sg.gone || !sg.connected) return;
+      const f = sg.infect || (sg.infect = { inf: 0, kind: 'wound', s: h.s, w: h.wd, k: null, said: 0 }); // the game's own wound infection (hygStep: fever, sepsis)
+      f.inf = Math.min(1.2, f.inf + amt); PLAGUE.add(sg);
     },
     stun: (h, sec) => {
       if (h.seg.kind === 'head') { V.ko = Math.max(V.ko, sec); brainBlow(Math.max(h.e, 70), h.s, h.wd); dmgOrgan(ORG.brain, 10, [], 'concussed'); }
@@ -4597,15 +4639,17 @@ addEventListener('load',function go(n){n=+n||0;if(!window.__lab&&n<300)return vo
       }
       w.tr = w.fam === 'blunt' || w.fam === 'grav' || w.key === 'thunder_hammer' ? 0.78 : 0.45;
     }
+    const tl = trunkLegs;
+    trunkLegs = function () { try { holdFrozen(); } catch (er) { vfail(er); } return tl.apply(this, arguments); }; // frozen parts stay stiff
     const dm = drawMelee;
     drawMelee = function () {
       try {
         const now = performance.now(), raw = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0, dt = (typeof paused !== 'undefined' && paused) ? 0 : raw * timeScale;
         lastNow = now; CLK += dt;
-        stepAcid(dt); if (VISON) { stepP(dt); trails(ctx, dt); }
+        stepAcid(dt); stepFrozen(dt); stepPlague(dt); if (VISON) { stepP(dt); trails(ctx, dt); }
       } catch (er) { vfail(er); }
       const r = dm.apply(this, arguments);
-      try { if (VISON) { glows(ctx); drawP(ctx); } } catch (er) { vfail(er); }
+      try { if (VISON) { drawFrozen(ctx); glows(ctx); drawP(ctx); } } catch (er) { vfail(er); }
       return r;
     };
   }

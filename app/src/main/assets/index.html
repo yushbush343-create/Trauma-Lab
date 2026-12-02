@@ -4111,8 +4111,8 @@ addEventListener('load',function go(n){n=+n||0;if(!window.__lab&&n<300)return vo
     },
     quake: (h) => {
       const dir = Math.sign(h.dx) || 1;
-      for (const sg of segs) if (sg.connected && !sg.gone && !sg.pros) impulse(sg, 0.5, dir, -0.6, sg === h.seg ? 110 : 55);
-      V.rise = Math.min(V.rise, 0.2);
+      for (const sg of segs) if (sg.connected && !sg.gone && !sg.pros) impulse(sg, 0.5, dir, -0.6, sg === h.seg ? 130 : 70);
+      V.rise = 0; V.riseCD = Math.max(V.riseCD || 0, T + 3); // down, and stays down a few seconds
       if (!reduceMotion) shakeBump(1);
       [0.3, 0.45, 0.6].forEach((life) => FX.push({ k: 'ring', x: h.x, y: h.y, t: 0, life }));
     },

@@ -24,7 +24,5 @@ The game also has its own zip-based mod kits (in-game Mods menu); those keep wor
 
 See `mods-example/`.
 
-## Built-in packs
-Packs in `app/src/main/assets/builtin/*.js` are bundled into the APK and always load (they are not listed in the Mods tab).
-
-- `10-melee-pack.js`: 30 melee weapons. They appear in the melee list under the "Bloody Lab" tag. Each has its own shape, art and on-hit effect (burn, poison, cold, radiation, shock, explosion, limb removal, bone breaking and more). The weapon table is at the top of the file: add or tweak entries there.
+## Built into the game
+The 30 "Bloody Lab" melee weapons are part of the game itself, not a mod: they live in the `<script id="blMelee">` block at the end of `app/src/main/assets/index.html` and always load. They appear in the melee list under the "Bloody Lab" tag, each with its own shape, art and on-hit effect (burn, poison, cold, radiation, shock, explosion, limb removal, bone breaking and more). The weapon table is at the top of that block: add or tweak entries there.

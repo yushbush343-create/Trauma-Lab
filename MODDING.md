@@ -40,3 +40,5 @@ Batch 2 (8): Chrono Pistol (slows time), Amputator (takes the limb it hits), Pin
 Batch 3 (8): Frost Carbine (freezes the part, shatters on 2 more hits), Vitriol Spitter (6 acid globs), Sporebloom Carbine (lodges, blooms 4 times), Syringe Launcher (random drug per dart), Scalpel Storm Shotgun (10 spinning scalpels, real cuts), Osteo Spike Rifle (bone spike, breaks bone), Singularity Cannon (huge black hole, collapses in a blast), Chain Pistol (bullet jumps between parts).
 
 Batch 4 (8): Seeker Needle (5 homing needles), Prism Shotgun (7 rainbow beams that refract), Maggot Spitter (larva eats deeper), Virus Dart Gun (fever in 5 waves), Leech Launcher (drains blood 7 s), Wasp Nest Cannon (nest bursts into 12 wasps), Gale Cannon (hurricane cone, no bullet), Meat Grinder Minigun (14 shots/s, tears flesh).
+
+Geode Rifle (new from-scratch effect, 'Crystallize'): the hit part grows faceted crystal, it spreads to up to 4 neighbouring parts, they go stiff, then shatter in a chain that takes limbs off and throws shards. All of its state, spreading, rendering and shard physics are written in tools/blguns.js, not taken from the game's built-in effect helpers.

@@ -650,6 +650,148 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     }
   );
 
+
+  // ======================================================================================
+  // CRYSTALLIZE: a brand-new effect written from scratch (own state, own spreading rules,
+  // own crystal rendering, own shard physics). A hit turns the struck part into living crystal.
+  // The crystal spreads to up to 4 neighbouring parts, the crystallised parts go stiff, then the
+  // whole growth shatters in a chain reaction that takes limbs off and throws glittering shards.
+  // ======================================================================================
+  const CRY = [], SHARDS = [], RINGS = [], GROUPS = [];
+  const CRY_MAX = 5, CRY_SPREAD = 0.65, CRY_HOLD = 3.3;
+  const hueMix = (seed) => { const k = (seed * 9301 + 49297) % 233280 / 233280; return { a: [150 + k * 50, 90 + k * 40, 255], b: [90 + k * 40, 220 - k * 30, 255] }; };
+  const rr = (seed, i) => { const x = Math.sin(seed * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const ends = (c) => withBody(c.bd, () => { const A = P[c.seg.a], B = P[c.seg.b]; return { ax: A.x, ay: A.y, bx: B.x, by: B.y, ra: c.seg.ra || 4, rb: c.seg.rb || 4 }; });
+  function neighbours(bd, seg) {
+    return withBody(bd, () => {
+      const pts = [P[seg.a], P[seg.b]], out = [];
+      for (const o of segs) { if (o === seg || o.gone) continue; const q = [P[o.a], P[o.b]]; let m = 1e9; for (const u of pts) for (const v of q) m = Math.min(m, Math.hypot(u.x - v.x, u.y - v.y)); if (m < 9) out.push(o); }
+      return out;
+    });
+  }
+  function crystallize(bd, seg, x, y) {
+    if (CRY.some((c) => c.seg === seg)) return false;
+    let grp = GROUPS.find((g) => g.bd === bd && g.age < CRY_HOLD - 0.4 && !g.done);
+    if (!grp) { grp = { bd, age: 0, n: 0, done: 0, spread: 0 }; GROUPS.push(grp); }
+    if (grp.n >= CRY_MAX) return false;
+    grp.n++;
+    CRY.push({ bd, seg, grp, age: 0, seed: Math.random() * 100, ox: x, oy: y, order: grp.n });
+    return true;
+  }
+  function shatterSeg(c) {
+    let e; try { e = ends(c); } catch (er) { return; }
+    const mx = (e.ax + e.bx) / 2, my = (e.ay + e.by) / 2, L = Math.hypot(e.bx - e.ax, e.by - e.ay), col = hueMix(c.seed);
+    for (let i = 0; i < 34; i++) {
+      const f = Math.random(), x = e.ax + (e.bx - e.ax) * f, y = e.ay + (e.by - e.ay) * f, a = Math.random() * 6.2832, sp = 140 + Math.random() * 520;
+      SHARDS.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 160, rot: Math.random() * 6.2832, vr: (Math.random() - 0.5) * 22, s: 1.3 + Math.random() * 3.2, t: 0, life: 1.6 + Math.random() * 1.2, col: Math.random() < 0.5 ? col.a : col.b, k: Math.random() });
+    }
+    RINGS.push({ x: mx, y: my, t: 0, life: 0.55, r: 6 + L * 0.4, col: col.b }); RINGS.push({ x: mx, y: my, t: 0, life: 0.35, r: 3, col: [255, 255, 255] });
+    flare(mx, my, [235, 215, 255], 15);
+    try { emitSound('tink', 1); } catch (er) {}
+    inBody(c.bd, () => {
+      for (const o of neighbours(c.bd, c.seg)) { const A = P[o.a], B = P[o.b], ox = (A.x + B.x) / 2 - mx, oy = (A.y + B.y) / 2 - my, d = Math.hypot(ox, oy) || 1; impulse(o, 0.5, ox / d, oy / d, 22); }
+      let cut = false; try { cut = cutLimbAt(c.seg, c.seg.len * 0.5, []); } catch (er) {}
+      if (!cut) impulse(c.seg, 0.5, (e.bx - e.ax) / (L || 1), -0.6, 30);
+    });
+    try { shakeBump(0.22); } catch (er) {}
+  }
+  STEPS.push((dt) => {
+    for (const g of GROUPS) { g.age += dt; g.spread += dt; }
+    // spreading: every CRY_SPREAD seconds each growth may reach one neighbouring part
+    for (const g of GROUPS) {
+      if (g.done || g.n >= CRY_MAX || g.spread < CRY_SPREAD || g.age > CRY_HOLD - 0.5) continue;
+      g.spread = 0;
+      const mine = CRY.filter((c) => c.grp === g), c = mine[Math.floor(Math.random() * mine.length)]; if (!c) continue;
+      const cand = neighbours(g.bd, c.seg).filter((o) => !CRY.some((q) => q.seg === o)); if (!cand.length) continue;
+      const o = cand[Math.floor(Math.random() * cand.length)], e = ends(c);
+      if (crystallize(g.bd, o, (e.ax + e.bx) / 2, (e.ay + e.by) / 2)) { const f = ends(CRY[CRY.length - 1]); ARC.push({ pts: jag((e.ax + e.bx) / 2, (e.ay + e.by) / 2, (f.ax + f.bx) / 2, (f.ay + f.by) / 2), t: 0, life: 0.35, col: [190, 150, 255] }); flare((f.ax + f.bx) / 2, (f.ay + f.by) / 2, [200, 170, 255], 8); }
+    }
+    for (let i = CRY.length - 1; i >= 0; i--) {
+      const c = CRY[i]; c.age += dt;
+      try { withBody(c.bd, () => { for (const k of [c.seg.a, c.seg.b]) { const q = P[k]; q.px = q.x - (q.x - q.px) * 0.12; q.py = q.y - (q.y - q.py) * 0.12; } }); } catch (er) { CRY.splice(i, 1); continue; }
+      // chain shatter: parts break in the order they grew, 0.11 s apart
+      if (c.grp.age > CRY_HOLD + (c.order - 1) * 0.11) { shatterSeg(c); CRY.splice(i, 1); if (!CRY.some((q) => q.grp === c.grp)) c.grp.done = 1; }
+    }
+    for (let i = GROUPS.length - 1; i >= 0; i--) if (GROUPS[i].done) GROUPS.splice(i, 1);
+    for (let i = SHARDS.length - 1; i >= 0; i--) {
+      const q = SHARDS[i]; q.t += dt; q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+      if (q.y > -0.5) { q.y = -0.5; q.vy *= -0.38; q.vx *= 0.72; q.vr *= 0.7; if (Math.abs(q.vy) > 60 && Math.random() < 0.5) PF.push({ x: q.x, y: q.y, vx: 0, vy: -30, t: 0, life: 0.18, r: 1.8, col: [235, 220, 255], g: 0, big: 1 }); }
+      if (q.x > ROOM - 1 || q.x < -ROOM + 1) { q.vx *= -0.5; q.x = clamp(q.x, -ROOM + 1, ROOM - 1); }
+      if (q.t > q.life) SHARDS.splice(i, 1);
+    }
+    for (let i = RINGS.length - 1; i >= 0; i--) { RINGS[i].t += dt; if (RINGS[i].t > RINGS[i].life) RINGS.splice(i, 1); }
+  });
+  function drawCrystal(c, cr) {
+    let e; try { e = ends(cr); } catch (er) { return; }
+    const dx = e.bx - e.ax, dy = e.by - e.ay, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const grow = Math.min(1, cr.age / 0.6), ease = 1 - Math.pow(1 - grow, 3), col = hueMix(cr.seed), pulse = 0.5 + 0.5 * Math.sin(cr.age * 5 + cr.seed);
+    const w = (Math.max(e.ra, e.rb) * 1.25 + 1.4) * ease, tip = w * 0.9, cx = (e.ax + e.bx) / 2, cy = (e.ay + e.by) / 2;
+    const A = [e.ax - ux * tip, e.ay - uy * tip], B = [e.bx + ux * tip, e.by + uy * tip];
+    const hx = (k) => [e.ax + dx * k, e.ay + dy * k];
+    // main faceted prism: two-tone halves
+    const top = [A, [hx(0.06)[0] + nx * w, hx(0.06)[1] + ny * w], [hx(0.94)[0] + nx * w, hx(0.94)[1] + ny * w], B];
+    const bot = [A, [hx(0.06)[0] - nx * w, hx(0.06)[1] - ny * w], [hx(0.94)[0] - nx * w, hx(0.94)[1] - ny * w], B];
+    const g = c.createLinearGradient(cx + nx * w, cy + ny * w, cx - nx * w, cy - ny * w);
+    g.addColorStop(0, rgba(col.b, 0.88)); g.addColorStop(0.5, rgba(col.a, 0.82)); g.addColorStop(1, rgba([60, 30, 140], 0.9));
+    c.lineJoin = 'round';
+    for (const [poly, fill] of [[top, rgba(col.b, 0.74 + 0.1 * pulse)], [bot, g]]) { c.fillStyle = fill; c.beginPath(); poly.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); }
+    // facet lines and a bright spine
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 0.55; c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 0.4;
+    for (const k of [0.3, 0.55, 0.78]) { const p1 = hx(k); c.beginPath(); c.moveTo(p1[0] + nx * w, p1[1] + ny * w); c.lineTo(p1[0] - nx * w, p1[1] - ny * w); c.stroke(); }
+    c.strokeStyle = rgba([40, 10, 100], 0.8); c.lineWidth = 0.5; c.beginPath(); top.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.lineTo(A[0], A[1]); c.stroke(); c.beginPath(); bot.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.lineTo(A[0], A[1]); c.stroke();
+    // spikes
+    for (let i = 0; i < 6; i++) {
+      const f = 0.08 + rr(cr.seed, i) * 0.84, side = i % 2 ? 1 : -1, len = (3.5 + rr(cr.seed, i + 9) * 7) * ease * (0.6 + 0.4 * Math.min(1, (cr.age - i * 0.05) * 3)), base = hx(f), bw = 1.2 + rr(cr.seed, i + 4) * 1.4, lean = 0.5 * side * rr(cr.seed, i + 2);
+      const tx = base[0] + (nx * side + ux * lean) * (w + len), ty = base[1] + (ny * side + uy * lean) * (w + len);
+      c.fillStyle = rgba(i % 3 ? col.b : col.a, 0.9); c.beginPath(); c.moveTo(base[0] + ux * bw + nx * side * (w - 1), base[1] + uy * bw + ny * side * (w - 1)); c.lineTo(tx, ty); c.lineTo(base[0] - ux * bw + nx * side * (w - 1), base[1] - uy * bw + ny * side * (w - 1)); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.3; c.beginPath(); c.moveTo(base[0] + nx * side * (w - 1), base[1] + ny * side * (w - 1)); c.lineTo(tx, ty); c.stroke();
+    }
+    // inner glow and sparkles, drawn additive
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const rg = c.createRadialGradient(cx, cy, 0, cx, cy, L * 0.8 + w * 2); rg.addColorStop(0, rgba(col.b, 0.35 + 0.2 * pulse)); rg.addColorStop(1, rgba(col.a, 0));
+    c.fillStyle = rg; c.beginPath(); c.arc(cx, cy, L * 0.8 + w * 2, 0, 6.2832); c.fill();
+    for (let i = 0; i < 3; i++) {
+      const ph = (cr.age * 1.7 + rr(cr.seed, i + 20) * 4) % 1, f = rr(cr.seed, i + 30), q = hx(0.1 + f * 0.8), sz = Math.sin(ph * 3.1416) * (2 + 2.2 * rr(cr.seed, i + 40)) * ease;
+      if (sz < 0.2) continue; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(q[0] - sz, q[1]); c.lineTo(q[0] + sz, q[1]); c.moveTo(q[0], q[1] - sz); c.lineTo(q[0], q[1] + sz); c.stroke();
+    }
+    c.restore();
+  }
+  DRAWS.push((c) => {
+    for (const cr of CRY) { try { drawCrystal(c, cr); } catch (er) { if (fails++ < 4) err(er); } }
+    for (const q of SHARDS) {
+      const a = Math.min(1, (q.life - q.t) * 2.2), s = q.s, ca = Math.cos(q.rot), sa = Math.sin(q.rot);
+      const P1 = [q.x + ca * s * 1.7, q.y + sa * s * 1.7], P2 = [q.x - sa * s, q.y + ca * s], P3 = [q.x + sa * s * 0.8, q.y - ca * s * 0.8];
+      c.fillStyle = rgba(q.col, 0.9 * a); c.beginPath(); c.moveTo(P1[0], P1[1]); c.lineTo(P2[0], P2[1]); c.lineTo(P3[0], P3[1]); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,' + 0.7 * a + ')'; c.lineWidth = 0.35; c.stroke();
+      if (q.k > 0.7 && Math.sin(q.t * 18 + q.k * 20) > 0.6) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,255,255,' + a + ')'; c.beginPath(); c.arc(q.x, q.y, 1.4, 0, 6.2832); c.fill(); c.restore(); }
+    }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const r of RINGS) { const k = r.t / r.life; c.strokeStyle = rgba(r.col, (1 - k) * 0.9); c.lineWidth = 1.4 * (1 - k) + 0.3; c.beginPath(); c.arc(r.x, r.y, r.r + k * 46, 0, 6.2832); c.stroke(); }
+    c.restore();
+  });
+  LIST.push({
+    id: 'geode_rifle', n: 'Geode Rifle', fam: 'Sci-fi', col: [190, 140, 255], snd: 'sniper', E: 60, m: 0.002,
+    desc: 'Crystallizes flesh. The part it hits grows violet crystal, the crystal spreads to neighbouring parts, they go stiff, then shatter in a chain that takes limbs off',
+    art: { kind: 'rifle', len: 48, body: '#3a2a5c', acc: '#c9a0ff', extra: [(n) => ['rgba(201,160,255,.8)', P_(-n * 0.88, -3.2, -n * 0.8, -8.6, -n * 0.72, -3.2)], (n) => ['rgba(150,230,255,.85)', P_(-n * 0.7, -3.2, -n * 0.64, -6.8, -n * 0.58, -3.2)], (n) => ['rgba(255,255,255,.9)', P_(-n * 0.8, -3.2, -n * 0.8, -7.6, -n * 0.77, -3.2)], (n) => ['rgba(201,160,255,.6)', C_(-n * 0.35, 0, 2.6)]] },
+    proj: {
+      spd: 3600, life: 1.2, r: 2, trail: 14,
+      draw(c, p) {
+        const a = Math.atan2(p.vy, p.vx), tr = p.tr;
+        c.lineCap = 'round'; for (let i = 1; i < tr.length; i++) { const k = i / tr.length; c.strokeStyle = rgba(i % 2 ? [190, 140, 255] : [120, 230, 255], k * 0.55); c.lineWidth = 3 * k; c.beginPath(); c.moveTo(tr[i - 1][0], tr[i - 1][1]); c.lineTo(tr[i][0], tr[i][1]); c.stroke(); }
+        c.save(); c.translate(p.x, p.y); c.rotate(a + p.t * 9); c.fillStyle = 'rgba(225,200,255,.95)'; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(5, 0); c.lineTo(0, 2.3); c.lineTo(-4, 0); c.lineTo(0, -2.3); c.closePath(); c.fill(); c.stroke(); c.restore();
+        c.fillStyle = 'rgba(190,140,255,.28)'; c.beginPath(); c.arc(p.x, p.y, 7, 0, 6.2832); c.fill();
+      },
+    },
+    hit(h, p) {
+      if (crystallize(h.bd, h.seg, h.x, h.y)) {
+        try { emitLog('Geode Rifle · crystal takes hold (' + (h.seg.label || h.seg.kind) + ')', 'bad'); } catch (er) {}
+        RINGS.push({ x: h.x, y: h.y, t: 0, life: 0.45, r: 4, col: [200, 160, 255] }); flare(h.x, h.y, [230, 210, 255], 12);
+        for (let i = 0; i < 12; i++) { const a = Math.random() * 6.2832, sp = 80 + Math.random() * 200; SHARDS.push({ x: h.x, y: h.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 18, s: 0.9 + Math.random() * 1.6, t: 0, life: 0.8 + Math.random() * 0.6, col: Math.random() < 0.5 ? [200, 160, 255] : [130, 230, 255], k: Math.random() }); }
+      }
+    },
+  });
+
   // ---------- registration ----------
   function register() {
     for (const g of LIST) {

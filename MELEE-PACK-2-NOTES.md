@@ -26,4 +26,4 @@ PLAN (key - base - unique effect):
 19 lodestone_mace - bat - Magnetic pulse folds the body toward the hit point
 20 voodoo_dagger - knife - Voodoo link: mirrored wound appears on the paired limb with a red thread
 
-STATUS: planning saved. Nothing built yet.
+STATUS: weapons 1-10 built, tested and pushed (tools/blmelee2.js). 11-20 next.

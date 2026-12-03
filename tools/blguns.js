@@ -9,7 +9,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   const E = (window.BL_MELEE && window.BL_MELEE.E) || {};
   const LIST = [];
   const REG = {};
-  const PR = [], PF = [], ARC = [], WELL = [], BEAM = [];
+  const PR = [], PF = [], ARC = [], WELL = [], BEAM = [], DRAWS = [];
   const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
   const zOf = (seg) => (seg.side === 'far' ? -0.85 : 0.85);
 
@@ -166,7 +166,9 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   }
 
   // ---------- per-frame step and draw ----------
+  const STEPS = [];
   function stepAll(dt) {
+    for (const f of STEPS) { try { f(dt); } catch (er) { if (fails++ < 4) err(er); } }
     if (dt <= 0) return;
     for (let i = PR.length - 1; i >= 0; i--) { try { stepProj(PR[i], dt); } catch (er) { if (fails++ < 4) err(er); PR[i].dead = true; } if (PR[i].dead) PR.splice(i, 1); }
     for (let i = WELL.length - 1; i >= 0; i--) { const w = WELL[i]; w.t += dt; try { stepWell(w, dt); } catch (er) { if (fails++ < 4) err(er); w.t = 99; } if (w.t > w.life) WELL.splice(i, 1); }
@@ -178,6 +180,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     c.save(); c.globalCompositeOperation = 'lighter';
     for (const b of BEAM) { const a = 1 - b.t / b.life; c.lineCap = 'round'; c.strokeStyle = rgba(b.col, 0.25 * a); c.lineWidth = b.w * 5; c.beginPath(); c.moveTo(b.x1, b.y1); c.lineTo(b.x2, b.y2); c.stroke(); c.strokeStyle = rgba(b.col, 0.9 * a); c.lineWidth = b.w * 1.6; c.stroke(); c.strokeStyle = 'rgba(255,255,255,' + a + ')'; c.lineWidth = b.w * 0.6; c.stroke(); }
     for (const r of ARC) { const a = 1 - r.t / r.life; c.lineJoin = 'round'; for (const [w, al, col] of [[3.4, 0.28, r.col], [1.1, 1, [255, 255, 255]]]) { c.strokeStyle = rgba(col, al * a); c.lineWidth = w; c.beginPath(); r.pts.forEach((q, i) => (i ? c.lineTo(q[0] + (Math.random() - 0.5) * 1.2, q[1] + (Math.random() - 0.5) * 1.2) : c.moveTo(q[0], q[1]))); c.stroke(); } }
+    for (const f of DRAWS) { try { f(c); } catch (er) { if (fails++ < 4) err(er); } }
     for (const w of WELL) drawWell(c, w);
     for (const p of PR) { try { drawProj(c, p); } catch (er) { if (fails++ < 4) err(er); } }
     for (const q of PF) { const a = 1 - q.t / q.life; c.fillStyle = rgba(q.col, (q.big ? 0.5 : 0.85) * a); c.beginPath(); c.arc(q.x, q.y, q.r * (q.big ? 1 + 2 * (1 - a) : 0.6 + 0.4 * a), 0, 6.2832); c.fill(); }
@@ -332,6 +335,115 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         try { bladeStroke(x, y, x2, y2, 'laser', 700); } catch (er) { if (fails++ < 3) err(er); }
         for (const h of traceAll(x, y, dx, dy, L)) { const q = x + dx * h.tin, w = y + dy * h.tin; puff(q, w, [255, 120, 100], 5, 160, 0.4, 1.2, 0); }
         puff(x2, y2, [255, 90, 90], 8, 200, 0.4, 1.4, 0);
+      },
+    }
+  );
+
+
+  // ---------- new native effects used by batch 2 ----------
+  // time slow: the whole game runs at a fraction of speed for a few real seconds
+  const SLOW = { until: 0, val: 0, prev: 1 };
+  function slowTime(sec, f) { if (!SLOW.until) SLOW.prev = timeScale; SLOW.val = f; SLOW.until = performance.now() + sec * 1000; timeScale = f; }
+  STEPS.push(() => { if (SLOW.until && performance.now() > SLOW.until) { if (timeScale === SLOW.val) timeScale = SLOW.prev; SLOW.until = 0; } });
+  // wall pin: a body part is dragged to the nail's wall point and held there
+  const PIN = [];
+  function pinPart(bd, pi, x, y) { PIN.push({ bd, pi, x, y, t: 0 }); if (PIN.length > 20) PIN.shift(); }
+  STEPS.push((dt) => {
+    for (let i = PIN.length - 1; i >= 0; i--) {
+      const q = PIN[i]; q.t += dt;
+      withBody(q.bd, () => { const pt = P[q.pi]; if (!pt) return; const dx = q.x - pt.x, dy = q.y - pt.y, d = Math.hypot(dx, dy) || 1, m = Math.min(d, 200 * dt); pt.x += (dx / d) * m; pt.y += (dy / d) * m; pt.px = pt.x; pt.py = pt.y; });
+      if (q.t > 25) PIN.splice(i, 1);
+    }
+  });
+  const PIN_DRAW = (c) => { c.fillStyle = '#cfd6dd'; for (const q of PIN) { c.beginPath(); c.arc(q.x, q.y, 1.6, 0, 6.2832); c.fill(); } };
+  DRAWS.push(PIN_DRAW);
+
+  LIST.push(
+    {
+      id: 'chrono_pistol', n: 'Chrono Pistol', fam: 'Weird', col: [120, 200, 255], snd: 'laser', E: 80, m: 0.002,
+      desc: 'A bullet that bends time. A hit slows the whole room to a quarter speed for 3 seconds',
+      art: { kind: 'pistol', len: 27, body: '#26323f', acc: '#8fd8ff', extra: [(n) => ['rgba(140,216,255,.5)', C_(-n * 0.55, 0, 3.4)], (n) => ['#0f1820', C_(-n * 0.55, 0, 2.3)], (n) => ['#8fd8ff', R_(-n * 0.55 - 0.3, -1.6, 0.6, 1.7) + R_(-n * 0.55 - 0.3, -0.3, 1.5, 0.6)]] },
+      proj: { spd: 3200, life: 1.2, r: 2, trail: 12 },
+      hit(h, p) { slowTime(3, 0.25); E.say(h, 'time slows to a crawl', 3); puff(h.x, h.y, [150, 220, 255], 18, 120, 1.1, 1.6, 0); flare(h.x, h.y, [200, 240, 255], 18); FX.push({ k: 'ring', x: h.x, y: h.y, t: 0, life: 0.6 }); },
+    },
+    {
+      id: 'amputator', n: 'Amputator', fam: 'Weird', col: [255, 70, 70], snd: 'sniper', E: 400, m: 0.006,
+      desc: 'Each shot takes off the limb it hits. On the torso or head it only knocks him back',
+      art: { kind: 'rifle', len: 44, body: '#3a2424', acc: '#ff4646', extra: [(n) => ['#ff4646', P_(-n * 0.1, -6.4, -n * 0.1 - 4, -6.4, -n * 0.1 - 2, -9.4)], (n) => ['#1f1212', R_(-n * 0.75, -5.4, 9, 2.4)]] },
+      proj: { spd: 5200, life: 1.2, r: 1.9, trail: 8 },
+      hit(h, p) {
+        let cut = false; try { cut = cutLimbAt(h.seg, h.s, []); } catch (er) { if (fails++ < 3) err(er); }
+        if (cut) { E.say(h, 'the limb comes clean off', 1); puff(h.x, h.y, [200, 20, 20], 16, 260, 0.6, 1.8, 500); } else { E.knock(h, 60); E.say(h, 'knocked back, nothing to cut', 1); }
+      },
+    },
+    {
+      id: 'nail_gun', n: 'Pin Nailgun', fam: 'Heavy', col: [210, 215, 225], snd: 'pistol', E: 160, m: 0.004, auto: 4,
+      desc: 'Fires steel nails. A nail that goes through him and hits the wall pins that body part to the wall',
+      art: { kind: 'cannon', len: 30, body: '#6b5a1f', acc: '#ffd23a', extra: [(n) => ['#2a2410', R_(-n * 0.45, 4.6, 8, 7)], () => ['#ffd23a', R_(-7, -5.6, 2, 1.1)]] },
+      proj: {
+        spd: 3600, life: 1.4, r: 1.2, trail: 4, pierce: 2,
+        wall(p) { const pi = p.pin; if (pi) pinPart(pi.bd, pi.pi, p.x, p.y); },
+        draw(c, p) { const a = Math.atan2(p.vy, p.vx); c.strokeStyle = '#e9edf2'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - Math.cos(a) * 7, p.y - Math.sin(a) * 7); c.stroke(); },
+      },
+      hit(h, p) { p.pin = { bd: h.bd, pi: h.s < h.seg.len / 2 ? h.seg.a : h.seg.b }; E.pain(h, 14); E.say(h, 'a nail goes through', 0.5); },
+    },
+    {
+      id: 'siphon_gun', n: 'Hemo-Siphon', fam: 'Medical', col: [220, 20, 40], snd: 'pop', E: 40, m: 0.001,
+      desc: 'A hollow needle that drains blood on contact. Red streams fly back to the gun',
+      art: { kind: 'pistol', len: 28, body: '#3b1c22', acc: '#e0142c', extra: [(n) => ['rgba(255,255,255,.35)', R_(-n * 0.9, -1.2, n * 0.5, 2.4)], (n) => ['#e0142c', R_(-n * 0.9, -0.2, n * 0.28, 1.6)], () => ['#8a0f1c', C_(-0.8, 0, 1.4)]] },
+      proj: { spd: 3000, life: 1.2, r: 1.4, trail: 6 },
+      hit(h, p) {
+        V.blood = Math.max(0, V.blood - 170); if (V.rbc != null) V.rbc = Math.max(0, V.rbc - 170);
+        E.pain(h, 6); E.say(h, 'blood is siphoned out', 1);
+        for (let i = 0; i < 14; i++) { const d = Math.hypot(p.ox - h.x, p.oy - h.y) || 1, sp = 420 + Math.random() * 300; PF.push({ x: h.x + Math.random() * 3, y: h.y + Math.random() * 3, vx: ((p.ox - h.x) / d) * sp + (Math.random() - 0.5) * 80, vy: ((p.oy - h.y) / d) * sp + (Math.random() - 0.5) * 80, t: 0, life: 0.7, r: 1.4, col: [230, 20, 40], g: 0 }); }
+      },
+    },
+    {
+      id: 'suture_gun', n: 'Suture Gun', fam: 'Medical', col: [120, 255, 200], snd: 'pop', E: 0, m: 0,
+      desc: 'Shoots a surgical thread that stitches every wound on the part it hits shut. A healing gun',
+      art: { kind: 'pistol', len: 24, body: '#2a4038', acc: '#78ffc8', extra: [(n) => ['#78ffc8', C_(-n * 0.7, -3.4, 1.5)], () => ['#e8fff6', R_(-3, -1.8, 3, 0.6)]] },
+      proj: { spd: 2600, life: 1, r: 1.3, trail: 8 },
+      hit(h, p) {
+        let n = 0; for (const w of h.seg.wounds) { w.sut = 1; if (w.bleed != null) w.bleed *= 0.1; n++; }
+        E.say(h, n ? 'thread stitches ' + n + ' wound' + (n > 1 ? 's' : '') + ' shut' : 'nothing to stitch', 1);
+        for (let i = 0; i < 8; i++) puff(h.x + (Math.random() - 0.5) * 6, h.y + (Math.random() - 0.5) * 6, [150, 255, 210], 1, 40, 0.8, 1.2, -40);
+      },
+    },
+    {
+      id: 'bounce_orb', n: 'Bounce Orb Launcher', fam: 'Physics', col: [255, 150, 60], snd: 'pop', E: 0, m: 0,
+      desc: 'Lobs a heavy orb that bounces twice, then blows up on the third contact or when it touches him',
+      art: { kind: 'cannon', len: 28, body: '#4a3320', acc: '#ff9a3c', extra: [(n) => ['#ff9a3c', C_(-1, 0, 3.6)], (n) => ['#2a1a0c', C_(-1, 0, 2.4)], (n) => ['#2a1a0c', R_(-n * 0.8, -5.8, 7, 2)]] },
+      proj: {
+        spd: 1300, life: 4, r: 3.6, trail: 10, grav: 900, bounce: 2,
+        bounced(p) { puff(p.x, p.y, [255, 170, 80], 8, 160, 0.3, 1.6, 200); emitSound('thud', 0.6); },
+        wall(p) { explode(p.x, p.y, 0.6); puff(p.x, p.y, [255, 170, 70], 24, 380, 0.6, 2.4, 200); },
+        end(p, why) { if (why === 'hit') { explode(p.x, p.y, 0.6); puff(p.x, p.y, [255, 170, 70], 24, 380, 0.6, 2.4, 200); } },
+      },
+    },
+    {
+      id: 'mirror_gun', n: 'Mirror-Clone Gun', fam: 'Weird', col: [200, 220, 255], snd: 'laser', E: 260, m: 0.005,
+      desc: 'Every hit spawns a mirror twin on the far side of him that shoots straight back through',
+      art: { kind: 'pistol', len: 28, body: '#39414d', acc: '#e6f0ff', extra: [(n) => ['rgba(230,240,255,.65)', R_(-n * 0.85, -3.2, n * 0.2, 1.1)], (n) => ['rgba(200,220,255,.3)', R_(-n * 0.6, -3.5, n * 0.15, 5)]] },
+      proj: { spd: 3600, life: 1.4, r: 1.8, trail: 9 },
+      hit(h, p) {
+        if (p.child) return;
+        const sx = clamp(h.x + h.dx * 70, -ROOM + 4, ROOM - 4), sy = clamp(h.y + h.dy * 70, TOP + 4, -4);
+        spawn(p.g, sx, sy, Math.atan2(-h.dy, -h.dx), { spd: 3600, child: 1, col: [255, 255, 255], life: 0.5, noKin: false });
+        flare(sx, sy, [220, 235, 255], 11); puff(sx, sy, [220, 235, 255], 10, 180, 0.35, 1.4, 0);
+        E.say(h, 'a mirror twin answers from the other side', 1);
+      },
+    },
+    {
+      id: 'railgun', n: 'Rail Gun', fam: 'Heavy', col: [160, 230, 255], snd: 'sniper', E: 6500, m: 0.02,
+      desc: 'Instant magnetic slug at huge energy. It goes through the whole body, and whatever stands behind him',
+      art: { kind: 'rifle', len: 60, body: '#2d3b4a', acc: '#a8e8ff', extra: [(n) => ['#a8e8ff', R_(-n * 0.95, -5.4, n * 0.8, 0.8) + R_(-n * 0.95, 4.2, n * 0.8, 0.8)], (n) => ['#10171f', Array.from({ length: 6 }, (_, i) => R_(-n * 0.9 + i * 6.5, -4.4, 2.2, 8.8)).join('')]] },
+      shot(g, x, y, a) {
+        const dx = Math.cos(a), dy = Math.sin(a), L = rayRoomLen(x, y, dx, dy, 1500);
+        try { fr0(g.id, x, y, dx, dy, true); } catch (er) { if (fails++ < 3) err(er); }
+        BEAM.push({ x1: x, y1: y, x2: x + dx * L, y2: y + dy * L, t: 0, life: 0.3, w: 2.2, col: [160, 230, 255] });
+        for (const h of traceAll(x, y, dx, dy, L)) { const q = x + dx * h.tin, w = y + dy * h.tin; puff(q, w, [180, 240, 255], 6, 220, 0.4, 1.4, 0); flare(q, w, [220, 250, 255], 8); }
+        puff(x + dx * L, y + dy * L, [200, 240, 255], 14, 300, 0.5, 1.6, 0); try { shakeBump(0.45); } catch (er) {}
+        flare(x + dx * 8, y + dy * 8, [200, 240, 255], 14);
       },
     }
   );

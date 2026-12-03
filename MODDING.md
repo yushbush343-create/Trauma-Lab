@@ -34,3 +34,5 @@ Each weapon also has hit effects (sparks, flames, ice shards, poison, lightning,
 New "Bloody Lab" guns are part of the game itself, in the `<script id="blGuns">` block at the end of `app/src/main/assets/index.html`. The source is `tools/blguns.js`; after editing it run `python3 tools/build_guns.py` to inject it into index.html. Each gun has its own projectile behaviour and wound effect.
 
 Batch 1 (8): Cinder Pistol (fireball, ignites), Voltaic Revolver (lightning chains to 3 more parts), Ricochet Magnum (bounces, hits harder each time), Fuse Pistol (lodges, explodes after 3 s), Gravity Well Pistol (drags everything in), Hydra Rifle (splits into 3), Satellite Rifle (orbits, then dives in), Laser Cutter (instant slicing beam).
+
+Batch 2 (8): Chrono Pistol (slows time), Amputator (takes the limb it hits), Pin Nailgun (nails parts to the wall), Hemo-Siphon (drains blood), Suture Gun (stitches wounds shut), Bounce Orb Launcher (bounces, then explodes), Mirror-Clone Gun (twin shot from the far side), Rail Gun (instant pierce).

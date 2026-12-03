@@ -544,6 +544,112 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     }
   );
 
+
+  // ---------- batch 4 ----------
+  const VIR = [];
+  STEPS.push((dt) => {
+    for (let i = VIR.length - 1; i >= 0; i--) {
+      const v = VIR[i]; v.t += dt; if (v.t < 1.5) continue; v.t = 0; v.n++;
+      inBody(v.bd, () => { const h = { w: v.g, seg: v.seg, s: v.s, wd: v.wd, x: 0, y: 0, dx: 1, dy: 0, sp: 0, e: 0 }; E.fever(h, 0.25 + v.n * 0.05); E.nausea(h, 0.2); E.say(h, 'the fever climbs (' + v.n + '/5)', 1); });
+      if (v.n >= 5) VIR.splice(i, 1);
+    }
+  });
+  const steer = (p, tx, ty, rate, dt, spd) => { const a = Math.atan2(p.vy, p.vx), want = Math.atan2(ty - p.y, tx - p.x); let d = want - a; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; const na = a + Math.max(-rate * dt, Math.min(rate * dt, d)); p.vx = Math.cos(na) * spd; p.vy = Math.sin(na) * spd; };
+  const lodgeTick = (p, dt, every, fn, total) => {
+    const w = live(p); p.x = w.x; p.y = w.y; p.tk = (p.tk || 0) + dt;
+    if (p.tk > every) { p.tk = 0; p.nb = (p.nb || 0) + 1; inBody(p.stuck.bd, () => fn(p)); if (p.nb >= total) endProj(p, 'done'); }
+  };
+  const stuckH = (p) => ({ w: p.g, seg: p.stuck.seg, s: p.stuck.s, wd: p.stuck.wd, x: p.x, y: p.y, dx: 1, dy: 0, sp: 0, e: 0 });
+  LIST.push(
+    {
+      id: 'seeker_needle', n: 'Seeker Needle', fam: 'Chain & spread', col: [255, 255, 140], snd: 'pop', E: 25, m: 0.001, pellets: 5, spread: 0.5,
+      desc: 'Five tiny needles that curve in flight and home in on the nearest body part',
+      art: { kind: 'pistol', len: 24, body: '#40401f', acc: '#ffff70', extra: [(n) => ['#ffff70', R_(-n * 0.8, -3.8, n * 0.45, 0.8)], () => ['#1c1c0c', R_(-6, -3.2, 4, 0.9)]] },
+      proj: {
+        spd: 2300, life: 2, r: 1.1, trail: 10,
+        update(p, dt) { if (p.t > 0.12) { p.tgtT = (p.tgtT || 0) - dt; if (p.tgtT <= 0) { p.tgtT = 0.1; p.tg = nearSeg(p.x, p.y, 600); } if (p.tg) steer(p, p.tg.x, p.tg.y, 5, dt, 2300); } return false; },
+      },
+      hit(h, p) { E.punctures(h, 1); E.say(h, 'the needle finds him', 0.4); },
+    },
+    {
+      id: 'prism_shotgun', n: 'Prism Shotgun', fam: 'Sci-fi', col: [255, 255, 255], snd: 'laser', E: 50, m: 0.001,
+      desc: 'Seven rainbow light beams in a fan. Each one refracts once off the first body part it strikes',
+      art: { kind: 'cannon', len: 34, body: '#303845', acc: '#ffffff', extra: [(n) => ['rgba(255,80,80,.8)', R_(-n * 0.8, -3.4, 4, 1)], (n) => ['rgba(80,255,120,.8)', R_(-n * 0.8, -1, 4, 1)], (n) => ['rgba(90,140,255,.9)', R_(-n * 0.8, 1.4, 4, 1)], (n) => ['rgba(255,255,255,.35)', P_(-n * 0.45, -6.6, -n * 0.35, -6.6, -n * 0.4, -10, -n * 0.5, -6.6)]] },
+      shot(g, x, y, a) { const cols = [[255, 70, 70], [255, 160, 60], [255, 240, 70], [80, 255, 110], [70, 220, 255], [100, 130, 255], [210, 100, 255]]; cols.forEach((c, i) => spawn(g, x + Math.cos(a) * 3, y + Math.sin(a) * 3, a + (i - 3) * 0.07, { spd: 5200, col: c, life: 0.8, r: 1.2 })); },
+      proj: { spd: 5200, life: 0.8, r: 1.2, trail: 8 },
+      hit(h, p) {
+        E.pain(h, 7); E.say(h, 'a beam refracts through the wound', 0.4);
+        if (!p.child) { const a = Math.atan2(h.dy, h.dx) + (Math.random() < 0.5 ? -1 : 1) * 0.7; spawn(p.g, h.x + Math.cos(a) * 3, h.y + Math.sin(a) * 3, a, { spd: 5200, child: 1, col: p.col, life: 0.5, r: 1.1 }); flare(h.x, h.y, p.col, 7); }
+      },
+    },
+    {
+      id: 'maggot_spitter', n: 'Maggot Spitter', fam: 'Parasite', col: [235, 225, 170], snd: 'pop', E: 10, m: 0.001,
+      desc: 'Spits a larva that burrows in. For 5 pulses it eats and the wound bleeds worse and worse',
+      art: { kind: 'cannon', len: 30, body: '#4a4630', acc: '#efe6b0', extra: [(n) => ['#efe6b0', C_(-n * 0.5, -7, 3.2)], (n) => ['#c9bf86', R_(-n * 0.5 - 2.4, -7.4, 4.8, 0.7) + R_(-n * 0.5 - 2.4, -6, 4.8, 0.7)]] },
+      proj: {
+        spd: 1800, life: 12, r: 1.7, trail: 4, grav: 250,
+        update(p, dt) { if (!p.stuck) return false; lodgeTick(p, dt, 0.9, () => { const h = stuckH(p); E.bleed(h, 1.2 + p.nb * 0.3); E.fever(h, 0.08); E.say(h, 'the larva eats deeper (' + p.nb + '/5)', 0.5); puff(p.x, p.y, [240, 230, 180], 3, 40, 0.8, 1, 0); }, 5); return true; },
+        draw(c, p) { c.fillStyle = 'rgba(240,230,180,.95)'; c.beginPath(); c.ellipse(p.x, p.y, 2.4, 1.2, p.t * (p.stuck ? 8 : 0) + Math.atan2(p.vy, p.vx), 0, 6.2832); c.fill(); },
+      },
+      hit() { return 'stick'; },
+    },
+    {
+      id: 'virus_gun', n: 'Virus Dart Gun', fam: 'Parasite', col: [130, 255, 120], snd: 'pop', E: 8, m: 0.001,
+      desc: 'A dart that infects. Fever climbs in five waves and nausea sets in, even after the dart is gone',
+      art: { kind: 'pistol', len: 26, body: '#27402a', acc: '#7dff78', extra: [(n) => ['rgba(125,255,120,.5)', C_(-n * 0.3, -4, 3)], (n) => ['#7dff78', C_(-n * 0.3 - 1, -4.4, 0.9) + C_(-n * 0.3 + 1.2, -3.4, 0.7)]] },
+      proj: { spd: 2800, life: 1.2, r: 1.3, trail: 5 },
+      hit(h, p) { VIR.push({ g: p.g, bd: h.bd, seg: h.seg, s: h.s, wd: h.wd, t: 0, n: 0 }); E.fever(h, 0.2); E.say(h, 'infected', 1); puff(h.x, h.y, [130, 255, 120], 8, 70, 0.8, 1.4, 0); },
+    },
+    {
+      id: 'leech_launcher', n: 'Leech Launcher', fam: 'Parasite', col: [140, 20, 50], snd: 'pop', E: 8, m: 0.001,
+      desc: 'Launches a leech that clamps on and drains blood steadily for 7 seconds',
+      art: { kind: 'cannon', len: 28, body: '#3a1a24', acc: '#c0245a', extra: [(n) => ['#6e0f2e', C_(-n * 0.45, -7, 3.2)], (n) => ['#c0245a', R_(-n * 0.45 - 2.6, -7.2, 5.2, 0.8)]] },
+      proj: {
+        spd: 2000, life: 9, r: 1.8, trail: 4, grav: 200,
+        update(p, dt) { if (!p.stuck) return false; lodgeTick(p, dt, 0.5, () => { V.blood = Math.max(0, V.blood - 24); if (V.rbc != null) V.rbc = Math.max(0, V.rbc - 24); if (p.nb % 4 === 1) E.say(stuckH(p), 'the leech drinks', 1); puff(p.x, p.y, [160, 20, 50], 2, 40, 0.6, 1, 0); }, 14); return true; },
+        draw(c, p) { const k = p.stuck ? 1 + 0.25 * Math.sin(p.t * 11) : 1; c.fillStyle = 'rgba(70,10,30,.95)'; c.beginPath(); c.ellipse(p.x, p.y, 3.4 * k, 1.5, Math.atan2(p.vy, p.vx) || p.t, 0, 6.2832); c.fill(); c.fillStyle = 'rgba(190,40,90,.9)'; c.beginPath(); c.arc(p.x + 1, p.y, 0.8, 0, 6.2832); c.fill(); },
+      },
+      hit() { return 'stick'; },
+    },
+    {
+      id: 'wasp_cannon', n: 'Wasp Nest Cannon', fam: 'Parasite', col: [255, 200, 40], snd: 'boom', E: 0, m: 0,
+      desc: 'A paper nest that bursts into twelve wasps. They chase him in loops and each sting is a puncture',
+      art: { kind: 'cannon', len: 34, body: '#4a3f1c', acc: '#ffcc28', extra: [(n) => ['#d8b04a', C_(-n * 0.5, -7.4, 4)], (n) => ['#8a6a20', R_(-n * 0.5 - 3, -7.4, 6, 0.6) + R_(-n * 0.5 - 2.4, -5.8, 4.8, 0.6)]] },
+      proj: {
+        spd: 1500, life: 0.5, r: 3.4, trail: 6, grav: 120,
+        update(p, dt) {
+          if (!p.wasp) return false;
+          p.tgtT = (p.tgtT || 0) - dt; if (p.tgtT <= 0) { p.tgtT = 0.12; p.tg = nearSeg(p.x, p.y, 700); }
+          const sp = 900 + Math.sin(p.t * 17 + p.seed) * 300;
+          if (p.tg) steer(p, p.tg.x + Math.sin(p.t * 9 + p.seed) * 28, p.tg.y + Math.cos(p.t * 8 + p.seed) * 28, 7, dt, sp);
+          return false;
+        },
+        end(p) { if (p.wasp) return; puff(p.x, p.y, [255, 210, 60], 14, 160, 0.5, 1.4, 0); for (let i = 0; i < 12; i++) spawn(p.g, p.x, p.y, Math.random() * 6.2832, { spd: 700, wasp: 1, seed: Math.random() * 9, life: 3, r: 1, col: [255, 210, 40] }); },
+        draw(c, p) { if (p.wasp) { c.fillStyle = 'rgba(255,215,50,.95)'; c.beginPath(); c.arc(p.x, p.y, 1.1, 0, 6.2832); c.fill(); c.fillStyle = 'rgba(30,20,0,.95)'; c.beginPath(); c.arc(p.x - 0.8, p.y, 0.8, 0, 6.2832); c.fill(); } else { c.fillStyle = 'rgba(215,180,90,.95)'; c.beginPath(); c.arc(p.x, p.y, 3.4, 0, 6.2832); c.fill(); c.strokeStyle = '#6a4a14'; c.lineWidth = 0.5; c.beginPath(); c.arc(p.x, p.y, 3.4, 0, 6.2832); c.stroke(); } },
+      },
+      hit(h, p) { if (!p.wasp) return; E.punctures(h, 1); E.pain(h, 7); E.say(h, 'a wasp stings', 0.3); },
+    },
+    {
+      id: 'gale_cannon', n: 'Gale Cannon', fam: 'Weird', col: [200, 235, 255], snd: 'whoosh', E: 0, m: 0,
+      desc: 'A cone of hurricane wind. No bullet, just a blast that hurls every body part and prop in front of it',
+      art: { kind: 'cannon', len: 32, body: '#34424f', acc: '#cfeaff', extra: [(n) => ['rgba(207,234,255,.7)', C_(-n * 0.2, 0, 6.4)], (n) => ['#1a2430', C_(-n * 0.2, 0, 4.4)], (n) => ['#cfeaff', P_(-n * 0.2, 0, -n * 0.2 + 3.6, -1.4, -n * 0.2 + 1, 0, -n * 0.2 + 3.6, 1.4)]] },
+      shot(g, x, y, a) {
+        const R = 400, half = 0.5; let hit = 0;
+        forBodies((b) => { if (b.caged) return; for (const sg of segs) { if (sg.gone) continue; const A = P[sg.a], B = P[sg.b], mx = (A.x + B.x) / 2 - x, my = (A.y + B.y) / 2 - y, d = Math.hypot(mx, my); if (d > R || d < 1) continue; let da = Math.atan2(my, mx) - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; if (Math.abs(da) > half) continue; impulse(sg, 0.5, Math.cos(a), Math.sin(a), 42 * (1 - d / R) + 10); hit++; } });
+        for (const o of PROPS) { const mx = o.x - x, my = o.y - y, d = Math.hypot(mx, my); if (d > R) continue; let da = Math.atan2(my, mx) - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; if (Math.abs(da) < half) { o.vx += Math.cos(a) * 1400 * (1 - d / R); o.vy += Math.sin(a) * 1400 * (1 - d / R) - 200; } }
+        for (let i = 0; i < 38; i++) { const aa = a + (Math.random() * 2 - 1) * half, sp = 900 + Math.random() * 900; PF.push({ x: x + Math.cos(a) * 10, y: y + Math.sin(a) * 10, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, t: 0, life: 0.35, r: 1, col: [210, 238, 255], g: 0 }); }
+        flare(x + Math.cos(a) * 14, y + Math.sin(a) * 14, [220, 240, 255], 16); try { shakeBump(0.5); } catch (er) {}
+      },
+    },
+    {
+      id: 'grinder_minigun', n: 'Meat Grinder Minigun', fam: 'Heavy', col: [255, 150, 90], snd: 'smg', E: 70, m: 0.004, auto: 14, spread: 0.07,
+      desc: 'Fourteen shots a second. Each hit tears the flesh open and flings red chunks out of the wound',
+      art: { kind: 'cannon', len: 40, body: '#40434a', acc: '#ff9a5a', extra: [(n) => ['#2a2c31', Array.from({ length: 5 }, (_, i) => R_(-6 - i * 3.4, -6.4, 1.6, 12.8)).join('')], (n) => ['#8a8d96', R_(-n * 0.12, -5.6, n * 0.12, 1.2) + R_(-n * 0.12, 4.4, n * 0.12, 1.2)], (n) => ['#ff9a5a', R_(-n * 0.7, -6.4, 6, 1)]] },
+      proj: { spd: 3800, life: 0.9, r: 1.3, trail: 4 },
+      hit(h, p) { E.rip(h); E.bruise && E.bruise(h, 0.4); E.say(h, 'the flesh is torn open', 0.3); puff(h.x, h.y, [200, 30, 30], 4, 200, 0.5, 1.6, 600); },
+    }
+  );
+
   // ---------- registration ----------
   function register() {
     for (const g of LIST) {

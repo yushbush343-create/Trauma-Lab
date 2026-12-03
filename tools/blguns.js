@@ -792,6 +792,291 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     },
   });
 
+
+  // ======================================================================================
+  // Batch 6: seven more from-scratch effects (own state, own rules, own rendering).
+  // ======================================================================================
+  const at = (e, f) => ({ x: e.ax + (e.bx - e.ax) * f, y: e.ay + (e.by - e.ay) * f, r: e.ra + (e.rb - e.ra) * f });
+  function capsule(c, e, f0, f1, grow) {
+    const p0 = at(e, f0), p1 = at(e, f1), dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, g = grow || 0;
+    c.moveTo(p0.x + nx * (p0.r + g), p0.y + ny * (p0.r + g)); c.lineTo(p1.x + nx * (p1.r + g), p1.y + ny * (p1.r + g)); c.lineTo(p1.x - nx * (p1.r + g), p1.y - ny * (p1.r + g)); c.lineTo(p0.x - nx * (p0.r + g), p0.y - ny * (p0.r + g)); c.closePath();
+    c.moveTo(p0.x + p0.r + g, p0.y); c.arc(p0.x, p0.y, p0.r + g, 0, 6.2832, true); c.moveTo(p1.x + p1.r + g, p1.y); c.arc(p1.x, p1.y, p1.r + g, 0, 6.2832, true); // arcs run the same way as the quad so overlaps merge instead of cancelling
+  }
+  const damp = (bd, seg, k) => withBody(bd, () => { for (const i of [seg.a, seg.b]) { const q = P[i]; q.px = q.x - (q.x - q.px) * k; q.py = q.y - (q.y - q.py) * k; } });
+  const sideOf = (x) => (x < 0 ? -1 : 1);
+
+  // ---------- 1. DISINTEGRATE: the part turns to ash from the hit point outward, then is gone ----------
+  const DIS = [];
+  function disintegrate(bd, seg, s) { if (DIS.some((d) => d.seg === seg)) return false; DIS.push({ bd, seg, age: 0, dur: 2.1, f: Math.max(0, Math.min(1, s / (seg.len || 1))), seed: Math.random() * 90, acc: 0 }); return true; }
+  STEPS.push((dt) => {
+    for (let i = DIS.length - 1; i >= 0; i--) {
+      const d = DIS[i]; d.age += dt; let e; try { e = ends(d); } catch (er) { DIS.splice(i, 1); continue; }
+      const k = Math.min(1, d.age / d.dur), reach = Math.max(d.f, 1 - d.f) + 0.05, lo = Math.max(0, d.f - k * reach), hi = Math.min(1, d.f + k * reach);
+      damp(d.bd, d.seg, 0.5);
+      d.acc += dt * 70;
+      while (d.acc > 1) {
+        d.acc--; const f = Math.random() < 0.5 ? lo + Math.random() * 0.06 : hi - Math.random() * 0.06, q = at(e, Math.max(0, Math.min(1, f))), ember = Math.random() < 0.3;
+        PF.push({ x: q.x + (Math.random() - 0.5) * q.r, y: q.y + (Math.random() - 0.5) * q.r, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 60, t: 0, life: 0.9 + Math.random() * 0.9, r: ember ? 0.9 : 1 + Math.random() * 1.2, col: ember ? [255, 150 + Math.random() * 90, 50] : (Math.random() < 0.5 ? [90, 88, 94] : [200, 198, 205]), g: -25 });
+      }
+      if (d.age >= d.dur) {
+        const m = at(e, 0.5); puff(m.x, m.y, [120, 118, 124], 36, 200, 1.4, 2.2, -20); puff(m.x, m.y, [255, 170, 70], 14, 260, 0.6, 1.4, 0); flare(m.x, m.y, [255, 210, 150], 16); RINGS.push({ x: m.x, y: m.y, t: 0, life: 0.5, r: 5, col: [255, 170, 80] });
+        inBody(d.bd, () => { const before = new Set(segs.filter((q) => q.connected === false)); let cut = false; try { cut = cutLimbAt(d.seg, d.seg.len * 0.5, []); } catch (er) {} if (cut) for (const q of segs) if (q.connected === false && !before.has(q)) q.gone = true; else {} else impulse(d.seg, 0.5, 0, -1, 18); });
+        DIS.splice(i, 1);
+      }
+    }
+  });
+  DRAWS.push((c) => {
+    for (const d of DIS) {
+      let e; try { e = ends(d); } catch (er) { continue; }
+      const k = Math.min(1, d.age / d.dur), reach = Math.max(d.f, 1 - d.f) + 0.05, lo = Math.max(0, d.f - k * reach), hi = Math.min(1, d.f + k * reach);
+      c.save(); c.fillStyle = 'rgba(58,57,62,' + (0.55 + 0.35 * k) + ')'; c.beginPath(); capsule(c, e, lo, hi, 0.4); c.fill('nonzero');
+      c.fillStyle = 'rgba(150,148,156,.5)'; for (let j = 0; j < 14; j++) { const q = at(e, lo + (hi - lo) * rr(d.seed, j)), o = (rr(d.seed, j + 30) - 0.5) * q.r * 1.8; c.fillRect(q.x + o, q.y + (rr(d.seed, j + 60) - 0.5) * q.r, 0.8, 0.8); }
+      c.globalCompositeOperation = 'lighter';
+      for (const f of [lo, hi]) { if (f <= 0.001 && f === lo && d.f > 0.02) continue; const q = at(e, f), dx = e.bx - e.ax, dy = e.by - e.ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, w = q.r + 1.6, fl = 0.7 + 0.3 * Math.sin(d.age * 40 + f * 9); const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, w * 2.4); g.addColorStop(0, 'rgba(255,230,170,' + 0.55 * fl + ')'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, w * 2.4, 0, 6.2832); c.fill(); c.strokeStyle = 'rgba(255,245,210,' + fl + ')'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(q.x + nx * w, q.y + ny * w); c.lineTo(q.x - nx * w, q.y - ny * w); c.stroke(); c.strokeStyle = 'rgba(255,120,30,.9)'; c.lineWidth = 2.2; c.globalAlpha = 0.45; c.stroke(); c.globalAlpha = 1; }
+      c.restore();
+    }
+  });
+
+  // ---------- 2. SPIRIT WAVE: charge the orb, then a layered ki beam that shoves everything in it ----------
+  const WAVE = [];
+  STEPS.push((dt) => {
+    for (let i = WAVE.length - 1; i >= 0; i--) {
+      const w = WAVE[i]; w.t += dt; const dx = Math.cos(w.a), dy = Math.sin(w.a);
+      if (w.t < w.charge) { for (let k = 0; k < 3; k++) { const a = Math.random() * 6.2832, r = 36 + Math.random() * 40; PF.push({ x: w.x + Math.cos(a) * r, y: w.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3.4, vy: -Math.sin(a) * r * 3.4, t: 0, life: 0.28, r: 1.1, col: [150, 235, 255], g: 0 }); } continue; }
+      if (!w.fired) { w.fired = 1; w.L = rayRoomLen(w.x, w.y, dx, dy, 1700); try { fr0(w.g.id, w.x, w.y, dx, dy, true); } catch (er) {} flare(w.x, w.y, [200, 245, 255], 26); RINGS.push({ x: w.x, y: w.y, t: 0, life: 0.45, r: 8, col: [160, 240, 255] }); try { shakeBump(0.55); } catch (er) {} }
+      forBodies((b) => { if (b.caged) return; for (const sg of segs) { if (sg.gone) continue; const A = P[sg.a], B = P[sg.b], mx = (A.x + B.x) / 2 - w.x, my = (A.y + B.y) / 2 - w.y, al = mx * dx + my * dy, pe = Math.abs(-mx * dy + my * dx); if (al > 0 && al < w.L && pe < w.W) impulse(sg, 0.5, dx, dy, 24 * (dt * 60)); } });
+      for (const o of PROPS) { const mx = o.x - w.x, my = o.y - w.y, al = mx * dx + my * dy, pe = Math.abs(-mx * dy + my * dx); if (al > 0 && al < w.L && pe < w.W) { o.vx += dx * 1800 * dt; o.vy += dy * 1800 * dt; } }
+      const ex = w.x + dx * w.L, ey = w.y + dy * w.L; if (Math.random() < 0.8) puff(ex, ey, [170, 240, 255], 2, 260, 0.35, 1.4, 300);
+      if (w.t > w.charge + w.dur) { RINGS.push({ x: ex, y: ey, t: 0, life: 0.5, r: 6, col: [170, 240, 255] }); WAVE.splice(i, 1); }
+    }
+  });
+  DRAWS.push((c) => {
+    for (const w of WAVE) {
+      const dx = Math.cos(w.a), dy = Math.sin(w.a); c.save(); c.globalCompositeOperation = 'lighter';
+      if (w.t < w.charge) { const k = w.t / w.charge, r = 3 + 10 * k * k; const g = c.createRadialGradient(w.x, w.y, 0, w.x, w.y, r * 2.4); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.35, 'rgba(150,235,255,.7)'); g.addColorStop(1, 'rgba(60,150,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(w.x, w.y, r * 2.4, 0, 6.2832); c.fill(); c.strokeStyle = 'rgba(190,245,255,' + 0.6 * k + ')'; c.lineWidth = 0.6; for (let j = 0; j < 8; j++) { const a = w.t * 9 + j * 0.785; c.beginPath(); c.moveTo(w.x + Math.cos(a) * r * 1.2, w.y + Math.sin(a) * r * 1.2); c.lineTo(w.x + Math.cos(a) * r * 2.8, w.y + Math.sin(a) * r * 2.8); c.stroke(); } c.restore(); continue; }
+      const tt = w.t - w.charge, env = Math.min(1, tt / 0.07) * Math.min(1, (w.dur - tt) / 0.3), W = w.W * Math.max(0, env) * (1 + 0.06 * Math.sin(tt * 60)), ex = w.x + dx * w.L, ey = w.y + dy * w.L;
+      c.lineCap = 'round';
+      for (const [wm, col, al] of [[2.3, [40, 120, 255], 0.2], [1.5, [90, 200, 255], 0.35], [0.95, [170, 240, 255], 0.6], [0.5, [255, 255, 255], 0.95]]) { c.strokeStyle = rgba(col, al * env); c.lineWidth = W * wm; c.beginPath(); c.moveTo(w.x, w.y); c.lineTo(ex, ey); c.stroke(); }
+      c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.9; for (let j = 0; j < 9; j++) { const f = ((tt * 3.2 + j / 9) % 1), px = w.x + dx * w.L * f, py = w.y + dy * w.L * f, o = Math.sin(j * 7.3 + tt * 20) * W * 0.5; c.beginPath(); c.moveTo(px - dy * o, py + dx * o); c.lineTo(px - dy * o + dx * 26, py + dx * 0 + o * 0 + dy * 26 + dx * 0); c.stroke(); }
+      const g = c.createRadialGradient(ex, ey, 0, ex, ey, W * 3); g.addColorStop(0, 'rgba(255,255,255,' + 0.9 * env + ')'); g.addColorStop(0.4, 'rgba(120,220,255,' + 0.5 * env + ')'); g.addColorStop(1, 'rgba(40,120,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(ex, ey, W * 3, 0, 6.2832); c.fill();
+      const g2 = c.createRadialGradient(w.x, w.y, 0, w.x, w.y, W * 2.2); g2.addColorStop(0, 'rgba(255,255,255,' + env + ')'); g2.addColorStop(1, 'rgba(80,170,255,0)'); c.fillStyle = g2; c.beginPath(); c.arc(w.x, w.y, W * 2.2, 0, 6.2832); c.fill();
+      c.restore();
+    }
+  });
+
+  // ---------- 3. STARFALL: mark a spot, a sigil burns on the floor, then a column of light drops from the sky ----------
+  const STAR = [];
+  STEPS.push((dt) => {
+    for (let i = STAR.length - 1; i >= 0; i--) {
+      const q = STAR[i]; q.t += dt;
+      if (q.t < q.warn) { if (Math.random() < 0.7) PF.push({ x: q.x + (Math.random() - 0.5) * 70, y: -1, vx: 0, vy: -60 - Math.random() * 90, t: 0, life: 0.6, r: 1.1, col: [255, 240, 160], g: 0 }); continue; }
+      if (!q.fired) {
+        q.fired = 1; explode(q.x, -6, 0.8); try { shakeBump(0.7); } catch (er) {}
+        RINGS.push({ x: q.x, y: -3, t: 0, life: 0.6, r: 10, col: [255, 240, 170] }); RINGS.push({ x: q.x, y: -3, t: 0, life: 0.9, r: 4, col: [255, 180, 90] }); flare(q.x, -8, [255, 250, 210], 30);
+        puff(q.x, -4, [255, 220, 130], 40, 520, 0.8, 2, 300); puff(q.x, -4, [120, 100, 80], 24, 260, 1.2, 2.4, 200);
+        forBodies((b) => { if (b.caged) return; for (const sg of segs) { if (sg.gone) continue; const A = P[sg.a], B = P[sg.b], mx = (A.x + B.x) / 2 - q.x, d = Math.abs(mx); if (d < 90) impulse(sg, 0.5, sideOf(mx) * 0.45, -1, 70 * (1 - d / 90)); } });
+        for (const o of PROPS) { const d = Math.abs(o.x - q.x); if (d < 110) { o.vy -= 700 * (1 - d / 110); o.vx += sideOf(o.x - q.x) * 300 * (1 - d / 110); } }
+      }
+      if (q.t > q.warn + 0.7) STAR.splice(i, 1);
+    }
+  });
+  DRAWS.push((c) => {
+    for (const q of STAR) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      if (q.t < q.warn + 0.1) {
+        const k = Math.min(1, q.t / 0.25), fl = 0.6 + 0.4 * Math.sin(q.t * 30); c.strokeStyle = 'rgba(255,225,120,' + 0.9 * k * fl + ')'; c.lineWidth = 1.2;
+        for (const [rx, ry] of [[52, 7], [38, 5], [24, 3.2]]) { c.beginPath(); c.ellipse(q.x, -1.5, rx * k, ry * k, 0, 0, 6.2832); c.stroke(); }
+        for (let j = 0; j < 10; j++) { const a = q.t * 2.2 + j * 0.628, x = q.x + Math.cos(a) * 45 * k, y = -1.5 + Math.sin(a) * 6 * k; c.fillStyle = 'rgba(255,240,170,' + 0.9 * k + ')'; c.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); }
+        c.strokeStyle = 'rgba(255,225,120,' + 0.35 * k + ')'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(q.x, -1.5); c.lineTo(q.x, TOP); c.stroke();
+      }
+      if (q.fired) {
+        const tt = q.t - q.warn, env = Math.max(0, 1 - tt / 0.6), W = 20 * (0.5 + 0.5 * Math.min(1, tt * 14)) * env + 2;
+        for (const [wm, col, al] of [[2.8, [255, 160, 60], 0.18], [1.8, [255, 215, 110], 0.35], [1, [255, 245, 200], 0.7], [0.45, [255, 255, 255], 0.95]]) { c.fillStyle = rgba(col, al * env); c.fillRect(q.x - W * wm * 0.5, TOP - 30, W * wm, -TOP + 30 + 2); }
+        c.strokeStyle = 'rgba(255,250,215,' + 0.9 * env + ')'; c.lineWidth = 1; for (let j = 0; j < 8; j++) { const f = (tt * 4 + j / 8) % 1, x = q.x + Math.sin(j * 5.1) * W * 0.9, y = TOP + (-TOP) * f; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(j) * 2, y + 22); c.stroke(); }
+        const g = c.createRadialGradient(q.x, -3, 0, q.x, -3, 70 * env + 8); g.addColorStop(0, 'rgba(255,255,255,' + 0.9 * env + ')'); g.addColorStop(0.3, 'rgba(255,215,120,' + 0.55 * env + ')'); g.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = g; c.beginPath(); c.arc(q.x, -3, 70 * env + 8, 0, 6.2832); c.fill();
+        c.strokeStyle = 'rgba(255,230,150,' + 0.8 * env + ')'; c.lineWidth = 0.8; for (let j = 0; j < 9; j++) { const a = Math.PI + (j / 8) * Math.PI, ln = (30 + rr(q.x, j) * 60) * (1 - env * 0.4); c.beginPath(); c.moveTo(q.x, -1); c.lineTo(q.x + Math.cos(a) * ln, -1 + Math.sin(a) * ln * 0.45); c.stroke(); }
+      }
+      c.restore();
+    }
+  });
+
+  // ---------- 4. CORDYCEPS: tendrils spread under the skin, the part twitches like a puppet, fruiting bodies sprout and burst ----------
+  const CORD = [];
+  function cordyceps(bd, seg, s) { if (CORD.some((d) => d.seg === seg)) return false; CORD.push({ bd, seg, age: 0, dur: 6, f: Math.max(0.05, Math.min(0.95, s / (seg.len || 1))), seed: Math.random() * 90, tw: 0 }); return true; }
+  STEPS.push((dt) => {
+    for (let i = CORD.length - 1; i >= 0; i--) {
+      const d = CORD[i]; d.age += dt; d.tw += dt; let e; try { e = ends(d); } catch (er) { CORD.splice(i, 1); continue; }
+      if (d.tw > 0.26 && d.age > 0.8) { d.tw = 0; const a = Math.random() * 6.2832; inBody(d.bd, () => impulse(d.seg, 0.5, Math.cos(a), Math.sin(a) - 0.3, 13)); if (Math.random() < 0.6) { const q = at(e, Math.random()); PF.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 40, t: 0, life: 1.2, r: 1.1, col: [225, 190, 70], g: -10 }); } }
+      if (d.age >= d.dur) { const m = at(e, 0.5); puff(m.x, m.y, [225, 195, 80], 34, 150, 1.5, 2.2, -15); puff(m.x, m.y, [255, 120, 40], 10, 200, 0.7, 1.3, 0); RINGS.push({ x: m.x, y: m.y, t: 0, life: 0.5, r: 5, col: [235, 190, 70] }); flare(m.x, m.y, [255, 220, 120], 12); CORD.splice(i, 1); }
+    }
+  });
+  DRAWS.push((c) => {
+    for (const d of CORD) {
+      let e; try { e = ends(d); } catch (er) { continue; }
+      const gr = Math.min(1, d.age / 1.6), dx = e.bx - e.ax, dy = e.by - e.ay, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, o = at(e, d.f);
+      c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+      for (let b = 0; b < 8; b++) {
+        const dir = b % 2 ? 1 : -1, ang = (rr(d.seed, b) - 0.5) * 2.4, len = (0.35 + rr(d.seed, b + 9) * 0.65) * L * 1.1 * gr, pts = [[o.x, o.y]];
+        for (let k = 1; k <= 8; k++) { const f = k / 8, along = (b < 4 ? 1 : -1) * len * f, wig = Math.sin(f * 7 + d.seed + b) * o.r * 0.5 * f; pts.push([o.x + ux * along + nx * (wig + dir * o.r * 0.3 * Math.sin(ang * f * 3)), o.y + uy * along + ny * (wig + dir * o.r * 0.3 * Math.sin(ang * f * 3))]); }
+        for (const [w, col] of [[2.2, 'rgba(60,35,10,.55)'], [1.1, 'rgba(210,150,50,.95)'], [0.45, 'rgba(255,225,130,.9)']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.stroke(); }
+        const t = pts[pts.length - 1]; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,200,80,' + (0.6 + 0.4 * Math.sin(d.age * 6 + b)) + ')'; c.beginPath(); c.arc(t[0], t[1], 1.5, 0, 6.2832); c.fill(); c.restore();
+      }
+      const fruit = Math.max(0, Math.min(1, (d.age - 1.3) / 1.5));
+      for (let k = 0; k < 4; k++) {
+        const f = 0.15 + 0.7 * rr(d.seed, k + 50), side = k % 2 ? 1 : -1, base = at(e, f), h = (5 + 6 * rr(d.seed, k + 60)) * fruit, sway = Math.sin(d.age * 3 + k) * 1.2;
+        const tx = base.x + nx * side * (base.r + h) + ux * sway, ty = base.y + ny * side * (base.r + h) + uy * sway;
+        c.strokeStyle = 'rgba(230,205,150,.95)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(base.x + nx * side * base.r, base.y + ny * side * base.r); c.lineTo(tx, ty); c.stroke();
+        c.fillStyle = 'rgba(255,150,40,.95)'; c.beginPath(); c.ellipse(tx, ty, 2.6 * fruit + 0.2, 1.7 * fruit + 0.2, Math.atan2(ny * side, nx * side), 0, 6.2832); c.fill();
+        c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(tx, ty, 0, tx, ty, 7 * fruit + 1); g.addColorStop(0, 'rgba(255,220,100,' + 0.6 * (0.6 + 0.4 * Math.sin(d.age * 5 + k * 2)) + ')'); g.addColorStop(1, 'rgba(255,140,30,0)'); c.fillStyle = g; c.beginPath(); c.arc(tx, ty, 7 * fruit + 1, 0, 6.2832); c.fill(); c.restore();
+      }
+      c.restore();
+    }
+  });
+
+  // ---------- 5. SHRED: a saw disc lodges, spins, sprays gore and grinds the part off ----------
+  // (projectile based; see the gun definition below)
+
+  // ---------- 6. EARTHSPIKE: a travelling wave of stone spikes erupts from the floor ----------
+  const PIL = [], CRACK = [];
+  function spikeWave(g, x, y, a) {
+    const sd = Math.cos(a) >= 0 ? 1 : -1, start = x + sd * 14, n = Math.min(14, Math.floor((sd > 0 ? ROOM - start : start + ROOM) / 30));
+    CRACK.push({ x0: start, x1: start + sd * n * 30, t: 0, life: 2.4, seed: Math.random() * 50 });
+    for (let i = 0; i < n; i++) PIL.push({ g, x: start + sd * (i + 1) * 30, delay: i * 0.065, t: 0, h: 62 + Math.random() * 46 + (i / n) * 26, w: 12 + Math.random() * 6, seed: Math.random() * 90, fired: 0, hold: 1 });
+  }
+  STEPS.push((dt) => {
+    for (const k of CRACK) k.t += dt; for (let i = CRACK.length - 1; i >= 0; i--) if (CRACK[i].t > CRACK[i].life) CRACK.splice(i, 1);
+    for (let i = PIL.length - 1; i >= 0; i--) {
+      const q = PIL[i]; q.t += dt;
+      if (!q.fired && q.t >= q.delay) {
+        q.fired = 1; puff(q.x, -2, [150, 130, 110], 10, 190, 0.8, 2, 120); puff(q.x, -2, [90, 80, 70], 6, 140, 0.6, 1.6, 300); try { shakeBump(0.12); } catch (er) {} emitSound('thud', 0.7);
+        let hit = false;
+        forBodies((b) => { if (b.caged) return; for (const sg of segs) { if (sg.gone) continue; const A = P[sg.a], B = P[sg.b], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2; if (Math.abs(mx - q.x) < q.w + 6 && my > -q.h - 20) { impulse(sg, 0.5, 0, -1, 50 * (1 - Math.abs(mx - q.x) / (q.w + 8)) + 10); hit = true; } } });
+        for (const o of PROPS) if (Math.abs(o.x - q.x) < q.w + 8) o.vy -= 650;
+        if (hit && q.g.E > 0) { try { fr0(q.g.id, q.x, 2, 0, -1, true); } catch (er) {} }
+      }
+      if (q.t > q.delay + 0.1 + q.hold) { for (let j = 0; j < 14; j++) { const a = -Math.PI * Math.random(), sp = 80 + Math.random() * 240; SHARDS.push({ x: q.x + (Math.random() - 0.5) * q.w, y: -Math.random() * q.h * 0.8, vx: Math.cos(a) * sp * 0.6, vy: Math.sin(a) * sp * 0.3, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, s: 1.2 + Math.random() * 2.6, t: 0, life: 1 + Math.random() * 0.8, col: Math.random() < 0.5 ? [120, 108, 96] : [80, 74, 68], k: 0 }); } puff(q.x, -3, [140, 125, 110], 8, 150, 0.7, 2, 100); PIL.splice(i, 1); }
+    }
+  });
+  DRAWS.push((c) => {
+    for (const k of CRACK) { const f = Math.min(1, k.t / 0.5), a = 1 - Math.max(0, (k.t - 1.6) / 0.8); c.strokeStyle = 'rgba(25,20,18,' + 0.9 * a + ')'; c.lineWidth = 1.1; c.beginPath(); const n = 24; for (let i = 0; i <= n * f; i++) { const x = k.x0 + (k.x1 - k.x0) * (i / n), y = -0.6 - rr(k.seed, i) * 1.6; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+    for (const q of PIL) {
+      if (!q.fired) continue; const tt = q.t - q.delay, r = Math.min(1, tt / 0.1), ease = 1 - Math.pow(1 - r, 3), crumble = Math.max(0, (tt - 0.1 - q.hold + 0.25) / 0.25), h = q.h * ease, w = q.w;
+      const pts = [[q.x - w, 0], [q.x - w * 0.85, -h * 0.35], [q.x - w * 0.45, -h * 0.72], [q.x - w * 0.08, -h], [q.x + w * 0.4, -h * 0.66], [q.x + w * 0.8, -h * 0.3], [q.x + w, 0]];
+      const g = c.createLinearGradient(q.x - w, 0, q.x + w, 0); g.addColorStop(0, 'rgb(150,136,122)'); g.addColorStop(0.5, 'rgb(98,88,78)'); g.addColorStop(1, 'rgb(52,47,44)');
+      c.save(); c.globalAlpha = 1 - crumble * 0.7; c.fillStyle = g; c.strokeStyle = 'rgba(20,16,14,.85)'; c.lineWidth = 0.6; c.lineJoin = 'round'; c.beginPath(); pts.forEach((p2, i) => (i ? c.lineTo(p2[0], p2[1]) : c.moveTo(p2[0], p2[1]))); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = 'rgba(210,195,175,.55)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[1][0], pts[1][1]); c.lineTo(pts[2][0], pts[2][1]); c.lineTo(pts[3][0], pts[3][1]); c.stroke();
+      c.strokeStyle = 'rgba(15,12,10,.6)'; c.lineWidth = 0.5; for (let j = 0; j < 3; j++) { const y0 = -h * (0.2 + 0.2 * j), x0 = q.x + (rr(q.seed, j) - 0.5) * w; c.beginPath(); c.moveTo(x0 - w * 0.3, y0); c.lineTo(x0, y0 - 5); c.lineTo(x0 + w * 0.25, y0 + 2); c.stroke(); }
+      c.restore();
+    }
+  });
+
+  // ---------- 7. SOUL RIP: a ghost double rises out of the body while the body locks up ----------
+  const SOUL = [];
+  function soulRip(bd, x, y) { if (SOUL.some((d) => d.bd === bd && d.age < 2.4)) return false; SOUL.push({ bd, age: 0, dur: 3.4, ox: x, oy: y, seed: Math.random() * 40 }); return true; }
+  STEPS.push((dt) => {
+    for (let i = SOUL.length - 1; i >= 0; i--) {
+      const d = SOUL[i]; d.age += dt;
+      try { withBody(d.bd, () => { const k = Math.min(1, d.age / 0.3) * (d.age > d.dur - 0.5 ? Math.max(0, (d.dur - d.age) / 0.5) : 1); for (const sg of segs) { if (sg.gone) continue; for (const j of [sg.a, sg.b]) { const q = P[j]; q.px = q.x - (q.x - q.px) * (1 - 0.88 * k); q.py = q.y - (q.y - q.py) * (1 - 0.88 * k); } } }); } catch (er) { SOUL.splice(i, 1); continue; }
+      if (d.age < d.dur - 0.4 && Math.random() < 0.8) { const o = withBody(d.bd, () => { const c = P[SEG.chest.a]; return { x: c.x, y: c.y }; }); PF.push({ x: d.ox + (o.x - d.ox) * Math.random(), y: d.oy + (o.y - d.oy) * Math.random(), vx: (Math.random() - 0.5) * 50, vy: -50 - Math.random() * 70, t: 0, life: 1.2, r: 1.5, col: [130, 245, 235], g: -20 }); }
+      if (d.age >= d.dur) { const o = withBody(d.bd, () => { const c = P[SEG.chest.a]; return { x: c.x, y: c.y - 80 }; }); puff(o.x, o.y, [150, 250, 240], 26, 150, 1.1, 1.6, -30); flare(o.x, o.y, [200, 255, 250], 18); SOUL.splice(i, 1); }
+    }
+  });
+  DRAWS.push((c) => {
+    for (const d of SOUL) {
+      const k = Math.min(1, d.age / 0.9), fade = Math.min(1, (d.dur - d.age) / 0.7), ease = 1 - Math.pow(1 - k, 2);
+      let list; try { list = withBody(d.bd, () => segs.filter((s) => !s.gone && s.connected !== false).map((s) => { const A = P[s.a], B = P[s.b]; return { ax: A.x, ay: A.y, bx: B.x, by: B.y, ra: s.ra || 4, rb: s.rb || 4 }; })); } catch (er) { continue; }
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let j = 3; j >= 0; j--) {
+        const off = ease * (44 + j * 9), sw = Math.sin(d.age * 2.2 + j * 0.7 + d.seed) * 6 * ease, al = (j === 0 ? 0.62 : 0.2 / j) * fade;
+        c.save(); c.translate(sw, -off);
+        c.globalCompositeOperation = j === 0 ? 'source-over' : 'lighter';
+        c.fillStyle = j === 0 ? rgba([170, 255, 245], al) : rgba([90, 210, 255], al);
+        c.beginPath(); for (const e of list) capsule(c, e, 0, 1, j === 0 ? 0.3 : 1 + j * 0.7); c.fill('nonzero');
+        if (j === 0) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba([210, 255, 250], 0.55 * fade); c.lineWidth = 0.8; c.stroke(); }
+        c.restore();
+      }
+      c.globalCompositeOperation = 'lighter';
+      const head = list[0]; if (head) { const hx = head.ax + sw0(d), hy = head.ay - ease * 44; const g = c.createRadialGradient(hx, hy, 0, hx, hy, 18); g.addColorStop(0, 'rgba(210,255,250,' + 0.6 * fade + ')'); g.addColorStop(1, 'rgba(90,220,230,0)'); c.fillStyle = g; c.beginPath(); c.arc(hx, hy, 18, 0, 6.2832); c.fill(); }
+      c.strokeStyle = 'rgba(150,255,240,' + 0.5 * fade + ')'; c.lineWidth = 0.7;
+      for (let j = 0; j < 5; j++) { const e = list[(j * 3) % list.length], x0 = (e.ax + e.bx) / 2, y0 = (e.ay + e.by) / 2; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + Math.sin(d.age * 3 + j) * 6, y0 - ease * 30, x0 + Math.sin(d.age * 2 + j * 2) * 8 + sw0(d), y0 - ease * 44); c.stroke(); }
+      c.restore();
+    }
+  });
+  const sw0 = (d) => Math.sin(d.age * 2.2 + d.seed) * 6 * (1 - Math.pow(1 - Math.min(1, d.age / 0.9), 2));
+
+  LIST.push(
+    {
+      id: 'disintegrator', n: 'Disintegrator', fam: 'Sci-fi', col: [255, 190, 110], snd: 'laser', E: 30, m: 0.001,
+      desc: 'A grey-white beam that turns flesh to ash. The part glows at the edges, crumbles into drifting ash from the hit point outward, then is gone',
+      art: { kind: 'rifle', len: 44, body: '#44444a', acc: '#ffc27a', extra: [(n) => ['#ffc27a', C_(-n * 0.3, 0, 3.4)], (n) => ['#ffffff', C_(-n * 0.3, 0, 1.6)], (n) => ['rgba(255,194,122,.6)', R_(-n * 0.8, -5.6, n * 0.4, 1.2)]] },
+      proj: { spd: 6200, life: 0.7, r: 1.5, trail: 10 },
+      hit(h, p) { if (disintegrate(h.bd, h.seg, h.s)) { try { emitLog('Disintegrator · the flesh begins to turn to ash (' + (h.seg.label || h.seg.kind) + ')', 'bad'); } catch (er) {} flare(h.x, h.y, [255, 230, 190], 12); puff(h.x, h.y, [255, 190, 100], 12, 180, 0.6, 1.3, 0); } },
+    },
+    {
+      id: 'spirit_cannon', n: 'Spirit Cannon', fam: 'Anime', col: [120, 220, 255], snd: 'boom', E: 2400, m: 0.02,
+      desc: 'Charge the orb for half a second, then a huge layered spirit wave fires. It pierces and shoves everything in its path across the room',
+      art: { kind: 'cannon', len: 38, body: '#27405c', acc: '#9be8ff', extra: [(n) => ['rgba(155,232,255,.55)', C_(-1, 0, 7)], (n) => ['#e6fbff', C_(-1, 0, 3.6)], (n) => ['#9be8ff', R_(-n * 0.85, -5.8, n * 0.5, 1) + R_(-n * 0.85, 4.8, n * 0.5, 1)]] },
+      shot(g, x, y, a) { WAVE.push({ g, x, y, a, t: 0, charge: 0.55, dur: 0.95, W: 15, fired: 0, L: 800 }); },
+    },
+    {
+      id: 'starfall_rifle', n: 'Star-Fall Rifle', fam: 'Anime', col: [255, 230, 130], snd: 'sniper', E: 0, m: 0,
+      desc: 'The shot marks a spot. A golden sigil burns on the floor, then a star falls from the sky in a column of light and a shockwave',
+      art: { kind: 'rifle', len: 50, body: '#4a3a1c', acc: '#ffe27a', extra: [(n) => ['#ffe27a', P_(-n * 0.3, -6, -n * 0.3 + 2, -10, -n * 0.3 + 4, -6, -n * 0.3 + 8, -4.4, -n * 0.3 + 4, -3.2, -n * 0.3 + 2, 0.5, -n * 0.3, -3.2, -n * 0.3 - 4, -4.4)], (n) => ['rgba(255,226,122,.5)', C_(-n * 0.3 + 2, -5.6, 5)]] },
+      proj: {
+        spd: 4000, life: 1.2, r: 2, trail: 10,
+        end(p) { STAR.push({ x: Math.max(-ROOM + 30, Math.min(ROOM - 30, p.x)), t: 0, warn: 0.95, fired: 0 }); },
+        draw(c, p) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,235,150,.35)'; c.beginPath(); c.arc(p.x, p.y, 6, 0, 6.2832); c.fill(); c.translate(p.x, p.y); c.rotate(p.t * 8); c.fillStyle = 'rgba(255,250,210,.95)'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.6 : 4.4, a = (i / 10) * 6.2832; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.restore(); },
+      },
+    },
+    {
+      id: 'cordyceps_rifle', n: 'Cordyceps Rifle', fam: 'Parasite', col: [235, 185, 70], snd: 'pop', E: 15, m: 0.001,
+      desc: 'A fungal spore dart. Golden tendrils spread through the part, it twitches like a puppet, mushrooms sprout, then burst into spores',
+      art: { kind: 'rifle', len: 44, body: '#4a3a22', acc: '#f0b84a', extra: [(n) => ['#e8d8a8', P_(-n * 0.5, -3, -n * 0.5, -7, -n * 0.5 + 1.2, -7, -n * 0.5 + 1.2, -3)], (n) => ['#ff9a30', C_(-n * 0.5 + 0.6, -7.4, 2.6)], (n) => ['#e8d8a8', R_(-n * 0.7, -3.6, 1, -3.4)]] },
+      proj: { spd: 3200, life: 1.2, r: 1.5, trail: 7 },
+      hit(h, p) { if (cordyceps(h.bd, h.seg, h.s)) { try { emitLog('Cordyceps Rifle · fungal tendrils take over (' + (h.seg.label || h.seg.kind) + ')', 'bad'); } catch (er) {} puff(h.x, h.y, [235, 195, 80], 10, 80, 0.8, 1.3, 0); } },
+    },
+    {
+      id: 'saw_shotgun', n: 'Chainsaw Shell Shotgun', fam: 'Heavy', col: [255, 170, 80], snd: 'shotgun', E: 0, m: 0, pellets: 4, spread: 0.12,
+      desc: 'Fires four spinning saw discs. A disc that lodges keeps grinding, spraying sparks and gore, until it saws the part off',
+      art: { kind: 'cannon', len: 40, body: '#464a50', acc: '#ffaa50', extra: [(n) => ['#2a2d31', C_(-n * 0.3, -7, 4.6)], (n) => ['#c8ccd2', C_(-n * 0.3, -7, 3.4)], (n) => ['#2a2d31', C_(-n * 0.3, -7, 1)]] },
+      proj: {
+        spd: 2400, life: 4, r: 2.4, trail: 3,
+        update(p, dt) {
+          if (!p.stuck) return false;
+          lodgeTick(p, dt, 0.07, () => {
+            const a = Math.random() * 6.2832; for (let i = 0; i < 3; i++) PF.push({ x: p.x, y: p.y, vx: Math.cos(a + i) * (200 + Math.random() * 260), vy: Math.sin(a + i) * (200 + Math.random() * 260) - 90, t: 0, life: 0.35, r: 0.9, col: [255, 190 + Math.random() * 60, 80], g: 500 });
+            PF.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 160, vy: -40 - Math.random() * 120, t: 0, life: 0.5, r: 1.3, col: [190, 20, 25], g: 500 });
+            impulse(p.stuck.seg, 0.5, Math.random() - 0.5, Math.random() - 0.5, 9);
+            if (p.nb >= 20) { let cut = false; try { cut = cutLimbAt(p.stuck.seg, p.stuck.s, []); } catch (er) {} puff(p.x, p.y, [200, 30, 30], 20, 300, 0.6, 1.8, 500); flare(p.x, p.y, [255, 200, 120], 12); if (!cut) impulse(p.stuck.seg, 0.5, 0, -1, 25); }
+          }, 20);
+          return true;
+        },
+        draw(c, p) {
+          const spin = p.t * (p.stuck ? 60 : 30); c.save(); c.translate(p.x, p.y); c.rotate(spin);
+          if (p.stuck) { c.globalAlpha = 0.25; c.fillStyle = '#ffb870'; c.beginPath(); c.arc(0, 0, 7.4, 0, 6.2832); c.fill(); c.globalAlpha = 1; }
+          c.fillStyle = '#c8ccd2'; c.strokeStyle = '#30343a'; c.lineWidth = 0.4; c.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 4.2 : 6.3, a = (i / 16) * 6.2832; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#4a4e55'; c.beginPath(); c.arc(0, 0, 1.6, 0, 6.2832); c.fill(); c.restore();
+        },
+      },
+      hit() { return 'stick'; },
+    },
+    {
+      id: 'earthspike_driver', n: 'Seismic Pile Driver', fam: 'Heavy', col: [190, 165, 130], snd: 'boom', E: 340, m: 0.01,
+      desc: 'Slams the floor. A crack runs along it and stone spikes erupt one after another toward the target, launching and impaling whatever stands on them',
+      art: { kind: 'cannon', len: 36, body: '#5a4e40', acc: '#d8b888', extra: [(n) => ['#2e2820', R_(-n * 0.2, 4.6, 10, 8)], (n) => ['#d8b888', P_(-n * 0.7, -4.6, -n * 0.64, -9, -n * 0.58, -4.6)], (n) => ['#d8b888', P_(-n * 0.5, -4.6, -n * 0.44, -7.6, -n * 0.38, -4.6)]] },
+      shot(g, x, y, a) { spikeWave(g, x, y, a); },
+    },
+    {
+      id: 'phantom_pistol', n: 'Phantom Pistol', fam: 'Weird', col: [130, 245, 235], snd: 'laser', E: 25, m: 0.001,
+      desc: 'A spectral round that rips out the soul. A glowing ghost double rises from the body while the real one locks up, helpless, for three seconds',
+      art: { kind: 'pistol', len: 27, body: '#243a40', acc: '#7ff5eb', extra: [(n) => ['rgba(127,245,235,.5)', C_(-n * 0.5, 0, 3.8)], (n) => ['#0e1d20', C_(-n * 0.5, 0, 2.4)], (n) => ['#7ff5eb', C_(-n * 0.5, -0.6, 0.9) + C_(-n * 0.5 + 1.4, 0.8, 0.7)]] },
+      proj: {
+        spd: 3000, life: 1.2, r: 2, trail: 16,
+        draw(c, p) { c.save(); c.globalCompositeOperation = 'lighter'; const tr = p.tr; for (let i = 1; i < tr.length; i++) { const k = i / tr.length; c.strokeStyle = rgba([130, 245, 235], k * 0.45); c.lineWidth = 3.2 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(tr[i - 1][0] + Math.sin(i + p.t * 20) * 1.2, tr[i - 1][1]); c.lineTo(tr[i][0] + Math.sin(i + 1 + p.t * 20) * 1.2, tr[i][1]); c.stroke(); } const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, 8); g.addColorStop(0, 'rgba(230,255,252,.95)'); g.addColorStop(1, 'rgba(90,230,225,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, 8, 0, 6.2832); c.fill(); c.restore(); },
+      },
+      hit(h, p) { if (soulRip(h.bd, h.x, h.y)) { try { emitLog('Phantom Pistol · the soul is ripped out; the body locks up', 'bad'); } catch (er) {} RINGS.push({ x: h.x, y: h.y, t: 0, life: 0.5, r: 5, col: [130, 245, 235] }); flare(h.x, h.y, [210, 255, 250], 16); } },
+    }
+  );
+
   // ---------- registration ----------
   function register() {
     for (const g of LIST) {
@@ -824,7 +1109,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     try { drawAll(ctx); } catch (er) { if (fails++ < 4) err(er); }
     return r;
   };
-  window.BL_GUNS = { LIST, REG, PR, PF, spawn, fireGun };
+  window.BL_GUNS = { LIST, REG, PR, PF, spawn, fireGun, SOUL, capsule };
   register();
 })();
 });

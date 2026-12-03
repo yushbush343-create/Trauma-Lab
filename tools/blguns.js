@@ -1,0 +1,374 @@
+// Bloody Lab gun pack: part of the game itself (injected into index.html by tools/build_guns.py).
+// Every gun has its own projectile behaviour and its own wound effect. Runs once the game has booted.
+addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !window.BL_MELEE) && n < 400) return void setTimeout(go, 100, n + 1);
+(function () {
+  'use strict';
+  const TAG = 'Bloody Lab';
+  const err = (e) => { try { AndroidMods.toast('Gun pack: ' + e); } catch (_) {} console.error(e); };
+  let fails = 0;
+  const E = (window.BL_MELEE && window.BL_MELEE.E) || {};
+  const LIST = [];
+  const REG = {};
+  const PR = [], PF = [], ARC = [], WELL = [], BEAM = [];
+  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  const zOf = (seg) => (seg.side === 'far' ? -0.85 : 0.85);
+
+  // ---------- art (muzzle at x = 0, gun extends to -x; same vector format as the game's own ART table) ----------
+  const P_ = (...q) => { let s = ''; for (let i = 0; i < q.length; i += 2) s += (i ? 'L' : 'M') + q[i] + ',' + q[i + 1]; return s + 'Z'; };
+  const R_ = (x, y, w, h) => P_(x, y, x + w, y, x + w, y + h, x, y + h);
+  const C_ = (x, y, r) => `M${x - r},${y}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`;
+  const tg_ = (x0, x1, y, r) => ['#1d2126', `M${x0},${y}L${x0},${y + 0.5 * r}C${x0},${y + 1.15 * r} ${x1 - 1.5},${y + 1.2 * r} ${x1},${y + 0.9 * r}L${x1},${y}`, 0.45];
+  function art(o) {
+    const n = o.len || 26, B = o.body || '#2c3137', A = o.acc || '#ff5a46', M = o.mid || '#5d646d', Gp = o.grip || '#6a5648';
+    const L = [], OUT = 'rgba(0,0,0,.7)';
+    const part = (fill, path) => { L.push([fill, path]); L.push([OUT, path, 0.38]); };
+    const long = o.kind === 'rifle' || o.kind === 'cannon', h = o.kind === 'cannon' ? 4.6 : long ? 3 : 2.3;
+    if (o.kind === 'rifle') part(Gp, P_(-n, -h + 0.4, -n - 15, -1.6, -n - 15, 7.6, -n, h));
+    if (long) {
+      part(Gp, P_(-n * 0.56, h, -n * 0.56 - 4.5, h, -n * 0.56 - 7.2, h + 11.4, -n * 0.56 - 2, h + 11.8));
+      part(M, R_(-n * 0.34, h, n * 0.2, 7.5));
+      part(B, R_(-n, -h, n, 2 * h));
+      part(M, R_(-n * 0.3, -h - 1.4, n * 0.26, 1.4)); // top rail
+      part(M, R_(-4.5, -h - 0.9, 4.5, 2 * h + 1.8)); // muzzle device
+    } else if (o.kind === 'revolver') {
+      part(Gp, P_(-n * 0.8, 2.2, -n * 0.8 - 4.6, 2.2, -n * 0.8 - 8.4, 12.8, -n * 0.8 - 3, 13.4));
+      part(B, P_(0, -2.4, -n, -2.4, -n, 2.4, -3, 2.4));
+      part(M, R_(-n * 0.62, -3.8, n * 0.27, 7.6));
+    } else {
+      part(Gp, P_(-n * 0.5, 2.1, -n * 0.5 - 4.8, 2.1, -n * 0.5 - 8.8, 12.6, -n * 0.5 - 3.4, 13.2));
+      part(B, P_(0, -2.5, -n, -2.5, -n, 2.2, -1.5, 2.2));
+      part(M, R_(-n * 0.1, -3.2, 2.4, 1.1)); part(M, R_(-n + 1.5, -3.2, 2, 1.1)); // sights
+    }
+    L.push([A, R_(long ? -n * 0.9 : -n * 0.78, -0.4, long ? n * 0.55 : n * 0.5, 0.9)]); // glow strip
+    L.push(['rgba(255,255,255,.22)', R_(-n + 2, -h + 0.25, n - 4, 0.5)]);
+    for (const x of o.extra || []) { const q = x(n); L.push(q); }
+    L.push(tg_(-n * 0.5, -n * 0.34, long ? h + 0.4 : 2.1, 2.7));
+    return { vb: [-(n + (o.kind === 'rifle' ? 17 : 12)), -12, n + (o.kind === 'rifle' ? 19 : 14), 28], L };
+  }
+  
+  // ---------- particles ----------
+  function puff(x, y, col, cnt, spd, life, r, g) {
+    for (let i = 0; i < cnt; i++) {
+      const a = Math.random() * 6.2832, s = spd * (0.3 + Math.random());
+      PF.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: life * (0.6 + Math.random() * 0.7), r: r * (0.6 + Math.random() * 0.8), col, g: g || 0 });
+    }
+    if (PF.length > 700) PF.splice(0, PF.length - 700);
+  }
+  const spark = (x, y, col, n) => puff(x, y, col, n || 8, 260, 0.35, 1.3, 400);
+  const flare = (x, y, col, r) => PF.push({ x, y, vx: 0, vy: 0, t: 0, life: 0.22, r, col, g: 0, big: 1 });
+
+  // ---------- world helpers ----------
+  const bodiesNow = () => { const o = []; forBodies((b) => { if (!b.caged) o.push(b); }); return o; };
+  function segPos(bd, seg, f) { return withBody(bd, () => { const a = P[seg.a], b = P[seg.b]; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; }); }
+  // nearest body part (any body) to a point; skip = Set of segments to ignore
+  function nearSeg(x, y, maxD, skip) {
+    let best = null, bd = maxD;
+    for (const b of bodiesNow()) withBody(b, () => {
+      for (const sg of segs) {
+        if (sg.gone || (skip && skip.has(sg))) continue;
+        const a = P[sg.a], c = P[sg.b], mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2, d = Math.hypot(mx - x, my - y);
+        if (d < bd) { bd = d; best = { bd: b, seg: sg, x: mx, y: my, d }; }
+      }
+    });
+    return best;
+  }
+  const chestOf = (b) => withBody(b, () => { const c = P[SEG.chest.a]; return { x: c.x, y: c.y }; });
+  const hitRec = (g, bd, seg, x, y, ux, uy, sp, e) => withBody(bd, () => { const l = toLocal(seg, x, y); return { w: g, seg, bd, s: l.s, wd: l.w, x, y, kind: g.id, sp: sp || 0, e: e || 0, dx: ux, dy: uy }; });
+  const inBody = (bd, f) => withBody(bd, () => { try { return f(); } catch (er) { if (fails++ < 4) err(er); } });
+  const fr0 = fireRaw; // the game's own ballistic fire, for the kinetic part of a hit
+  function kinetic(g, x, y, ux, uy, mul) {
+    const w = WEAP[g.id]; if (!w || !(g.E > 0)) return;
+    const e0 = w.E; w.E = g.E * (mul || 1);
+    try { fr0(g.id, x - ux * 2, y - uy * 2, ux, uy, true); } finally { w.E = e0; }
+  }
+
+  // ---------- projectiles ----------
+  function spawn(g, x, y, ang, o) {
+    const d = g.proj || {}, sp = (o && o.spd) || d.spd || 2500;
+    const p = Object.assign({ g, x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t: 0, life: d.life || 2, r: d.r || 2.2, grav: d.grav || 0, col: g.col, bounce: d.bounce || 0, pierce: d.pierce || 0, tr: [], skip: new Set(), st: {}, ox: x, oy: y }, o || {});
+    PR.push(p); if (PR.length > 160) PR.shift();
+    return p;
+  }
+  function endProj(p, why) { if (p.dead) return; p.dead = true; try { if (p.g.proj && p.g.proj.end) p.g.proj.end(p, why); } catch (er) { if (fails++ < 4) err(er); } }
+  function impact(p, hit, ux, uy, dist) {
+    const g = p.g, x = p.x + ux * dist, y = p.y + uy * dist, sp = Math.hypot(p.vx, p.vy);
+    const h = hitRec(g, hit.bd, hit.seg, x, y, ux, uy, sp, g.E || 0);
+    p.x = x; p.y = y;
+    if (g.E > 0 && !p.noKin) { try { kinetic(g, x, y, ux, uy, p.kmul); } catch (er) { if (fails++ < 4) err(er); } }
+    let r;
+    inBody(hit.bd, () => { if (g.hit) r = g.hit(h, p); });
+    spark(x, y, p.col || g.col, 6);
+    return r;
+  }
+  function stepProj(p, dt) {
+    const g = p.g, d = g.proj || {};
+    p.t += dt;
+    if (p.t > p.life) return endProj(p, 'life');
+    if (d.update && d.update(p, dt) === true) { trail(p); return; } // custom motion
+    const sp = Math.hypot(p.vx, p.vy), steps = Math.min(14, Math.max(1, Math.ceil((sp * dt) / 18))), sdt = dt / steps;
+    for (let k = 0; k < steps && !p.dead; k++) {
+      p.vy += p.grav * sdt;
+      const dx = p.vx * sdt, dy = p.vy * sdt, len = Math.hypot(dx, dy); if (len < 1e-6) break;
+      const ux = dx / len, uy = dy / len;
+      if (!p.noBody) {
+        let first = null;
+        for (const h of traceAll(p.x, p.y, ux, uy, len)) if (!p.skip.has(h.seg)) { first = h; break; }
+        if (first) {
+          const r = impact(p, first, ux, uy, first.tin);
+          if (r === 'stick') { p.stuck = { bd: first.bd, seg: first.seg, s: p.hs, wd: p.hw }; const l = withBody(first.bd, () => toLocal(first.seg, p.x, p.y)); p.stuck.s = l.s; p.stuck.wd = l.w; p.vx = p.vy = 0; return; }
+          if (p.pierce > 0) { p.skip.add(first.seg); p.pierce--; p.x += ux * (first.tin + 0.5); p.y += uy * (first.tin + 0.5); continue; }
+          return endProj(p, 'hit');
+        }
+      }
+      const rl = rayRoomLen(p.x, p.y, ux, uy, len);
+      if (rl < len - 1e-4) {
+        p.x += ux * rl; p.y += uy * rl;
+        let nx = 0, ny = 0;
+        if (p.x >= ROOM - 0.6) nx = -1; else if (p.x <= -ROOM + 0.6) nx = 1;
+        if (p.y >= -0.6) ny = -1; else if (p.y <= TOP + 0.6) ny = 1;
+        if (!nx && !ny) ny = -1;
+        spark(p.x, p.y, p.col || g.col, 5);
+        if (p.bounce > 0) {
+          p.bounce--; const dot = p.vx * nx + p.vy * ny; p.vx -= 2 * dot * nx; p.vy -= 2 * dot * ny; p.x += nx * 0.8; p.y += ny * 0.8;
+          if (d.bounced) d.bounced(p, nx, ny);
+          continue;
+        }
+        if (d.wall) d.wall(p, nx, ny);
+        return endProj(p, 'wall');
+      }
+      p.x += dx; p.y += dy;
+    }
+    trail(p);
+  }
+  function trail(p) { p.tr.push([p.x, p.y]); if (p.tr.length > (p.g.proj && p.g.proj.trail || 9)) p.tr.shift(); }
+  function drawProj(c, p) {
+    const g = p.g; if (g.proj && g.proj.draw) return g.proj.draw(c, p);
+    const col = p.col || g.col, tr = p.tr;
+    c.lineCap = 'round';
+    for (let i = 1; i < tr.length; i++) { const a = i / tr.length; c.strokeStyle = rgba(col, a * 0.5); c.lineWidth = p.r * 1.9 * a; c.beginPath(); c.moveTo(tr[i - 1][0], tr[i - 1][1]); c.lineTo(tr[i][0], tr[i][1]); c.stroke(); }
+    c.fillStyle = rgba(col, 0.28); c.beginPath(); c.arc(p.x, p.y, p.r * 2.6, 0, 6.2832); c.fill();
+    c.fillStyle = rgba(col, 0.9); c.beginPath(); c.arc(p.x, p.y, p.r * 1.1, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(p.x, p.y, p.r * 0.55, 0, 6.2832); c.fill();
+  }
+
+  // ---------- firing ----------
+  function fireGun(g, x, y, dx, dy, quiet) {
+    const a = Math.atan2(dy, dx);
+    if (g.shot) g.shot(g, x, y, a); else for (let i = 0; i < (g.pellets || 1); i++) spawn(g, x + Math.cos(a) * 3, y + Math.sin(a) * 3, a + (Math.random() * 2 - 1) * (g.spread || 0.008));
+    if (!quiet) {
+      if (V && !V.dead && !FIREBY) { V.fear = Math.min(1, V.fear + 0.3); V.thx = x; V.thy = y; }
+      SHOTAT = { x, y, t: T };
+      FX.push({ k: 'gun', x, y, a, kind: g.id, t: 0, life: 0.55 });
+      flare(x + Math.cos(a) * 5, y + Math.sin(a) * 5, g.col, 7);
+      emitSound(g.snd || 'laser', 1, g.E || 500);
+    }
+    return [];
+  }
+
+  // ---------- per-frame step and draw ----------
+  function stepAll(dt) {
+    if (dt <= 0) return;
+    for (let i = PR.length - 1; i >= 0; i--) { try { stepProj(PR[i], dt); } catch (er) { if (fails++ < 4) err(er); PR[i].dead = true; } if (PR[i].dead) PR.splice(i, 1); }
+    for (let i = WELL.length - 1; i >= 0; i--) { const w = WELL[i]; w.t += dt; try { stepWell(w, dt); } catch (er) { if (fails++ < 4) err(er); w.t = 99; } if (w.t > w.life) WELL.splice(i, 1); }
+    for (let i = PF.length - 1; i >= 0; i--) { const q = PF[i]; q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t > q.life) PF.splice(i, 1); }
+    for (let i = ARC.length - 1; i >= 0; i--) { ARC[i].t += dt; if (ARC[i].t > ARC[i].life) ARC.splice(i, 1); }
+    for (let i = BEAM.length - 1; i >= 0; i--) { BEAM[i].t += dt; if (BEAM[i].t > BEAM[i].life) BEAM.splice(i, 1); }
+  }
+  function drawAll(c) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const b of BEAM) { const a = 1 - b.t / b.life; c.lineCap = 'round'; c.strokeStyle = rgba(b.col, 0.25 * a); c.lineWidth = b.w * 5; c.beginPath(); c.moveTo(b.x1, b.y1); c.lineTo(b.x2, b.y2); c.stroke(); c.strokeStyle = rgba(b.col, 0.9 * a); c.lineWidth = b.w * 1.6; c.stroke(); c.strokeStyle = 'rgba(255,255,255,' + a + ')'; c.lineWidth = b.w * 0.6; c.stroke(); }
+    for (const r of ARC) { const a = 1 - r.t / r.life; c.lineJoin = 'round'; for (const [w, al, col] of [[3.4, 0.28, r.col], [1.1, 1, [255, 255, 255]]]) { c.strokeStyle = rgba(col, al * a); c.lineWidth = w; c.beginPath(); r.pts.forEach((q, i) => (i ? c.lineTo(q[0] + (Math.random() - 0.5) * 1.2, q[1] + (Math.random() - 0.5) * 1.2) : c.moveTo(q[0], q[1]))); c.stroke(); } }
+    for (const w of WELL) drawWell(c, w);
+    for (const p of PR) { try { drawProj(c, p); } catch (er) { if (fails++ < 4) err(er); } }
+    for (const q of PF) { const a = 1 - q.t / q.life; c.fillStyle = rgba(q.col, (q.big ? 0.5 : 0.85) * a); c.beginPath(); c.arc(q.x, q.y, q.r * (q.big ? 1 + 2 * (1 - a) : 0.6 + 0.4 * a), 0, 6.2832); c.fill(); }
+    c.restore();
+  }
+
+  // ---------- gravity well ----------
+  function makeWell(x, y, o) { WELL.push(Object.assign({ x, y, t: 0, life: 2.6, R: 170, f: 16, col: [150, 90, 255] }, o || {})); flare(x, y, [170, 120, 255], 14); }
+  function stepWell(w, dt) {
+    forBodies((b) => {
+      if (b.caged) return;
+      for (const sg of segs) {
+        if (sg.gone) continue;
+        const a = P[sg.a], c = P[sg.b], mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2, d = Math.hypot(w.x - mx, w.y - my);
+        if (d > w.R || d < 2) continue;
+        impulse(sg, 0.5, (w.x - mx) / d, (w.y - my) / d, w.f * (1 - d / w.R) * (dt * 60));
+      }
+    });
+    for (const o of PROPS) { const dx = w.x - o.x, dy = w.y - o.y, d = Math.hypot(dx, dy); if (d < w.R && d > 2) { const k = (1 - d / w.R) * 1400 * dt; o.vx += (dx / d) * k; o.vy += (dy / d) * k; } }
+    if (Math.random() < 0.9) { const a = Math.random() * 6.2832, r = w.R * (0.5 + Math.random() * 0.5); PF.push({ x: w.x + Math.cos(a) * r, y: w.y + Math.sin(a) * r, vx: (-Math.cos(a) * r) * 2.2 + Math.sin(a) * 90, vy: (-Math.sin(a) * r) * 2.2 - Math.cos(a) * 90, t: 0, life: 0.5, r: 1.3, col: w.col, g: 0 }); }
+    if (w.t + dt > w.life) { puff(w.x, w.y, w.col, 22, 320, 0.5, 2, 0); flare(w.x, w.y, [255, 255, 255], 12); }
+  }
+  function drawWell(c, w) {
+    const k = Math.min(1, w.t * 4, (w.life - w.t) * 3), r = 9 * k;
+    const g = c.createRadialGradient(w.x, w.y, 0, w.x, w.y, r * 3.4);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.4, 'rgba(20,0,40,.9)'); g.addColorStop(1, rgba(w.col, 0));
+    c.fillStyle = g; c.beginPath(); c.arc(w.x, w.y, r * 3.4, 0, 6.2832); c.fill();
+    c.strokeStyle = rgba(w.col, 0.8 * k); c.lineWidth = 1.2; c.beginPath(); c.ellipse(w.x, w.y, r * 2, r * 0.7, w.t * 3, 0, 6.2832); c.stroke();
+    c.strokeStyle = rgba([255, 255, 255], 0.5 * k); c.lineWidth = 0.6; c.beginPath(); c.ellipse(w.x, w.y, r * 1.5, r * 0.5, -w.t * 4, 0, 6.2832); c.stroke();
+  }
+
+  // ---------- the guns ----------
+  // proj: spd (units/s), life (s), r, grav, bounce, pierce, update(p,dt) custom motion (return true if it moved itself),
+  //       wall(p), end(p), bounced(p), draw(c,p).  hit(h,p) runs inside the victim's body; return 'stick' to lodge.
+  const live = (p) => withBody(p.stuck.bd, () => toWorld(p.stuck.seg, p.stuck.s, p.stuck.wd));
+  function jag(x1, y1, x2, y2) { // lightning polyline
+    const pts = [[x1, y1]], n = Math.max(3, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 9)), nx = -(y2 - y1), ny = x2 - x1, l = Math.hypot(nx, ny) || 1;
+    for (let i = 1; i < n; i++) { const f = i / n, o = (Math.random() - 0.5) * 9; pts.push([x1 + (x2 - x1) * f + (nx / l) * o, y1 + (y2 - y1) * f + (ny / l) * o]); }
+    pts.push([x2, y2]); return pts;
+  }
+  const near = (x, y, R) => { let best = null, bd = R; for (const b of bodiesNow()) { if (withBody(b, () => V && V.dead && false)) continue; const c = chestOf(b), d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = { bd: b, x: c.x, y: c.y }; } } return best; };
+
+  LIST.push(
+    {
+      id: 'cinder_pistol', n: 'Cinder Pistol', fam: 'Elemental', col: [255, 140, 40], snd: 'laser', E: 120, m: 0.003, grav: 0,
+      desc: 'Fires a slow fireball. It sears the wound and sets the flesh alight, then keeps burning',
+      art: { kind: 'pistol', len: 27, body: '#3a2a22', acc: '#ff8a2a', extra: [() => ['#ff8a2a', C_(-1.5, 0, 1.6)], () => ['rgba(255,170,60,.45)', C_(-1.5, 0, 3.2)], (n) => ['#241a15', R_(-n * 0.8, -3.4, n * 0.22, 1.3)]] },
+      proj: { spd: 1500, life: 1.8, r: 3, grav: 60, trail: 12 },
+      hit(h, p) { E.ignite(h, 1.3); E.pain(h, 12); E.say(h, 'the fireball sears and ignites the flesh', 1.2); puff(h.x, h.y, [255, 120, 30], 16, 200, 0.7, 2.2, -120); flare(h.x, h.y, [255, 190, 90], 9); },
+    },
+    {
+      id: 'voltaic_revolver', n: 'Voltaic Revolver', fam: 'Elemental', col: [120, 190, 255], snd: 'laser', E: 60, m: 0.002,
+      desc: 'A bolt of lightning. After hitting it arcs on to the three nearest body parts, stunning each',
+      art: { kind: 'revolver', len: 30, body: '#2b3340', acc: '#6fd0ff', extra: [(n) => ['#6fd0ff', C_(-n * 0.49, 0, 1.5)], (n) => ['rgba(120,200,255,.5)', R_(-n * 0.98, -3.6, 1, 7)], () => ['#6fd0ff', R_(-9, -3.2, 5, 0.8) + R_(-9, 2.4, 5, 0.8)]] },
+      proj: { spd: 7000, life: 0.7, r: 1.6, trail: 5 },
+      hit(h, p) {
+        E.zap(h); E.say(h, 'lightning arcs through the body', 1.2);
+        const skip = new Set([h.seg]); let fx = h.x, fy = h.y;
+        for (let i = 0; i < 3; i++) {
+          const t = nearSeg(fx, fy, 130, skip); if (!t) break;
+          skip.add(t.seg); ARC.push({ pts: jag(fx, fy, t.x, t.y), t: 0, life: 0.22, col: [110, 190, 255] });
+          withBody(t.bd, () => { try { driveStun(t.seg, t.seg.len * 0.5, 0, zOf(t.seg), 'Voltaic Revolver'); } catch (er) { if (fails++ < 3) err(er); } });
+          spark(t.x, t.y, [160, 220, 255], 6); fx = t.x; fy = t.y;
+        }
+        ARC.push({ pts: jag(h.x - h.dx * 40, h.y - h.dy * 40, h.x, h.y), t: 0, life: 0.18, col: [110, 190, 255] });
+      },
+    },
+    {
+      id: 'ricochet_magnum', n: 'Ricochet Magnum', fam: 'Physics', col: [255, 230, 90], snd: 'revolver', E: 700, m: 0.012,
+      desc: 'The slug bounces off walls and floor up to 4 times and hits harder after every bounce',
+      art: { kind: 'revolver', len: 33, body: '#4a4538', acc: '#ffd84a', extra: [(n) => ['#ffd84a', R_(-n, -2.6, n * 0.5, 0.8)], () => ['#2a261c', P_(0, -3.4, -5, -3.4, -5, -2.2, 0, -2.2)]] },
+      proj: {
+        spd: 5200, life: 3.5, r: 1.9, bounce: 4, trail: 14,
+        bounced(p) { p.kmul = (p.kmul || 1) * 1.4; p.col = [255, 230 - 35 * (4 - p.bounce), 90]; p.r += 0.2; spark(p.x, p.y, [255, 240, 150], 10); emitSound('tink', 0.5); },
+      },
+      hit(h, p) { E.say(h, 'ricochet slug · bounce ' + (4 - p.bounce), 0.4); },
+    },
+    {
+      id: 'fuse_pistol', n: 'Fuse Pistol', fam: 'Physics', col: [255, 80, 60], snd: 'pistol', E: 220, m: 0.006,
+      desc: 'The slug lodges in the body, blinks, and detonates 3 seconds later, from the inside',
+      art: { kind: 'pistol', len: 25, body: '#3d2a2a', acc: '#ff4a3a', extra: [() => ['#ff4a3a', C_(-8, -0.1, 1.2)], (n) => ['#1d1313', R_(-n * 0.9, -3.2, n * 0.3, 0.9)]] },
+      proj: {
+        spd: 3600, life: 9, r: 1.8, trail: 6,
+        update(p, dt) {
+          if (!p.stuck) return false;
+          const w = live(p); p.x = w.x; p.y = w.y; p.fuse = (p.fuse == null ? 3 : p.fuse) - dt;
+          if (Math.random() < 0.15) spark(p.x, p.y, [255, 90, 60], 1);
+          if (p.fuse <= 0) { explode(p.x, p.y, 0.75); puff(p.x, p.y, [255, 170, 70], 30, 420, 0.7, 2.6, 200); endProj(p, 'boom'); }
+          return true;
+        },
+        draw(c, p) { const blink = p.stuck ? (Math.sin(p.t * (6 + 20 / Math.max(0.2, p.fuse || 3))) > 0 ? 1 : 0.2) : 1; c.fillStyle = rgba([255, 60, 40], 0.3 * blink); c.beginPath(); c.arc(p.x, p.y, 5, 0, 6.2832); c.fill(); c.fillStyle = rgba([255, 120, 90], 0.95 * blink); c.beginPath(); c.arc(p.x, p.y, 1.6, 0, 6.2832); c.fill(); },
+      },
+      hit(h, p) { E.pain(h, 8); E.say(h, 'the slug lodges inside · it is ticking', 2); return 'stick'; },
+    },
+    {
+      id: 'gravity_pistol', n: 'Gravity Well Pistol', fam: 'Physics', col: [150, 90, 255], snd: 'laser', E: 0, m: 0,
+      desc: 'Fires a dark orb that opens a gravity well where it lands. For 2.6 s everything nearby is dragged into it',
+      art: { kind: 'pistol', len: 26, body: '#2a2440', acc: '#a878ff', extra: [() => ['#0a0612', C_(-2, 0, 2.2)], () => ['#a878ff', C_(-2, 0, 1)], (n) => ['rgba(170,120,255,.5)', R_(-n * 0.9, 0.6, n * 0.5, 0.5)]] },
+      proj: {
+        spd: 1700, life: 1.2, r: 3.4, trail: 8,
+        wall(p) { makeWell(p.x, p.y); }, end(p, why) { if (why === 'hit' || why === 'life') makeWell(p.x, p.y); },
+      },
+    },
+    {
+      id: 'hydra_rifle', n: 'Hydra Rifle', fam: 'Chain & spread', col: [90, 255, 170], snd: 'rifle', E: 380, m: 0.005, auto: 3,
+      desc: 'One bolt that splits into three heads mid-air. Each head hits on its own',
+      art: { kind: 'rifle', len: 46, body: '#28392f', acc: '#5dffb0', extra: [(n) => ['#5dffb0', R_(-n * 0.9, -2.2, n * 0.3, 0.7)], () => ['#5dffb0', C_(-3, 0, 1)], (n) => ['#1c2a22', P_(-n * 0.7, -3, -n * 0.7 + 12, -3, -n * 0.7 + 12, -5.2, -n * 0.7, -5.2)]] },
+      proj: {
+        spd: 4200, life: 1.4, r: 1.8, trail: 7,
+        update(p, dt) {
+          if (p.child || p.split) return false;
+          if (p.t > 0.16) {
+            p.split = 1; const a = Math.atan2(p.vy, p.vx), sp = Math.hypot(p.vx, p.vy);
+            for (const o of [-0.2, 0, 0.2]) spawn(p.g, p.x, p.y, a + o, { spd: sp * 0.95, child: 1, col: [120, 255, 190], r: 1.6, life: 1.2 });
+            puff(p.x, p.y, [90, 255, 170], 10, 200, 0.3, 1.6, 0); p.dead = true;
+          }
+          return false;
+        },
+      },
+      hit(h, p) { E.say(h, 'one of three heads bites', 0.3); E.bleed(h, 1.4); },
+    },
+    {
+      id: 'satellite_rifle', n: 'Satellite Rifle', fam: 'Chain & spread', col: [255, 120, 220], snd: 'sniper', E: 900, m: 0.008,
+      desc: 'The round flies until it finds someone, orbits them for a second, then dives into the nearest part',
+      art: { kind: 'rifle', len: 52, body: '#3a2b3a', acc: '#ff78dc', extra: [(n) => ['rgba(255,120,220,.55)', C_(-n * 0.2, -6.6, 2.6)], (n) => ['#ff78dc', C_(-n * 0.2, -6.6, 1.2)], (n) => ['#2a1d2a', R_(-n * 0.2 - 1, -5, 2, 2)]] },
+      proj: {
+        spd: 3800, life: 4, r: 2, trail: 16,
+        update(p, dt) {
+          if (!p.mode) p.mode = 'fly';
+          if (p.mode === 'fly') {
+            if (p.t > 0.12) { const tg = near(p.x, p.y, 150); if (tg) { p.mode = 'orbit'; p.tgt = tg.bd; p.ang = Math.atan2(p.y - tg.y, p.x - tg.x); p.rad = Math.max(40, Math.hypot(p.x - tg.x, p.y - tg.y)); p.ot = 0; p.noBody = true; } }
+            return false;
+          }
+          if (p.mode === 'orbit') {
+            p.ot += dt; const c = chestOf(p.tgt); p.ang += (11 + 8 * p.ot) * dt; p.rad += (46 - p.rad) * Math.min(1, dt * 5);
+            p.x = c.x + Math.cos(p.ang) * p.rad; p.y = c.y + Math.sin(p.ang) * p.rad * 0.8; trail(p);
+            if (p.ot > 1.1) { p.mode = 'dive'; p.noBody = false; const d = Math.hypot(c.x - p.x, c.y - p.y) || 1; p.vx = ((c.x - p.x) / d) * 6500; p.vy = ((c.y - p.y) / d) * 6500; flare(p.x, p.y, [255, 150, 230], 8); }
+            return true;
+          }
+          return false;
+        },
+      },
+      hit(h, p) { E.say(h, 'the orbiting round dives in', 0.5); E.punctures(h, 1); },
+    },
+    {
+      id: 'laser_cutter', n: 'Laser Cutter', fam: 'Sci-fi', col: [255, 60, 80], snd: 'laser', E: 0, m: 0,
+      desc: 'An instant red beam that slices clean through everything along its line, flesh and bone',
+      art: { kind: 'rifle', len: 38, body: '#30343a', acc: '#ff3c50', extra: [(n) => ['#ff3c50', R_(-n, -0.6, n, 1.2)], () => ['rgba(255,60,80,.45)', R_(-14, -4.6, 12, 1)], (n) => ['#1a1d21', R_(-n * 0.85, -4.6, 5, 1.6)]] },
+      shot(g, x, y, a) {
+        const dx = Math.cos(a), dy = Math.sin(a), L = rayRoomLen(x, y, dx, dy, 1500), x2 = x + dx * L, y2 = y + dy * L;
+        BEAM.push({ x1: x + dx * 4, y1: y + dy * 4, x2, y2, t: 0, life: 0.18, w: 1.6, col: [255, 60, 80] });
+        try { bladeStroke(x, y, x2, y2, 'laser', 700); } catch (er) { if (fails++ < 3) err(er); }
+        for (const h of traceAll(x, y, dx, dy, L)) { const q = x + dx * h.tin, w = y + dy * h.tin; puff(q, w, [255, 120, 100], 5, 160, 0.4, 1.2, 0); }
+        puff(x2, y2, [255, 90, 90], 8, 200, 0.4, 1.4, 0);
+      },
+    }
+  );
+
+  // ---------- registration ----------
+  function register() {
+    for (const g of LIST) {
+      if (TOOL[g.id]) continue;
+      REG[g.id] = g;
+      const A = art(g.art); ART[g.id] = A;
+      const len = -A.vb[0] - 2;
+      const e0 = WEAP.pistol, k0 = CART.pistol;
+      WEAP[g.id] = Object.assign({}, e0, { name: g.n, E: g.E || 1, m: g.m || 0.004, spread: 0.002, auto: g.auto || undefined, snd: g.snd || 'pistol' });
+      if (!g.auto) delete WEAP[g.id].auto;
+      BSPD[g.id] = BSPD.pistol; CAL[g.id] = CAL.pistol;
+      CART[g.id] = Object.assign({}, k0, { cal: g.n });
+      AVAIL[g.id] = ['fmj']; if (typeof HER !== 'undefined' && HER.pistol != null) HER[g.id] = HER.pistol;
+      GUNDEF[g.id] = { k: g.id, n: g.n, ammo: 30, grip: Math.round(len * 0.45), rate: g.auto ? 1 / g.auto : 0.3, spread: 0.01, len, bot: 13 };
+      const t = { id: g.id, cat: 'guns', name: g.n, icon: g.id, desc: g.desc, gun: true, front: false, mod: TAG };
+      TOOLS.push(t); TOOL[g.id] = t;
+    }
+  }
+  fireRaw = function (e, t, s, n, r, a) {
+    const g = REG[e];
+    if (g) { try { return fireGun(g, t, s, n, r, a); } catch (er) { if (fails++ < 4) err(er); return []; } }
+    return fr0.apply(this, arguments);
+  };
+  let lastNow = 0;
+  const dm = drawMelee;
+  drawMelee = function () {
+    let dt = 0;
+    try { const now = performance.now(), raw = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0; lastNow = now; dt = (typeof paused !== 'undefined' && paused) ? 0 : raw * timeScale; stepAll(dt); } catch (er) { if (fails++ < 4) err(er); }
+    const r = dm.apply(this, arguments);
+    try { drawAll(ctx); } catch (er) { if (fails++ < 4) err(er); }
+    return r;
+  };
+  window.BL_GUNS = { LIST, REG, PR, PF, spawn, fireGun };
+  register();
+})();
+});

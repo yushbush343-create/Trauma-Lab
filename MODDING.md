@@ -29,3 +29,8 @@ The 30 "Bloody Lab" melee weapons are part of the game itself, not a mod: they l
 Each weapon also has hit effects (sparks, flames, ice shards, poison, lightning, shockwaves, screen shake), a glowing swing trail, an animated glow on the blade and a hit sound. These are in the same block; each weapon's family is in `FAMOF`.
 
 10 hammers (also in that block): Acid Maul (acid melts skin, muscle, bone), Glacier Hammer (freezes only the part it hits; two more blows shatter it), Concussion Mallet (knockout), Quake Hammer (tremor drops him), Plague Mallet (starts the game's wound infection: fever, then sepsis, treat with antibiotics), Meat Tenderizer (bruises, burst vessels), Cinder Maul (fire and blast), Jack Hammer (three blows per hit), Ripper Claw (punctures, flaps, drags), Blood Gavel (bursts internal vessels).
+
+## Gun pack (built into the game)
+New "Bloody Lab" guns are part of the game itself, in the `<script id="blGuns">` block at the end of `app/src/main/assets/index.html`. The source is `tools/blguns.js`; after editing it run `python3 tools/build_guns.py` to inject it into index.html. Each gun has its own projectile behaviour and wound effect.
+
+Batch 1 (8): Cinder Pistol (fireball, ignites), Voltaic Revolver (lightning chains to 3 more parts), Ricochet Magnum (bounces, hits harder each time), Fuse Pistol (lodges, explodes after 3 s), Gravity Well Pistol (drags everything in), Hydra Rifle (splits into 3), Satellite Rifle (orbits, then dives in), Laser Cutter (instant slicing beam).

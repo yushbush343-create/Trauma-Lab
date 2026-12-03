@@ -201,7 +201,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     });
     for (const o of PROPS) { const dx = w.x - o.x, dy = w.y - o.y, d = Math.hypot(dx, dy); if (d < w.R && d > 2) { const k = (1 - d / w.R) * 1400 * dt; o.vx += (dx / d) * k; o.vy += (dy / d) * k; } }
     if (Math.random() < 0.9) { const a = Math.random() * 6.2832, r = w.R * (0.5 + Math.random() * 0.5); PF.push({ x: w.x + Math.cos(a) * r, y: w.y + Math.sin(a) * r, vx: (-Math.cos(a) * r) * 2.2 + Math.sin(a) * 90, vy: (-Math.sin(a) * r) * 2.2 - Math.cos(a) * 90, t: 0, life: 0.5, r: 1.3, col: w.col, g: 0 }); }
-    if (w.t + dt > w.life) { puff(w.x, w.y, w.col, 22, 320, 0.5, 2, 0); flare(w.x, w.y, [255, 255, 255], 12); }
+    if (w.t + dt > w.life) { puff(w.x, w.y, w.col, 22, 320, 0.5, 2, 0); flare(w.x, w.y, [255, 255, 255], 12); if (w.collapse) { explode(w.x, w.y, 0.9); puff(w.x, w.y, w.col, 40, 480, 0.8, 2.4, 0); } }
   }
   function drawWell(c, w) {
     const k = Math.min(1, w.t * 4, (w.life - w.t) * 3), r = 9 * k;
@@ -444,6 +444,102 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         for (const h of traceAll(x, y, dx, dy, L)) { const q = x + dx * h.tin, w = y + dy * h.tin; puff(q, w, [180, 240, 255], 6, 220, 0.4, 1.4, 0); flare(q, w, [220, 250, 255], 8); }
         puff(x + dx * L, y + dy * L, [200, 240, 255], 14, 300, 0.5, 1.6, 0); try { shakeBump(0.45); } catch (er) {}
         flare(x + dx * 8, y + dy * 8, [200, 240, 255], 14);
+      },
+    }
+  );
+
+
+  // ---------- batch 3 ----------
+  const DRUGPOOL = () => ['painkiller', 'morphine', 'adrenaline', 'naloxone', 'txa', 'sedative', 'fentanyl'].filter((k) => typeof DRUGS !== 'undefined' && DRUGS[k]);
+  const jumpSkip = (p) => p.chain || (p.chain = new Set());
+  LIST.push(
+    {
+      id: 'frost_carbine', n: 'Frost Carbine', fam: 'Elemental', col: [150, 225, 255], snd: 'rifle', E: 140, m: 0.003, auto: 4,
+      desc: 'Ice crystal rounds. A hit freezes the part it strikes, and two more hits shatter it',
+      art: { kind: 'rifle', len: 42, body: '#2c4558', acc: '#bdeaff', extra: [(n) => ['rgba(220,245,255,.7)', P_(-n * 0.9, -3.4, -n * 0.8, -6, -n * 0.7, -3.4)], (n) => ['rgba(220,245,255,.7)', P_(-n * 0.55, -3.4, -n * 0.47, -5.4, -n * 0.4, -3.4)]] },
+      proj: { spd: 4400, life: 1.2, r: 1.7, trail: 8 },
+      hit(h, p) { const r = E.freeze(h); E.cold(h, 0.3); E.say(h, r, 0.5); puff(h.x, h.y, [200, 240, 255], 10, 180, 0.5, 1.4, 100); },
+    },
+    {
+      id: 'vitriol_spitter', n: 'Vitriol Spitter', fam: 'Elemental', col: [160, 255, 40], snd: 'shotgun', E: 30, m: 0.002, pellets: 6, spread: 0.09,
+      desc: 'Spits six globs of acid. Each one eats through the skin, then the muscle, then the bone',
+      art: { kind: 'cannon', len: 36, body: '#33421c', acc: '#b4ff3c', extra: [(n) => ['#b4ff3c', C_(-n * 0.45, -7.6, 3)], (n) => ['rgba(180,255,60,.45)', C_(-n * 0.45, -7.6, 4.6)], () => ['#222d12', R_(-n * 0.45 - 0.8, -6, 1.6, 2)]] },
+      proj: { spd: 2300, life: 1.2, r: 2, grav: 500, trail: 6 },
+      hit(h, p) { E.acid(h, 9); E.say(h, 'the acid eats in', 0.8); puff(h.x, h.y, [170, 255, 50], 7, 90, 0.7, 1.5, 150); },
+    },
+    {
+      id: 'sporebloom', n: 'Sporebloom Carbine', fam: 'Parasite', col: [190, 230, 90], snd: 'pop', E: 20, m: 0.001,
+      desc: 'A spore pod lodges in the flesh and blooms four times, each bloom opening a new puncture from inside',
+      art: { kind: 'rifle', len: 40, body: '#3f4a22', acc: '#d4ff6a', extra: [(n) => ['#d4ff6a', C_(-n * 0.3, -6, 2.4)], (n) => ['#a5c94a', C_(-n * 0.3 + 3, -5, 1.5)], (n) => ['#a5c94a', C_(-n * 0.3 - 3, -5.4, 1.2)]] },
+      proj: {
+        spd: 2800, life: 12, r: 1.8, trail: 6,
+        update(p, dt) {
+          if (!p.stuck) return false;
+          const w = live(p); p.x = w.x; p.y = w.y; p.tk = (p.tk || 0) + dt;
+          if (p.tk > 1.2) {
+            p.tk = 0; p.nb = (p.nb || 0) + 1;
+            inBody(p.stuck.bd, () => { const h = { w: p.g, seg: p.stuck.seg, s: p.stuck.s, wd: p.stuck.wd, x: p.x, y: p.y, dx: 1, dy: 0, sp: 0, e: 0 }; E.punctures(h, 1); E.nausea(h, 0.15); E.say(h, 'a spore blooms inside the wound', 0.5); });
+            puff(p.x, p.y, [200, 240, 100], 14, 110, 0.9, 1.6, -30);
+            if (p.nb >= 4) endProj(p, 'done');
+          }
+          return true;
+        },
+        draw(c, p) { const k = p.stuck ? 1 + 0.3 * Math.sin(p.t * 9) : 1; c.fillStyle = rgba([200, 240, 100], 0.3); c.beginPath(); c.arc(p.x, p.y, 4 * k, 0, 6.2832); c.fill(); c.fillStyle = rgba([230, 255, 150], 0.95); c.beginPath(); c.arc(p.x, p.y, 1.6, 0, 6.2832); c.fill(); },
+      },
+      hit(h, p) { E.say(h, 'a spore pod takes root', 1.5); return 'stick'; },
+    },
+    {
+      id: 'syringe_launcher', n: 'Syringe Launcher', fam: 'Medical', col: [150, 210, 255], snd: 'pop', E: 15, m: 0.001,
+      desc: 'Darts that inject a random drug into whatever part they hit: painkiller, morphine, adrenaline, sedative...',
+      art: { kind: 'rifle', len: 36, body: '#2f4650', acc: '#9fe0ff', extra: [(n) => ['rgba(190,235,255,.45)', R_(-n * 0.75, -5.6, n * 0.5, 2.6)], (n) => ['#e8605a', R_(-n * 0.75 + 2, -5, n * 0.3, 1.4)], (n) => ['#cfd6dd', R_(-n * 0.25, -5.4, 4, 2)]] },
+      proj: {
+        spd: 3000, life: 1.2, r: 1.2, trail: 5,
+        draw(c, p) { const a = Math.atan2(p.vy, p.vx); c.lineCap = 'round'; c.strokeStyle = 'rgba(190,235,255,.9)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - Math.cos(a) * 7, p.y - Math.sin(a) * 7); c.stroke(); c.strokeStyle = '#e8605a'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(p.x - Math.cos(a) * 2, p.y - Math.sin(a) * 2); c.lineTo(p.x - Math.cos(a) * 6, p.y - Math.sin(a) * 6); c.stroke(); },
+      },
+      hit(h, p) { const pool = DRUGPOOL(); if (!pool.length) return; const id = pool[Math.floor(Math.random() * pool.length)]; E.drug(h, id); E.say(h, 'injects ' + (DRUGS[id].short || id), 0.5); },
+    },
+    {
+      id: 'scalpel_storm', n: 'Scalpel Storm Shotgun', fam: 'Medical', col: [220, 235, 245], snd: 'shotgun', E: 0, m: 0, pellets: 10, spread: 0.1,
+      desc: 'Ten spinning scalpels per shot. Each one lays a real cut through the skin',
+      art: { kind: 'cannon', len: 40, body: '#3a4750', acc: '#e0f0ff', extra: [(n) => ['#e0f0ff', P_(-n * 0.6, -6.2, -n * 0.45, -9, -n * 0.38, -6.2)], (n) => ['#e0f0ff', P_(-n * 0.3, -6.2, -n * 0.2, -8.4, -n * 0.1, -6.2)]] },
+      proj: {
+        spd: 2800, life: 0.9, r: 1.3, trail: 3,
+        draw(c, p) { const a = p.t * 30 + (p.ox % 6); c.strokeStyle = 'rgba(235,245,255,.95)'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x - Math.cos(a) * 3.2, p.y - Math.sin(a) * 3.2); c.lineTo(p.x + Math.cos(a) * 3.2, p.y + Math.sin(a) * 3.2); c.stroke(); },
+      },
+      hit(h, p) { try { bladeStroke(h.x - h.dx * 2.5, h.y - h.dy * 2.5, h.x + h.dx * 2.5, h.y + h.dy * 2.5, 'knife', 420); } catch (er) { if (fails++ < 3) err(er); } E.bleed(h, 1.3); E.say(h, 'scalpels slice the skin', 0.6); },
+    },
+    {
+      id: 'osteo_rifle', n: 'Osteo Spike Rifle', fam: 'Medical', col: [245, 240, 225], snd: 'sniper', E: 320, m: 0.008,
+      desc: 'Fires a spike of grown bone. It shatters the bone it hits and leaves white shards in the wound',
+      art: { kind: 'rifle', len: 46, body: '#4a4538', acc: '#f4efe0', extra: [(n) => ['#f4efe0', P_(-n * 0.85, -3.4, -n * 0.5, -3.4, -n * 0.55, -5.6, -n * 0.78, -5.2)], (n) => ['#d8d0b8', C_(-n * 0.2, -4.6, 1.2)]] },
+      proj: {
+        spd: 4600, life: 1.2, r: 1.8, trail: 5,
+        draw(c, p) { const a = Math.atan2(p.vy, p.vx), ux = Math.cos(a), uy = Math.sin(a); c.fillStyle = '#f4efe0'; c.strokeStyle = 'rgba(80,70,50,.8)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(p.x + ux * 5, p.y + uy * 5); c.lineTo(p.x - ux * 4 - uy * 1.6, p.y - uy * 4 + ux * 1.6); c.lineTo(p.x - ux * 4 + uy * 1.6, p.y - uy * 4 - ux * 1.6); c.closePath(); c.fill(); c.stroke(); },
+      },
+      hit(h, p) { E.bone(h, 70); E.say(h, 'the bone spike shatters bone', 0.6); puff(h.x, h.y, [245, 240, 220], 10, 220, 0.5, 1.2, 300); },
+    },
+    {
+      id: 'singularity_cannon', n: 'Singularity Cannon', fam: 'Physics', col: [255, 80, 200], snd: 'boom', E: 0, m: 0,
+      desc: 'A huge, slow black hole. It drags everything in for 3.5 seconds, then collapses in a blast',
+      art: { kind: 'cannon', len: 46, body: '#2a1830', acc: '#ff5cd0', extra: [(n) => ['#0a0410', C_(-n * 0.5, 0, 6.4)], (n) => ['rgba(255,92,208,.7)', C_(-n * 0.5, 0, 4.2)], (n) => ['#0a0410', C_(-n * 0.5, 0, 3.2)]] },
+      proj: {
+        spd: 900, life: 1.5, r: 4.4, trail: 14,
+        wall(p) { makeWell(p.x, p.y, { R: 280, f: 34, life: 3.5, col: [255, 80, 200], collapse: 1 }); },
+        end(p, why) { if (why === 'hit' || why === 'life') makeWell(p.x, p.y, { R: 280, f: 34, life: 3.5, col: [255, 80, 200], collapse: 1 }); },
+      },
+    },
+    {
+      id: 'chain_pistol', n: 'Chain Pistol', fam: 'Chain & spread', col: [255, 190, 80], snd: 'pistol', E: 260, m: 0.006,
+      desc: 'The bullet leaves the body it hits and jumps to the nearest other part, up to four jumps',
+      art: { kind: 'pistol', len: 27, body: '#4a3a20', acc: '#ffc24a', extra: [(n) => ['#ffc24a', C_(-n * 0.3, -3.6, 1.2) + C_(-n * 0.3 + 4, -3.6, 1.2)], (n) => ['#2a210f', R_(-n * 0.85, -3.2, 6, 1)]] },
+      proj: { spd: 3400, life: 1.2, r: 1.8, trail: 9 },
+      hit(h, p) {
+        const left = p.jumps == null ? 4 : p.jumps, skip = jumpSkip(p); skip.add(h.seg);
+        if (left <= 0) return;
+        const t = nearSeg(h.x, h.y, 190, skip); if (!t) return;
+        const a = Math.atan2(t.y - h.y, t.x - h.x), q = spawn(p.g, h.x + Math.cos(a) * 4, h.y + Math.sin(a) * 4, a, { spd: 3400, jumps: left - 1, chain: skip, col: [255, 220, 120], life: 0.6 });
+        ARC.push({ pts: [[h.x, h.y], [t.x, t.y]], t: 0, life: 0.12, col: [255, 200, 90] });
+        E.say(h, 'the bullet jumps on (' + (4 - left + 1) + ')', 0.3);
       },
     }
   );

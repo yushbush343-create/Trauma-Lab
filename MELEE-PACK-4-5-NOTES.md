@@ -10,7 +10,7 @@ PACK 4 (20, randomized themes) - key: theme - effect
 44 cactus_club: cactus - spines shoot out in a ring, lodged needles
 45 candy_cleaver: candy/sweets - sugar crystals harden over the wound, sticky taffy strings
 46 circuit_blade: cyberpunk - digital glitch: part pixel-shifts and desyncs
-47 mummy_wrap_mace: ancient tomb - bandages wrap the part and drain it (mummify)
+47 mummy_mace: ancient tomb - bandages wrap the part and drain it (mummify)
 48 pirate_cutlass: pirate - cannon blast from the side, powder smoke
 49 vampire_fang_dagger: gothic - fangs bite, bat swarm erupts from the wound
 50 snow_globe_hammer: winter - snow globe blizzard with swirling flakes, frostbite
@@ -27,4 +27,4 @@ PACK 4 (20, randomized themes) - key: theme - effect
 
 PACK 5 (20, randomized themes): planned after pack 4 is pushed.
 
-STATUS: planning saved. Nothing built yet.
+STATUS: planning saved. PACK 4 DONE (41-60 built, tested, pushed). Pack 5 not yet planned.

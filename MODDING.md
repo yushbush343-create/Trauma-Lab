@@ -57,3 +57,6 @@ New engine bits: square/feather/star particles, comic text bursts, hit-stop help
 
 ## Melee pack 4 (keys 41-60, tools/blmelee2.js)
 sakura_katana, sandstorm_khopesh, abyss_trident, cactus_club, candy_cleaver, circuit_blade, mummy_mace, pirate_cutlass, vampire_fang_dagger, snow_globe_hammer, jester_scythe, shadow_blade, mushroom_mace, lava_pick, thunder_drum, mirror_shard_blade, clockwork_axe, ghost_lantern_pole, bamboo_spear, comet_hammer. Each has its own native effect; exported lists on window.BL_MELEE2.
+
+## Melee pack 5 (keys 61-80, tools/blmelee2.js)
+kitsune_fan, viking_rune_axe, aztec_sun_blade, zeus_spear, pharaoh_ankh_staff, wizard_blade, robot_fist_hammer, pizza_cutter, squeak_hammer, pixel_sword, black_hole_mace, slime_blade, dragon_tooth_sword, lighthouse_pole, tornado_fan, coral_club, hex_cane, rocket_boot_bat, guillotine_cleaver, aurora_staff. All own native effects.

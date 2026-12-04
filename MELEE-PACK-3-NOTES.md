@@ -26,4 +26,4 @@ PLAN (key - effect):
 19 hell_fork - hellfire pillar erupts under the target
 20 mega_swatter (joke) - bug-splat decal, slapped flat
 
-STATUS: planning saved. Nothing built yet.
+STATUS: ALL 20 DONE (appended to tools/blmelee2.js), visually checked, pushed. Not done: front-view support (front:false). Next from the big plan: syringes (meds + disease), chemicals, surgery tools, powers, throwables.

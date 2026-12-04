@@ -49,3 +49,8 @@ Disintegrator (ash crumble), Spirit Cannon (spirit wave), Star-Fall Rifle (starf
 ## Melee pack 2 (tools/blmelee2.js, 20 weapons, each with its own native effect)
 Plasma Saber (cauterise), Crescent Moon Blade (flying crescent on fast swings), Phase Edge (skin ignored, organ damage), Echo Blade (hit repeats twice), Prism Edge (cut refracts to three), Zipper Blade (limb unzips), Bloat Mallet (part inflates then pops), Tuning Fork (resonance shatters bone), Rift Kris (portal teleport), Hourglass Axe (withering), Sumi Blade (ink brushstroke detonates), Thorn Club (vines + blooms), Funeral Bell (toll shockwave), Nail Bat (lodged nails), Rib Spreader (retractor pries wound open), Ship Anchor (chained to floor), Halo Lance (piercing light beam), Soul Edge (soul stacks, release at 10), Lodestone Mace (magnetic fold), Voodoo Dagger (red thread mirrors pain to the paired limb).
 Weapons are added to window.BL_MELEE.REG so the first pack's hooks call each weapon's fx(h). Build: python3 tools/build_guns.py.
+
+## Melee pack 3 (appended to tools/blmelee2.js, 20 weapons)
+Game-inspired (original designs): Chimera Blade (six spectral swords dive in), Reaper Scythe (reaping arc), Earth Cleaver (launch then slam + floor cracks), Heart Key (heart floats out and slams back), Voxel Pickaxe (pixel cubes), Gore Chainsaw (1s grind), Slab Cleaver (hit-stop + manga lines), Gambler's Dice Mace (d6 outcomes), Hell Fork (hellfire pillar), Giga Shears (SNIP).
+Joke weapons: Poop on a Stick, Banana Club, Rubber Chicken, Spring Glove (POW!), Whoopee Hammer (stink cloud), Party Popper Cane, Tickle Duster, Anvil Hammer, Fishing Rod, Mega Swatter.
+New engine bits: square/feather/star particles, comic text bursts, hit-stop helper, particle floor bounce.

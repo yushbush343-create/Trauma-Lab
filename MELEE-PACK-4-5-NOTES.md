@@ -28,3 +28,6 @@ PACK 4 (20, randomized themes) - key: theme - effect
 PACK 5 (20, randomized themes): planned after pack 4 is pushed.
 
 STATUS: planning saved. PACK 4 DONE (41-60 built, tested, pushed). Pack 5 not yet planned.
+
+## PACK 5 PLAN (61-80, random themes, status: planned, not built)
+61 kitsune_fan (fox fire wisps orbit) | 62 viking_rune_axe (rune glyph detonates) | 63 aztec_sun_blade (sun disc burns) | 64 greek_lightning_spear (bolt from sky) | 65 pharaoh_ankh_staff (ankh revives then smites) | 66 wizard_wand_sword (random spell) | 67 robot_arm_hammer (rocket punch) | 68 pizza_cutter_blade (rolling slices) | 69 toy_hammer_squeak (shrink part) | 70 arcade_pixel_sword (8-bit pixel burst) | 71 black_hole_mace (mini singularity) | 72 slime_blade (gooey splat splits) | 73 dragon_tooth_sword (breath cone) | 74 lighthouse_pole (beam sweep) | 75 tornado_fan (cyclone lift) | 76 coral_club (reef growth) | 77 hex_cane (curse marks) | 78 rocket_boot_bat (launch) | 79 guillotine_cleaver (blade drops from above) | 80 northern_lights_staff (aurora ribbons)

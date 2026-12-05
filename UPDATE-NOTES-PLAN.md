@@ -24,3 +24,5 @@ Status: STAGE 0 planned.
 - Round 4: she/her log (English only) via emitLog wrapper in blmods.js; Â· chars: index.html already has <meta charset=utf-8> first, so it is a host Content-Type header issue (nothing to fix in file).
 
 - Round 5: replaced my own pop-up with an entry in the game CHANGELOG (shown in its What is new panel, auto-opens). Drill-hand: ambiguous (not in story/dummy hand) - not changed.
+
+- Round 6: pressing against wall no longer tears joints: jointStress drag term zeroed when pointer is past the wall/floor (repro: drag head into wall: stress 8.2 -> 1.06, 0 torn). Repro scripts in scratchpad st.js/carry.js. Pool still unchecked.

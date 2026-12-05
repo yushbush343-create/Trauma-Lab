@@ -1017,12 +1017,15 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   register();
 
   // per-frame: step effects, then draw them over the melee layer
-  let last = 0;
+  let last = 0, lastMW = null;
   const dm = drawMelee;
   drawMelee = function () {
     const r = dm.apply(this, arguments);
     if (fails >= 3) return r;
     try {
+      // the game swaps MW for a fresh array on every reset: drop all lingering effects
+      if (lastMW && MW !== lastMW) { for (const k in window.BL_MELEE2) { const v = window.BL_MELEE2[k]; if (Array.isArray(v) && v !== STEPS && v !== DRAWS && k !== 'LIST') v.length = 0; } TM.length = 0; RG.length = 0; FL.length = 0; }
+      lastMW = MW;
       const now = performance.now(), raw = last ? Math.min(0.05, (now - last) / 1000) : 0, dt = (typeof paused !== 'undefined' && paused) ? 0 : raw * timeScale; last = now;
       for (const f of STEPS) f(dt);
       for (let i = PF.length - 1; i >= 0; i--) { const p = PF[i]; p.t += dt; if (p.t > p.life) { PF.splice(i, 1); continue; } p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.2 * dt; if (p.fy != null && p.y > p.fy) { p.y = p.fy; p.vy *= -0.45; p.vx *= 0.7; } if (p.flut) p.x += Math.sin(p.t * 9 + p.ph) * 40 * dt; if (p.fea) { p.x += Math.sin(p.t * 5 + p.ph) * 30 * dt; p.vy = Math.min(p.vy, 30); } }

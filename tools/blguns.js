@@ -1100,10 +1100,11 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     if (g) { try { return fireGun(g, t, s, n, r, a); } catch (er) { if (fails++ < 4) err(er); return []; } }
     return fr0.apply(this, arguments);
   };
-  let lastNow = 0;
+  let lastNow = 0, lastG = null;
   const dm = drawMelee;
   drawMelee = function () {
     let dt = 0;
+    try { if (lastG && GUNS !== lastG) { for (const a of [PR, PF, ARC, WELL, BEAM, PIN, VIR, CRY, SHARDS, RINGS, GROUPS, DIS, WAVE, STAR, CORD, PIL, CRACK, SOUL]) a.length = 0; } lastG = GUNS; } catch (er) { if (fails++ < 4) err(er); }
     try { const now = performance.now(), raw = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0; lastNow = now; dt = (typeof paused !== 'undefined' && paused) ? 0 : raw * timeScale; stepAll(dt); } catch (er) { if (fails++ < 4) err(er); }
     const r = dm.apply(this, arguments);
     try { drawAll(ctx); } catch (er) { if (fails++ < 4) err(er); }

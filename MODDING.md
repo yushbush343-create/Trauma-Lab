@@ -60,3 +60,6 @@ sakura_katana, sandstorm_khopesh, abyss_trident, cactus_club, candy_cleaver, cir
 
 ## Melee pack 5 (keys 61-80, tools/blmelee2.js)
 kitsune_fan, viking_rune_axe, aztec_sun_blade, zeus_spear, pharaoh_ankh_staff, wizard_blade, robot_fist_hammer, pizza_cutter, squeak_hammer, pixel_sword, black_hole_mace, slime_blade, dragon_tooth_sword, lighthouse_pole, tornado_fan, coral_club, hex_cane, rocket_boot_bat, guillotine_cleaver, aurora_staff. All own native effects.
+
+## Gun pack 2 (41-60) and reset fix
+20 more guns in tools/blguns.js, each with its own native effect (list in GUN-PACK-2-NOTES.md). All gun/melee effect lists are cleared when the game resets (detected by the game swapping its MW array); new gun effect lists register through mk() into NEWL.

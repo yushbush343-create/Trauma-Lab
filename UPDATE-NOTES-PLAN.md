@@ -18,3 +18,5 @@ Status: STAGE 0 planned.
 ## STAGE 2 round 2
 - Done: ultra serum regrow 3x faster (ultraStep .17->.5); brain out = instant death, both lungs out = resp 0 (blmods.js hook on drawMelee; assumes ORG.x.out is the removal flag, tested by setting it).
 - Still open: stab twitch/settle, yank blade, arrow in severed part, GPU strobe, phantom wounds, swab crash, operating/autopsy click, drill hand, prosthetic pop-off, eyes blind, severed arm swing, she/her.
+
+- Round 3: eyes out -> V.vision=0 (blmods.js). Swab/story, operating screens, prosthesis, strobe etc. live in the obfuscated (_0x...) part of index.html (after ~4.8M); need a repro harness per item.

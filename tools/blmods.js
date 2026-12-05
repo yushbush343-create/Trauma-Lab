@@ -39,6 +39,7 @@
       if (!V.dead && bad < 3) {
         if (ORG.brain.out && SEG.head.connected) { const g = OPT.god; OPT.god = false; die('brain removed'); OPT.god = g; }
         else if (ORG.lungL.out && ORG.lungR.out) V.resp = 0;
+        if (V.eyesOut || ORG.eye.out) V.vision = 0;
       }
     } catch (e) { bad++; }
     return r;

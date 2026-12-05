@@ -45,3 +45,12 @@
     return r;
   };
 })();
+// English log: say she/her for a female subject.
+(function () {
+  const M = { he: 'she', He: 'She', his: 'her', His: 'Her', him: 'her', Him: 'Her', himself: 'herself', Himself: 'Herself' };
+  const el = emitLog;
+  emitLog = function (e, i) {
+    if (FEMALE && LNG === 'en' && typeof e === 'string') e = e.replace(/\b(he|He|his|His|him|Him|himself|Himself)\b/g, w => M[w]);
+    return el.call(this, e, i);
+  };
+})();

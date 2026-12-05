@@ -10,3 +10,7 @@ Status: STAGE 0 planned.
 - mods-loader.js: JS mods are CODE, off until Allow per mod (bl.allow); .html mods stored in bl.pages, Play opens sealed iframe (sandbox allow-scripts, no same-origin); CSS stays always-on.
 - tools/blmods.js (injected by build_guns.py as blMods): base optional for firearm/melee/prop/drug/ammo in ModAPI.registerItem. Tested headless.
 - NEXT: Stage 2 fixes, Stage 3 whats-new popup.
+
+## STAGE 2 PARTIAL + STAGE 3 DONE
+- Done natively: pinch zoom ratio clamp (.85-1.18/event) in index.html; body step speed cap 4000 cm/s (=40 m/s) in bodyStep; ghost-touch cleanup (blmods.js window pointerup/cancel -> PTRS.delete); What-is-new pop-up (blmods.js, once per bl.whatsnew id).
+- NOT done (obfuscated code needs recon): stab twitch/settle, yank blade from bone, arrow in severed part, GPU rapid-fire strobe, phantom wounds from pool/carry/wall, swab crash, ultra serum regrow freeze, autopsy/operating screens clicks, drill hand, prosthetic pop-off, brain/lungs/eyes, severed arm swing, Â· chars (none found in index.html), she/her log text.

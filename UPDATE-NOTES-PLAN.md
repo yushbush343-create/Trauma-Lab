@@ -22,3 +22,5 @@ Status: STAGE 0 planned.
 - Round 3: eyes out -> V.vision=0 (blmods.js). Swab/story, operating screens, prosthesis, strobe etc. live in the obfuscated (_0x...) part of index.html (after ~4.8M); need a repro harness per item.
 
 - Round 4: she/her log (English only) via emitLog wrapper in blmods.js; Â· chars: index.html already has <meta charset=utf-8> first, so it is a host Content-Type header issue (nothing to fix in file).
+
+- Round 5: replaced my own pop-up with an entry in the game CHANGELOG (shown in its What is new panel, auto-opens). Drill-hand: ambiguous (not in story/dummy hand) - not changed.

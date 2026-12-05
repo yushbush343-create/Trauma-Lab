@@ -1017,6 +1017,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   register();
 
   // per-frame: step effects, then draw them over the melee layer
+  const SNAPS = new WeakMap();
   let last = 0, lastMW = null;
   const dm = drawMelee;
   drawMelee = function () {
@@ -1026,6 +1027,8 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       // the game swaps MW for a fresh array on every reset: drop all lingering effects
       if (lastMW && MW !== lastMW) { for (const k in window.BL_MELEE2) { const v = window.BL_MELEE2[k]; if (Array.isArray(v) && v !== STEPS && v !== DRAWS && k !== 'LIST') v.length = 0; } TM.length = 0; RG.length = 0; FL.length = 0; }
       lastMW = MW;
+      // NaN guard: repair any corrupted body state (stops render errors / freezes from any weapon or effect)
+      forBodies(() => { const snap = SNAPS.get(BCUR) || []; let bad = false; for (let i = 0; i < P.length; i++) { const q = P[i]; if (!isFinite(q.x) || !isFinite(q.y) || !isFinite(q.px) || !isFinite(q.py)) { bad = true; const o = snap[i]; if (o) { q.x = o[0]; q.y = o[1]; q.px = o[0]; q.py = o[1]; } else { q.x = q.y = q.px = q.py = 0; } } } for (const sg of segs) for (const w of (sg.wounds || [])) for (const k in w) { const v = w[k]; if (typeof v === 'number' && !isFinite(v)) { w[k] = k === 'r' || k === 'z' ? 1 : 0; bad = true; } } if (bad) { window.BL_MELEE2.fixed = (window.BL_MELEE2.fixed || 0) + 1; } else { for (let i = 0; i < P.length; i++) { const q = P[i]; (snap[i] || (snap[i] = [0, 0]))[0] = q.x; snap[i][1] = q.y; } SNAPS.set(BCUR, snap); } });
       const now = performance.now(), raw = last ? Math.min(0.05, (now - last) / 1000) : 0, dt = (typeof paused !== 'undefined' && paused) ? 0 : raw * timeScale; last = now;
       for (const f of STEPS) f(dt);
       for (let i = PF.length - 1; i >= 0; i--) { const p = PF[i]; p.t += dt; if (p.t > p.life) { PF.splice(i, 1); continue; } p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.2 * dt; if (p.fy != null && p.y > p.fy) { p.y = p.fy; p.vy *= -0.45; p.vx *= 0.7; } if (p.flut) p.x += Math.sin(p.t * 9 + p.ph) * 40 * dt; if (p.fea) { p.x += Math.sin(p.t * 5 + p.ph) * 30 * dt; p.vy = Math.min(p.vy, 30); } }

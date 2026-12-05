@@ -30,3 +30,17 @@
   };
   setTimeout(go, 1500);
 })();
+// Brain matters: a brain taken out kills at once; with both lungs out he stops breathing.
+(function () {
+  const dm = drawMelee; let bad = 0;
+  drawMelee = function () {
+    const r = dm.apply(this, arguments);
+    try {
+      if (!V.dead && bad < 3) {
+        if (ORG.brain.out && SEG.head.connected) { const g = OPT.god; OPT.god = false; die('brain removed'); OPT.god = g; }
+        else if (ORG.lungL.out && ORG.lungR.out) V.resp = 0;
+      }
+    } catch (e) { bad++; }
+    return r;
+  };
+})();

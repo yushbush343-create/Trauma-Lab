@@ -14,3 +14,7 @@ Status: STAGE 0 planned.
 ## STAGE 2 PARTIAL + STAGE 3 DONE
 - Done natively: pinch zoom ratio clamp (.85-1.18/event) in index.html; body step speed cap 4000 cm/s (=40 m/s) in bodyStep; ghost-touch cleanup (blmods.js window pointerup/cancel -> PTRS.delete); What-is-new pop-up (blmods.js, once per bl.whatsnew id).
 - NOT done (obfuscated code needs recon): stab twitch/settle, yank blade from bone, arrow in severed part, GPU rapid-fire strobe, phantom wounds from pool/carry/wall, swab crash, ultra serum regrow freeze, autopsy/operating screens clicks, drill hand, prosthetic pop-off, brain/lungs/eyes, severed arm swing, Â· chars (none found in index.html), she/her log text.
+
+## STAGE 2 round 2
+- Done: ultra serum regrow 3x faster (ultraStep .17->.5); brain out = instant death, both lungs out = resp 0 (blmods.js hook on drawMelee; assumes ORG.x.out is the removal flag, tested by setting it).
+- Still open: stab twitch/settle, yank blade, arrow in severed part, GPU strobe, phantom wounds, swab crash, operating/autopsy click, drill hand, prosthetic pop-off, eyes blind, severed arm swing, she/her.

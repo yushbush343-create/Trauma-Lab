@@ -7105,3 +7105,638 @@ CHANGELOG.unshift([CHANGELOG[0][0], 'Mods and fixes', [
   };
 })();
 </script>
+<script id="blPowers">
+// Bloody Lab powers pack: 40 powers added to the Powers tab, each with its own from-scratch effect.
+// Part of the game itself (injected into index.html by tools/build_guns.py). Runs once the game has booted.
+addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !window.BL_MELEE) && n < 400) return void setTimeout(go, 100, n + 1);
+(function () {
+  'use strict';
+  const TAG = 'Bloody Lab';
+  const err = (e) => { try { AndroidMods.toast('Powers: ' + e); } catch (_) {} console.error(e); };
+  let fails = 0;
+  const E = window.BL_MELEE.E;
+  const LIST = [], REG = {}, STEPS = [], DRAWS = [], LISTS = [];
+  const mk = () => { const a = []; LISTS.push(a); return a; };
+  const PF = mk();
+  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  const zOf = (seg) => (seg.side === 'far' ? -0.85 : 0.85);
+  const clampv = (v, a, b) => Math.max(a, Math.min(b, v));
+  const R = (a, b) => a + Math.random() * (b - a);
+  const TAU = Math.PI * 2;
+
+  // ---------- particles ----------
+  function puff(x, y, col, cnt, spd, life, r, g) {
+    for (let i = 0; i < cnt; i++) { const a = Math.random() * TAU, s = spd * (0.3 + Math.random()); PF.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: life * (0.6 + Math.random() * 0.7), r: r * (0.6 + Math.random() * 0.8), col, g: g || 0 }); }
+    if (PF.length > 900) PF.splice(0, PF.length - 900);
+  }
+  const spark = (x, y, col, n) => puff(x, y, col, n || 8, 240, 0.35, 1.2, 380);
+  const flare = (x, y, col, r) => PF.push({ x, y, vx: 0, vy: 0, t: 0, life: 0.22, r, col, g: 0, big: 1 });
+
+  // ---------- world helpers ----------
+  const bodiesNow = () => { const o = []; forBodies((b) => { if (!b.caged) o.push(b); }); return o; };
+  const inBody = (bd, f) => withBody(bd, () => { try { return f(); } catch (er) { if (fails++ < 4) err(er); } });
+  // every body part whose bone line passes within R of (x,y), with the closest point on it
+  function segsNear(x, y, Rr, skip) {
+    const out = [];
+    for (const bd of bodiesNow()) withBody(bd, () => {
+      for (const sg of segs) {
+        if (sg.gone || !sg.connected && sg.kind === undefined || (skip && skip.has(sg))) continue;
+        const a = P[sg.a], c = P[sg.b]; if (!a || !c) continue;
+        const vx = c.x - a.x, vy = c.y - a.y, l2 = vx * vx + vy * vy || 1e-6, t = clampv(((x - a.x) * vx + (y - a.y) * vy) / l2, 0, 1);
+        const px = a.x + vx * t, py = a.y + vy * t, d = Math.hypot(px - x, py - y);
+        if (d <= Rr) out.push({ bd, seg: sg, x: px, y: py, d, t });
+      }
+    });
+    return out.sort((p, q) => p.d - q.d);
+  }
+  // everything touched by a point moving from (x0,y0) to (x1,y1) this frame (no tunnelling at low frame rates)
+  function sweep(x0, y0, x1, y1, Rr, skip) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / Math.max(3, Rr * 0.7))), seen = new Set(), out = [];
+    for (let i = 0; i <= n; i++) for (const o of segsNear(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, Rr, skip)) if (!seen.has(o.seg)) { seen.add(o.seg); out.push(o); }
+    return out;
+  }
+  const nearest = (x, y, Rr) => segsNear(x, y, Rr)[0] || null;
+  const segW = (bd, seg, s, w) => withBody(bd, () => toWorld(seg, s, w));
+  const hit = (nm, o, dx, dy, e) => withBody(o.bd, () => { const l = toLocal(o.seg, o.x, o.y); return { w: { n: nm, id: nm }, seg: o.seg, bd: o.bd, s: l.s, wd: l.w, x: o.x, y: o.y, kind: nm, sp: 0, e: e || 0, dx: dx || 0, dy: dy || 0 }; });
+  const hurtAt = (o, f) => inBody(o.bd, () => f(hit(o.nm || 'Power', o, o.dx, o.dy, o.e)));
+  const say = (t, c) => { try { emitLog(t, c || 'bad'); } catch (_) {} };
+  const cut = (o, a, len, bleed) => inBody(o.bd, () => { const l = toLocal(o.seg, o.x, o.y), n = radS(o.seg, clampv(l.s, 0, o.seg.len)) || o.seg.ra; addWound(o.seg, { type: 'cut', s: l.s - (len || 1.6) * Math.cos(a), w: l.w - (len || 1.6) * Math.sin(a), s2: l.s + (len || 1.6) * Math.cos(a), w2: l.w + (len || 1.6) * Math.sin(a), r: 0.5, len: (len || 1.6) * 2.4, bleed: bleed || 0.8, dw: 1, ds: 0, z: zOf(o.seg) }); });
+  const push = (o, dx, dy, k) => inBody(o.bd, () => impulse(o.seg, 0.5, dx, dy, k));
+  const groundY = () => 0;
+  const bounds = () => [-ROOM, ROOM];
+
+  // ---------- shared state that must be put back: gravity and the canvas filter ----------
+  let G0 = null, F0 = null;
+  const GM = []; // active gravity multipliers: {m}
+  function gravStep() {
+    if (GM.length) { if (G0 === null) G0 = G; let m = 1; for (const g of GM) m *= g.m; G = G0 * m; }
+    else if (G0 !== null) { G = G0; G0 = null; }
+  }
+  function filterSet(f) { try { if (f) { if (F0 === null) F0 = cv.style.filter || ''; cv.style.filter = f; } else if (F0 !== null) { cv.style.filter = F0; F0 = null; } } catch (_) {} }
+  function restoreAll() { GM.length = 0; gravStep(); filterSet(''); }
+
+  // ---------- timers and effect records ----------
+  const TM = mk(); // {t, f}
+  const later = (s, f) => TM.push({ t: s, f });
+
+  // ---------- per-frame step and draw ----------
+  function stepAll(dt) {
+    for (const f of STEPS) { try { f(dt); } catch (er) { if (fails++ < 4) err(er); } }
+    gravStep();
+    if (dt <= 0) return;
+    for (let i = TM.length - 1; i >= 0; i--) { const q = TM[i]; q.t -= dt; if (q.t <= 0) { TM.splice(i, 1); try { q.f(); } catch (er) { if (fails++ < 4) err(er); } } }
+    for (let i = PF.length - 1; i >= 0; i--) { const q = PF[i]; q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t > q.life) PF.splice(i, 1); }
+  }
+  function drawAll(c) {
+    c.save();
+    for (const f of DRAWS) { try { c.save(); f(c); c.restore(); } catch (er) { if (fails++ < 4) err(er); } }
+    c.globalCompositeOperation = 'lighter';
+    for (const q of PF) { const a = 1 - q.t / q.life; c.fillStyle = rgba(q.col, (q.big ? 0.5 : 0.85) * a); c.beginPath(); c.arc(q.x, q.y, Math.max(0.1, q.r * (q.big ? 1 + 2 * (1 - a) : 0.6 + 0.4 * a)), 0, TAU); c.fill(); }
+    c.restore();
+  }
+  // an effect list: step(q, dt) returns true to remove it; draw(c, q) paints it
+  function mkFx(step, draw) {
+    const L = mk();
+    STEPS.push((dt) => { for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.age = (q.age || 0) + dt; let done = false; try { done = step(q, dt) === true || q.age > q.dur; } catch (er) { done = true; if (fails++ < 4) err(er); } if (done) L.splice(i, 1); } });
+    DRAWS.push((c) => { for (const q of L) draw(c, q); });
+    return L;
+  }
+  const fade = (age, dur, edge) => Math.min(1, age / (edge || 0.1), (dur - age) / (edge || 0.1));
+
+  // =====================================================================================
+  //  POWERS (batch 1)
+  // =====================================================================================
+  // 1 Wind Cutter: three crescents of wind sweep across the room, slicing everything on their line
+  const WC = mkFx((q, dt) => {
+    const x0 = q.x; q.x += q.dir * q.sp * dt;
+    if (Math.abs(q.x) > ROOM + 40) return true;
+    for (const o of sweep(x0, q.y, q.x, q.y, 9)) {
+      if (q.done.has(o.seg)) continue; q.done.add(o.seg);
+      o.nm = 'Wind Cutter'; o.dx = q.dir; o.dy = 0; o.e = 130;
+      cut(o, 0.7 * q.dir, 3.2, 1.1); push(o, q.dir, -0.2, 40);
+      hurtAt(o, (h) => { E.pain(h, 14); E.say(h, 'sliced by a wind blade', 1); E.sever(h, 0.12); });
+      spark(o.x, o.y, [150, 255, 230], 6);
+    }
+    if (Math.random() < 0.8) PF.push({ x: q.x - q.dir * 6, y: q.y + R(-12, 12), vx: -q.dir * R(20, 80), vy: R(-30, 30), t: 0, life: 0.35, r: R(0.5, 1.4), col: [190, 255, 240], g: 0 });
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.15); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (let k = 0; k < 4; k++) { c.strokeStyle = rgba([120, 255, 225], (0.5 - k * 0.1) * a); c.lineWidth = 3.4 - k * 0.7; c.beginPath(); c.arc(q.x - q.dir * (16 + k * 5), q.y, 26 + k * 2, q.dir > 0 ? -0.95 : Math.PI - 0.95 + 1.9 - 1.9, q.dir > 0 ? 0.95 : Math.PI + 0.95); c.stroke(); }
+    c.strokeStyle = rgba([255, 255, 255], 0.95 * a); c.lineWidth = 1.5; c.beginPath(); c.arc(q.x - q.dir * 16, q.y, 26, q.dir > 0 ? -0.95 : Math.PI - 0.95, q.dir > 0 ? 0.95 : Math.PI + 0.95); c.stroke();
+  });
+  LIST.push({ id: 'windcutter', n: 'Wind Cutter', icon: '<path d="M4 8c6-4 11-3 16 2M4 13c6-4 11-3 16 2M6 18c4-3 8-2 12 1"/>', desc: 'Tap: three blades of wind sweep across the room',
+    hint: 'Tap where the blades should pass. They fly in from the nearest wall and slice every limb on their line. Sharp enough to sever.',
+    cast(x, y) { const dir = x > 0 ? -1 : 1; for (let i = 0; i < 3; i++) { const yy = y + (i - 1) * 24; later(i * 0.09, () => { WC.push({ x: -dir * (ROOM - 10), y: yy, dir, sp: 1500, dur: 3, done: new Set() }); emitSound('slice', 0.5); }); } } });
+
+  // @@BATCH1
+  // 2 Sandstorm: a rasping cloud of sand drifts over the spot and scours skin raw
+  const SAND = mkFx((q, dt) => {
+    q.x += q.vx * dt; q.tk -= dt;
+    for (const g of q.gr) { g.a += g.w * dt; g.h += g.dh * dt; if (g.h > 1 || g.h < 0) g.dh = -g.dh; }
+    if (q.tk <= 0) { q.tk = 0.22;
+      for (const o of segsNear(q.x, q.y, q.R)) {
+        o.nm = 'Sandstorm'; o.dx = Math.cos(q.age * 3); o.dy = 0; o.e = 0;
+        inBody(o.bd, () => { const l = toLocal(o.seg, o.x, o.y); addWound(o.seg, { type: 'bruise', abr: 1, s: l.s + R(-1.5, 1.5), w: l.w + R(-1.5, 1.5), r: R(0.9, 1.8), ang: R(0, TAU), z: zOf(o.seg) }); });
+        push(o, R(-1, 1), R(-0.5, 0.2), 14);
+        hurtAt(o, (h) => { E.pain(h, 3); E.fear(h, 0.5); E.say(h, 'scoured by sand', 2); });
+      } }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.5);
+    c.globalAlpha = a;
+    for (let i = 0; i < 6; i++) { const t = q.age * 1.5 + i * 1.7, bx = q.x + Math.cos(t) * q.R * 0.55, by = q.y + Math.sin(t * 1.3) * q.R * 0.45, br = q.R * (0.6 + 0.12 * Math.sin(t * 2)), g = c.createRadialGradient(bx, by, 1, bx, by, br); g.addColorStop(0, 'rgba(205,165,95,.30)'); g.addColorStop(1, 'rgba(205,165,95,0)'); c.fillStyle = g; c.fillRect(bx - br, by - br, br * 2, br * 2); }
+    c.globalAlpha = 0.9 * a;
+    for (const g of q.gr) { const rr = q.R * (0.25 + 0.85 * g.h), x = q.x + Math.cos(g.a) * rr, y = q.y + Math.sin(g.a) * rr * 0.75; c.fillStyle = g.c; c.fillRect(x, y, 1.1, 1.1); c.strokeStyle = 'rgba(214,176,100,.25)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.sin(g.a) * 5, y + Math.cos(g.a) * 4); c.stroke(); }
+  });
+  LIST.push({ id: 'sandstorm', n: 'Sandstorm', icon: '<path d="M3 8h12a3 3 0 1 0-3-3M3 13h16a3 3 0 1 1-3 3M3 18h9"/>', desc: 'Tap: a cloud of scouring sand',
+    hint: 'Tap to raise a drifting sandstorm. It scours every part it touches raw and throws him around.',
+    cast(x, y) { const gr = []; for (let i = 0; i < 170; i++) gr.push({ a: R(0, TAU), w: R(-7, 7) || 3, h: Math.random(), dh: R(0.2, 0.7), c: ['#d8b468', '#b98c46', '#e8cf8c'][i % 3] }); SAND.push({ x, y, R: 62, vx: x > 0 ? -14 : 14, dur: 4, tk: 0, gr }); emitSound('whoosh', 0.6); } });
+
+  // 3 Vine Snare: thorny vines burst from the floor, seize the nearest limbs and drag them down
+  const VINE = mkFx((q, dt) => {
+    for (const v of q.v) {
+      if (!v.o) {
+        const dx = v.tx - v.x, dy = v.ty - v.y, d = Math.hypot(dx, dy);
+        if (v.tg) { const p = segPoint(v.tg); v.tx = p.x; v.ty = p.y; }
+        if (d > 5) { v.x += dx / d * Math.min(d, 330 * dt); v.y += dy / d * Math.min(d, 330 * dt); }
+        else if (v.tg && q.age < q.dur - 0.8) { v.o = v.tg; v.o.nm = 'Vine Snare'; v.o.dx = 0; v.o.dy = 1; v.o.e = 0;
+          hurtAt(v.o, (h) => { E.punctures(h, 2); E.bruise(h); E.pain(h, 12); E.say(h, 'seized by thorned vines', 3); }); }
+      } else {
+        const p = segPoint(v.o); v.x = p.x; v.y = p.y;
+        const dx = v.ax - p.x, dy = -4 - p.y, d = Math.hypot(dx, dy) || 1;
+        inBody(v.o.bd, () => impulse(v.o.seg, 0.5, dx / d, dy / d, 26 * dt * 60));
+      }
+    }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.35); c.globalAlpha = a; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const v of q.v) {
+      const sw = Math.sin(q.age * 4 + v.ph) * 7, mx = (v.ax + v.x) / 2 + sw, my = (-4 + v.y) / 2 - 8;
+      for (const [w, col] of [[6.2, '#16341a'], [4.2, '#2f7a34'], [1.4, '#7bd36a']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(v.ax, 0); c.quadraticCurveTo(mx, my, v.x, v.y); c.stroke(); }
+      for (let k = 1; k < 7; k++) { const t = k / 7, bx = (1 - t) * (1 - t) * v.ax + 2 * t * (1 - t) * mx + t * t * v.x, by = (1 - t) * (1 - t) * 0 + 2 * t * (1 - t) * my + t * t * v.y; c.fillStyle = '#c9e8a0'; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + (k % 2 ? 4 : -4), by - 4); c.lineTo(bx + (k % 2 ? 1 : -1), by + 1.5); c.fill(); }
+      c.fillStyle = '#8a1f2a'; c.beginPath(); c.arc(v.x, v.y, 2.2, 0, TAU); c.fill();
+    }
+  });
+  const segPoint = (o) => withBody(o.bd, () => { const a = P[o.seg.a], b = P[o.seg.b]; return { x: a.x + (b.x - a.x) * o.t, y: a.y + (b.y - a.y) * o.t }; });
+  LIST.push({ id: 'vines', n: 'Vine Snare', icon: '<path d="M12 22c-1-5 4-6 1-10s3-6 0-10M12 15c3 0 5-1 6-3M12 9c-3 0-5-1-6-3"/>', desc: 'Tap: thorned vines grab and drag limbs to the floor',
+    hint: 'Tap near him. Five thorned vines burst from the floor, seize the nearest parts and pull them down.',
+    cast(x, y) { const v = []; const near = segsNear(x, y, 130); for (let i = 0; i < 5; i++) { const ax = x + (i - 2) * 22; v.push({ ax, x: ax, y: 0, tx: ax, ty: -50 - i * 6, tg: near.length ? near[i % Math.min(near.length, 5)] : null, ph: R(0, 6), o: null }); } VINE.push({ v, dur: 3.4 }); emitSound('thud', 0.6); } });
+
+  // 4 Stone Spike: a stalagmite erupts from the floor and impales whatever stands above
+  const SPIKE = mkFx((q, dt) => {
+    const h0 = q.h; q.h = Math.min(q.H, q.h + q.H * dt / 0.12);
+    if (q.h > h0) for (const o of sweep(q.x, -h0, q.x, -q.h, 10)) { if (q.done.has(o.seg)) continue; q.done.add(o.seg); o.nm = 'Stone Spike'; o.dx = 0; o.dy = -1; o.e = 0;
+      hurtAt(o, (h) => { E.punctures(h, 2); E.organs(h, 16); E.pain(h, 28); E.vessels(h, 0.5); E.say(h, 'impaled on a stone spike', 3); }); push(o, 0, -1, 170); spark(o.x, o.y, [200, 180, 150], 8); }
+    if (q.age > q.dur - 0.5 && !q.crumble) { q.crumble = 1; puff(q.x, -q.H * 0.5, [150, 140, 125], 24, 120, 0.9, 2, 500); }
+  }, (c, q) => {
+    const a = q.age > q.dur - 0.5 ? Math.max(0, (q.dur - q.age) / 0.5) : 1, h = q.h * (q.age > q.dur - 0.5 ? a : 1), w = 11;
+    c.globalAlpha = a; const g = c.createLinearGradient(q.x - w, 0, q.x + w, 0); g.addColorStop(0, '#4a4036'); g.addColorStop(0.5, '#a89886'); g.addColorStop(1, '#5a4e42'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(q.x - w, 0); c.lineTo(q.x - w * 0.78, -h * 0.32); c.lineTo(q.x - w * 0.5, -h * 0.55); c.lineTo(q.x - w * 0.2, -h * 0.82); c.lineTo(q.x, -h); c.lineTo(q.x + w * 0.24, -h * 0.76); c.lineTo(q.x + w * 0.55, -h * 0.5); c.lineTo(q.x + w * 0.8, -h * 0.3); c.lineTo(q.x + w, 0); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(20,14,10,.6)'; c.lineWidth = 0.7; c.stroke(); c.beginPath(); c.moveTo(q.x - 3, -h * 0.2); c.lineTo(q.x + 1, -h * 0.45); c.lineTo(q.x - 2, -h * 0.62); c.stroke();
+  });
+  LIST.push({ id: 'stalagmite', n: 'Stone Spike', icon: '<path d="M4 21h16M6 21 12 3l6 18M10 21l2-7 2 7"/>', desc: 'Tap: a stone spike erupts from the floor',
+    hint: 'Tap the floor under him. A stalagmite thrusts up and impales whatever is above it, then crumbles.',
+    cast(x) { const q = { x, h: 0, H: 105, dur: 2.4, done: new Set() }; SPIKE.push(q); puff(x, -2, [140, 130, 115], 16, 140, 0.7, 2, 400); emitSound('thud', 1); shakeSet && shakeSet(0.5); } });
+
+  // 5 Tidal Wave: a wall of water rolls in from the nearest wall and sweeps him along
+  const TIDE = mkFx((q, dt) => {
+    q.f += q.dir * q.sp * dt; if (Math.abs(q.f) > ROOM + 200) return true;
+    for (const o of segsNear(q.f - q.dir * 70, -42, 80)) { o.nm = 'Tidal Wave'; o.dx = q.dir; o.dy = 0; o.e = 0;
+      push(o, q.dir, -0.35, 55 * dt * 60 * 0.5);
+      if (!q.hit.has(o.seg)) { q.hit.add(o.seg); hurtAt(o, (h) => { E.cold(h, 0.3); E.pain(h, 8); E.say(h, 'swept by the wave', 3); }); } }
+    for (let i = 0; i < 3; i++) PF.push({ x: q.f + R(-30, 5) * q.dir, y: R(-80, -20), vx: q.dir * R(60, 200), vy: R(-200, -40), t: 0, life: 0.6, r: R(0.7, 1.8), col: [190, 230, 255], g: 520 });
+  }, (c, q) => {
+    c.globalAlpha = 0.62; const d = q.dir, x0 = q.f, g = c.createLinearGradient(0, -90, 0, 0); g.addColorStop(0, '#9fd8ff'); g.addColorStop(1, '#1d5a9a'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x0 - d * 190, 0); for (let i = 0; i <= 20; i++) { const t = i / 20, x = x0 - d * 190 + d * 190 * t, h = 14 + 62 * Math.pow(t, 2.2) + Math.sin(q.age * 6 + i) * 3; c.lineTo(x, -h); }
+    c.lineTo(x0 + d * 10, -48); c.lineTo(x0 + d * 6, 0); c.closePath(); c.fill();
+    c.globalAlpha = 0.9; c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20, x = x0 - d * 190 + d * 190 * t, h = 14 + 62 * Math.pow(t, 2.2) + Math.sin(q.age * 6 + i) * 3; i ? c.lineTo(x, -h) : c.moveTo(x, -h); } c.stroke();
+    c.fillStyle = '#fff'; for (let i = 0; i < 12; i++) { c.globalAlpha = 0.7; c.beginPath(); c.arc(x0 - d * (i * 12 + (q.age * 90) % 12), -72 + (i % 4) * 18 + Math.sin(i) * 6, 1.5 + (i % 3) * 0.6, 0, TAU); c.fill(); }
+  });
+  LIST.push({ id: 'tidal', n: 'Tidal Wave', icon: '<path d="M2 17c3-1 4-5 8-6 3-1 6 1 5 4-1 2-4 1-3-1M2 21c4-1 6-1 10 0s7 0 10-1"/>', desc: 'Tap: a wall of water sweeps across the room',
+    hint: 'Tap a side. A wave rolls in from the nearest wall, bowls him over and carries him across the floor.',
+    cast(x) { const dir = x > 0 ? -1 : 1; TIDE.push({ f: -dir * (ROOM + 60), dir, sp: 760, dur: 6, hit: new Set() }); emitSound('splash', 1); } });
+
+  // 6 Whirlwind: a funnel sucks him up, spins him, then hurls him away
+  const WHIRL = mkFx((q, dt) => {
+    const out = q.age > q.dur - 0.15;
+    for (const o of segsNear(q.x, -80, 120)) { o.nm = 'Whirlwind'; o.dx = 0; o.dy = 0; o.e = 0; const dx = q.x - o.x, sc = dt * 60;
+      if (!out) { push(o, Math.sign(dx) || 1, 0, Math.min(40, Math.abs(dx)) * 0.5 * sc); push(o, Math.sin(q.age * 9 + o.y * 0.05), -0.6, 44 * sc * clampv(1 - (-o.y) / 230, 0.15, 1)); }
+      else if (!q.thrown.has(o.seg)) { q.thrown.add(o.seg); push(o, Math.sign(-dx) || R(-1, 1), -0.4, 170); } }
+    q.rot += 9 * dt;
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.4); c.globalAlpha = a;
+    for (let i = 0; i < 16; i++) { const y = -i * 12.5, w = 7 + i * 3.4 + Math.sin(q.age * 4 + i) * 2, ph = q.rot * (1 + i * 0.05) + i * 0.8;
+      c.strokeStyle = 'rgba(210,225,240,' + (0.18 + 0.2 * (i % 2)) + ')'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(q.x + Math.sin(ph * 0.5) * 3, y, w, 3.6, 0, 0, TAU); c.stroke();
+      const dx = Math.cos(ph) * w, dz = Math.sin(ph); if (dz > 0) { c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(q.x + dx, y + dz * 3, 1.6, 1.6); } }
+    c.fillStyle = 'rgba(120,100,80,.8)'; for (let i = 0; i < 14; i++) { const ph = q.rot * 1.3 + i * 0.9, y = -((i * 17 + q.age * 60) % 200), w = 10 + (-y) * 0.22; c.fillRect(q.x + Math.cos(ph) * w, y, 1.6, 1.6); }
+  });
+  LIST.push({ id: 'whirl', n: 'Whirlwind', icon: '<path d="M3 5h18M5 9h14M7 13h10M9 17h6M11 21h2"/>', desc: 'Tap: a tornado lifts him and throws him',
+    hint: 'Tap beside him. A funnel drags him in, lifts and spins him, then hurls him across the room.',
+    cast(x) { WHIRL.push({ x, rot: 0, dur: 3.4, thrown: new Set() }); emitSound('whoosh', 1); } });
+
+  // 7 Magma Geyser: the floor cracks and glows, then a jet of molten rock erupts
+  const GEY = mkFx((q, dt) => {
+    if (q.age < 0.45) { if (Math.random() < dt * 40) PF.push({ x: q.x + R(-12, 12), y: -1, vx: R(-20, 20), vy: R(-80, -20), t: 0, life: 0.4, r: 1.2, col: [255, 140, 40], g: 200 }); return; }
+    const hh = q.H * (0.8 + 0.2 * Math.sin(q.age * 30)), up = q.age < 0.55 ? (q.age - 0.45) / 0.1 : 1;
+    for (const o of sweep(q.x, 0, q.x, -hh * up, 13)) { o.nm = 'Magma Geyser'; o.dx = 0; o.dy = -1; o.e = 0;
+      hurtAt(o, (h) => { E.ignite(h, 1.3); E.pain(h, 3); E.say(h, 'scorched by magma', 3); if (!q.done.has(o.seg)) { q.done.add(o.seg); E.pain(h, 28); } }); push(o, 0, -1, 70 * dt * 60 * 0.5); }
+    for (let i = 0; i < 4; i++) PF.push({ x: q.x + R(-9, 9), y: -hh * R(0.5, 1), vx: R(-70, 70), vy: R(-160, -30), t: 0, life: 0.8, r: R(0.8, 2), col: [255, R(90, 190), 30], g: 520 });
+  }, (c, q) => {
+    c.globalCompositeOperation = 'lighter';
+    const gl = c.createRadialGradient(q.x, 0, 1, q.x, 0, 40); gl.addColorStop(0, 'rgba(255,150,40,.7)'); gl.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = gl; c.fillRect(q.x - 40, -20, 80, 40);
+    c.strokeStyle = 'rgba(255,120,30,.9)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(q.x - 22, 0); c.lineTo(q.x - 8, -1.5); c.lineTo(q.x - 1, 0); c.lineTo(q.x + 9, -1.2); c.lineTo(q.x + 24, 0); c.stroke();
+    if (q.age < 0.45) return;
+    const hh = q.H * (0.8 + 0.2 * Math.sin(q.age * 30)) * (q.age < 0.55 ? (q.age - 0.45) / 0.1 : 1), a = fade(q.age - 0.45, q.dur - 0.45, 0.25);
+    for (const [w, col] of [[22, [255, 60, 0, 0.35]], [14, [255, 140, 20, 0.6]], [6, [255, 240, 150, 0.95]]]) { const g = c.createLinearGradient(0, 0, 0, -hh); g.addColorStop(0, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + col[3] * a + ')'); g.addColorStop(1, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',0)'); c.fillStyle = g; c.beginPath(); c.moveTo(q.x - w, 0); c.quadraticCurveTo(q.x - w * 0.6 + Math.sin(q.age * 25) * 3, -hh * 0.6, q.x, -hh); c.quadraticCurveTo(q.x + w * 0.6 + Math.sin(q.age * 21) * 3, -hh * 0.6, q.x + w, 0); c.fill(); }
+  });
+  LIST.push({ id: 'geyser', n: 'Magma Geyser', icon: '<path d="M4 21h16M9 21c0-6 1-9 3-13 2 4 3 7 3 13M12 8c-2-2-2-4 0-6 2 2 2 4 0 6"/>', desc: 'Tap: the floor erupts with molten rock',
+    hint: 'Tap the floor. It cracks and glows, then a column of magma erupts, burning and launching whatever it hits.',
+    cast(x) { GEY.push({ x, H: 175, dur: 1.9, done: new Set() }); emitSound('boom', 0.6); } });
+
+  // 8 Hailstorm: jagged ice shards crash down around the tap
+  const SHARD = mkFx((q, dt) => {
+    if (q.age < q.delay) return; const x0 = q.x, y0 = q.y; q.vy += 300 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    for (const o of sweep(x0, y0, q.x, q.y, 4)) { o.nm = 'Hailstorm'; o.dx = q.vx / q.vy; o.dy = 1; o.e = 0;
+      hurtAt(o, (h) => { E.punctures(h, 1); E.bruise(h); E.cold(h, 0.35); E.pain(h, 10); E.say(h, 'pelted by hail', 3); }); spark(o.x, o.y, [200, 240, 255], 8); return true; }
+    if (q.y > -2) { puff(q.x, -1, [210, 240, 255], 6, 120, 0.4, 1, 400); return true; }
+  }, (c, q) => { if (q.age < q.delay) return; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(q.vy, q.vx) - Math.PI / 2); c.fillStyle = 'rgba(190,235,255,.9)'; c.beginPath(); c.moveTo(0, 8); c.lineTo(2.4, -1); c.lineTo(0, -5); c.lineTo(-2.4, -1); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.fillRect(-0.6, -2, 0.8, 7); c.restore(); });
+  LIST.push({ id: 'hail', n: 'Hailstorm', icon: '<path d="M7 3v4M12 2v5M17 3v4M5 12l2 2-2 2M12 11l2 2-2 2M19 12l-2 2 2 2M8 20l1 1M15 21l1 1"/>', desc: 'Tap: ice shards rain down',
+    hint: 'Tap an area. Jagged shards of ice fall from the ceiling around it, piercing and chilling whatever they strike.',
+    cast(x) { for (let i = 0; i < 18; i++) SHARD.push({ x: x + R(-75, 75), y: TOP + 4, vx: R(-30, 30), vy: R(500, 800), delay: R(0, 1.4), dur: 6 }); emitSound('whoosh', 0.7); } });
+
+  // 9 Thorn Burst: spikes erupt outward from the nearest body part
+  const THORN = mkFx(() => false, (c, q) => {
+    const t = q.age / q.dur, L = q.L * (t < 0.2 ? t / 0.2 : t > 0.7 ? (1 - t) / 0.3 : 1); c.globalAlpha = 1;
+    for (let i = 0; i < q.n; i++) { const a = (i / q.n) * TAU + q.rot, l = L * (0.7 + 0.3 * Math.sin(i * 7)), bx = q.x + Math.cos(a) * 3, by = q.y + Math.sin(a) * 3, tx = q.x + Math.cos(a) * l, ty = q.y + Math.sin(a) * l;
+      c.fillStyle = '#4a2a1a'; c.beginPath(); c.moveTo(bx + Math.sin(a) * 2, by - Math.cos(a) * 2); c.lineTo(tx, ty); c.lineTo(bx - Math.sin(a) * 2, by + Math.cos(a) * 2); c.fill(); c.fillStyle = '#c33'; c.beginPath(); c.moveTo(tx - Math.cos(a) * 5 + Math.sin(a) * 0.7, ty - Math.sin(a) * 5 - Math.cos(a) * 0.7); c.lineTo(tx, ty); c.lineTo(tx - Math.cos(a) * 5 - Math.sin(a) * 0.7, ty - Math.sin(a) * 5 + Math.cos(a) * 0.7); c.fill(); }
+  });
+  LIST.push({ id: 'thornburst', n: 'Thorn Burst', icon: '<path d="M12 12 12 2M12 12 20 5M12 12 22 12M12 12 20 19M12 12 12 22M12 12 4 19M12 12 2 12M12 12 4 5"/>', desc: 'Tap a body part: thorns erupt from it',
+    hint: 'Tap a body part. Dozens of thorns burst out from it, skewering the flesh and anything beside it.',
+    cast(x, y) { const o = nearest(x, y, 90); if (!o) return say('Thorn Burst · tap a body part', 'info');
+      o.nm = 'Thorn Burst'; o.dx = 0; o.dy = 0; o.e = 0; hurtAt(o, (h) => { E.punctures(h, 6); E.vessels(h, 0.6); E.pain(h, 20); E.say(h, 'thorns burst out of the flesh', 3); });
+      for (const n of segsNear(o.x, o.y, 38, new Set([o.seg]))) { n.nm = 'Thorn Burst'; n.dx = 0; n.dy = 0; n.e = 0; hurtAt(n, (h) => { E.punctures(h, 2); E.pain(h, 8); }); }
+      THORN.push({ x: o.x, y: o.y, n: 14, L: 32, rot: R(0, 1), dur: 1.1 }); spark(o.x, o.y, [200, 60, 40], 10); emitSound('slice', 0.7); } });
+
+  // 10 Spore Cloud: a sickly green cloud that infects and sickens
+  const SPORE = mkFx((q, dt) => {
+    q.y -= 6 * dt; q.tk -= dt;
+    if (Math.random() < dt * 30) PF.push({ x: q.x + R(-q.R, q.R), y: q.y + R(-q.R, q.R), vx: R(-6, 6), vy: R(-18, -4), t: 0, life: 1.4, r: R(0.6, 1.2), col: [190, 255, 120], g: 0 });
+    if (q.tk <= 0) { q.tk = 0.5; for (const o of segsNear(q.x, q.y, q.R)) { o.nm = 'Spore Cloud'; o.dx = 0; o.dy = 0; o.e = 0; hurtAt(o, (h) => { E.infect(h, 0.35); E.nausea(h, 0.12); E.pain(h, 2); E.say(h, 'breathing in spores', 4); }); } }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.8);
+    for (let i = 0; i < 7; i++) { const t = q.age * 0.9 + i * 2.1, g = c.createRadialGradient(q.x + Math.cos(t) * q.R * 0.5, q.y + Math.sin(t * 1.2) * q.R * 0.4, 2, q.x + Math.cos(t) * q.R * 0.5, q.y + Math.sin(t * 1.2) * q.R * 0.4, q.R * 0.6); g.addColorStop(0, 'rgba(150,210,70,' + 0.3 * a + ')'); g.addColorStop(1, 'rgba(90,150,40,0)'); c.fillStyle = g; c.fillRect(q.x - q.R * 1.2, q.y - q.R * 1.2, q.R * 2.4, q.R * 2.4); }
+  });
+  LIST.push({ id: 'spores', n: 'Spore Cloud', icon: '<circle cx="8" cy="9" r="4"/><circle cx="16" cy="8" r="3"/><circle cx="14" cy="16" r="5"/><path d="M5 18l1 1M19 14l1 0M9 3l0 1"/>', desc: 'Tap: a cloud of infectious spores',
+    hint: 'Tap to release a drifting cloud. Anything inside gets infected, nauseous and sore.',
+    cast(x, y) { SPORE.push({ x, y, R: 58, tk: 0, dur: 6.5 }); emitSound('whoosh', 0.4); } });
+
+  // @@END1
+  // @@BATCH2
+  // =====================================================================================
+  //  POWERS (batch 2)
+  // =====================================================================================
+  const roomRect = (c) => c.fillRect(-ROOM, TOP, ROOM * 2, -TOP);
+  const allSegs = (f) => { for (const bd of bodiesNow()) withBody(bd, () => { for (const sg of segs) if (!sg.gone) f(bd, sg); }); };
+
+  // 11 Solar Flare: a blinding burst of light and heat
+  const SOLAR = mkFx((q, dt) => {
+    if (!q.done) { q.done = 1;
+      for (const o of segsNear(q.x, q.y, 170)) { o.nm = 'Solar Flare'; const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy) || 1; o.dx = dx / d; o.dy = dy / d; o.e = 0;
+        hurtAt(o, (h) => { E.ignite(h, 0.9 * (1 - d / 220)); E.pain(h, 14); E.fear(h, 1); E.say(h, 'seared by the flare', 3); }); push(o, o.dx, o.dy - 0.2, 70 * (1 - d / 220)); } }
+  }, (c, q) => {
+    const t = q.age / q.dur, a = Math.max(0, 1 - t);
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(255,240,200,' + 0.55 * Math.max(0, 1 - t * 2.4) + ')'; roomRect(c);
+    const g = c.createRadialGradient(q.x, q.y, 2, q.x, q.y, 40 + 120 * t); g.addColorStop(0, 'rgba(255,255,230,' + a + ')'); g.addColorStop(0.35, 'rgba(255,200,80,' + 0.7 * a + ')'); g.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = g; c.fillRect(q.x - 200, q.y - 200, 400, 400);
+    c.strokeStyle = 'rgba(255,230,150,' + 0.8 * a + ')'; c.lineWidth = 1.6;
+    for (let i = 0; i < 24; i++) { const an = (i / 24) * TAU + q.age * 0.6, l0 = 18 + 80 * t, l1 = l0 + (i % 2 ? 90 : 55) * (1 - t * 0.5); c.beginPath(); c.moveTo(q.x + Math.cos(an) * l0, q.y + Math.sin(an) * l0); c.lineTo(q.x + Math.cos(an) * l1, q.y + Math.sin(an) * l1); c.stroke(); }
+  });
+  LIST.push({ id: 'solar', n: 'Solar Flare', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M5 19l2-2"/>', desc: 'Tap: a blinding burst of sunlight',
+    hint: 'Tap a spot. A flare of white light and heat bursts there: it burns, blinds him with fear and throws him back.',
+    cast(x, y) { SOLAR.push({ x, y, dur: 1.1 }); flare(x, y, [255, 230, 140], 30); emitSound('boom', 0.8); shakeSet && shakeSet(0.6); } });
+
+  // 12 Shadow Hand: a hand of darkness rises, grips the torso, lifts, squeezes and slams him down
+  const SHAND = mkFx((q, dt) => {
+    const tg = q.o; if (!tg.seg || tg.seg.gone) return true; const p = segPoint(tg); q.px = p.x; q.py = p.y; const sc = dt * 60;
+    if (q.age < 0.5) { q.hx = p.x; q.hy = lerpv(0, p.y + 8, q.age / 0.5); q.sq = 0; }
+    else if (q.age < 1.5) { q.hx = p.x; q.hy = p.y + 8; q.sq = 0.4; inBody(tg.bd, () => impulse(tg.seg, 0.5, 0, -1, 15 * sc)); }
+    else if (q.age < 2.7) { q.hx = p.x; q.hy = p.y + 8; q.sq = 0.5 + 0.5 * Math.abs(Math.sin((q.age - 1.5) * 4)); const k = Math.floor((q.age - 1.5) / 0.4); if (k > q.k) { q.k = k; tg.nm = 'Shadow Hand'; tg.dx = 0; tg.dy = 0; tg.e = 0; hurtAt(tg, (h) => { h.e = 240; E.slam(h, 1); E.organs(h, 10); E.pain(h, 14); E.say(h, 'crushed in a hand of shadow', 2); }); spark(p.x, p.y, [160, 80, 255], 8); } }
+    else if (!q.slam) { q.slam = 1; q.sq = 0; inBody(tg.bd, () => impulse(tg.seg, 0.5, 0, 1, 260)); }
+  }, (c, q) => {
+    if (q.hx === undefined) return; const a = fade(q.age, q.dur, 0.3), x = q.hx, y = q.hy, sq = q.sq || 0;
+    c.globalAlpha = a; c.lineCap = 'round';
+    for (const [w, col] of [[11, 'rgba(120,60,220,.35)'], [8, '#150a24']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(q.fx, 0); c.bezierCurveTo(q.fx + 10, -30, x - 14 + Math.sin(q.age * 5) * 8, y + 40, x, y + 10); c.stroke(); }
+    c.fillStyle = '#150a24'; c.strokeStyle = 'rgba(150,90,255,.7)'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + 4, 9, 7, 0, 0, TAU); c.fill(); c.stroke();
+    for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + (i - 2) * 0.55 * (1 - sq * 0.55), l = 17 - sq * 3 + (i === 2 ? 4 : 0), bx = x + (i - 2) * 3.4, by = y - 1, mx = bx + Math.cos(an) * l * 0.55, my = by + Math.sin(an) * l * 0.55, tx = mx + Math.cos(an + (0.6 + sq * 0.9) * Math.sign(2 - i || 1)) * l * 0.5, ty = my + Math.sin(an + (0.6 + sq * 0.9) * Math.sign(2 - i || 1)) * l * 0.5;
+      c.strokeStyle = '#150a24'; c.lineWidth = 4; c.beginPath(); c.moveTo(bx, by); c.lineTo(mx, my); c.lineTo(tx, ty); c.stroke(); c.strokeStyle = 'rgba(150,90,255,.55)'; c.lineWidth = 1; c.stroke(); }
+  });
+  const lerpv = (a, b, t) => a + (b - a) * clampv(t, 0, 1);
+  LIST.push({ id: 'shadowhand', n: 'Shadow Hand', icon: '<path d="M7 21V11M10 21V6M13 21V8M16 21v-9M5 15l-2-3M7 21h10"/>', desc: 'Tap a body part: a hand of darkness lifts and crushes',
+    hint: 'Tap his torso. A hand of shadow rises from the floor, grips him, lifts him, squeezes until the ribs give, then slams him down.',
+    cast(x, y) { const tg = nearest(x, y, 130); if (!tg) return say('Shadow Hand · tap a body part', 'info'); SHAND.push({ o: tg, fx: tg.x, k: -1, dur: 3.1 }); emitSound('thud', 0.7); } });
+
+  // 13 Eclipse: the light dies, a black sun hangs in the sky and dread settles in
+  const ECL = mkFx((q, dt) => {
+    q.tk -= dt; if (q.tk <= 0) { q.tk = 0.4; V.fear = Math.max(V.fear, 0.85); V.temp = Math.max(30, V.temp - 0.04); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.9); c.fillStyle = 'rgba(2,4,14,' + 0.72 * a + ')'; roomRect(c);
+    const mx = q.x, my = TOP + 55; c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(mx, my, 12, mx, my, 70); g.addColorStop(0, 'rgba(255,255,255,' + 0.9 * a + ')'); g.addColorStop(0.3, 'rgba(170,200,255,' + 0.5 * a + ')'); g.addColorStop(1, 'rgba(80,100,200,0)'); c.fillStyle = g; c.fillRect(mx - 80, my - 80, 160, 160);
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,6,' + a + ')'; c.beginPath(); c.arc(mx, my, 13, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(210,225,255,' + 0.5 * a + ')'; c.lineWidth = 1; for (let i = 0; i < 28; i++) { const an = i / 28 * TAU + q.age * 0.2, l = 15 + 10 * Math.sin(i * 3 + q.age * 3); c.beginPath(); c.moveTo(mx + Math.cos(an) * 14, my + Math.sin(an) * 14); c.lineTo(mx + Math.cos(an) * (14 + l), my + Math.sin(an) * (14 + l)); c.stroke(); }
+  });
+  LIST.push({ id: 'eclipse', n: 'Eclipse', icon: '<circle cx="12" cy="12" r="6"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>', desc: 'Tap: darkness falls and dread sets in',
+    hint: 'Tap anywhere. A black sun swallows the light. In the dark he is terrified and the cold creeps in.',
+    cast(x) { ECL.push({ x, tk: 0, dur: 6 }); emitSound('whoosh', 0.5); } });
+
+  // 14 Time Stop: everything freezes in place for a few seconds, then lurches on
+  const TSTOP = mkFx((q, dt) => {
+    filterSet(q.age > q.dur - 0.05 ? '' : 'grayscale(0.95) contrast(1.1)');
+    for (const s of q.snap) withBody(s.bd, () => { for (let i = 0; i < s.p.length && i < P.length; i++) { const k = P[i], v = s.p[i]; k.x = v[0]; k.y = v[1]; k.px = v[0]; k.py = v[1]; } });
+    if (q.age > q.dur - 0.05 && !q.rel) { q.rel = 1; allSegs((bd, sg) => { const a = P[sg.a], dx = a.x - q.x, d = Math.hypot(dx, a.y - q.y) || 1; impulse(sg, 0.5, dx / d, (a.y - q.y) / d, 40); }); emitSound('boom', 0.6); }
+  }, (c, q) => {
+    const t = q.age, a = fade(q.age, q.dur, 0.25);
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(190,205,230,' + 0.16 * a + ')'; roomRect(c);
+    const rr = Math.min(1, t / 0.5) * 420; c.strokeStyle = 'rgba(230,240,255,' + 0.8 * Math.max(0, 1 - t / 0.6) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(q.x, q.y, rr, 0, TAU); c.stroke();
+    c.save(); c.translate(q.x, q.y - 34); c.globalAlpha = a * 0.9; c.strokeStyle = '#e8eefc'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.stroke(); for (let i = 0; i < 12; i++) { const an = i / 12 * TAU; c.beginPath(); c.moveTo(Math.cos(an) * 11, Math.sin(an) * 11); c.lineTo(Math.cos(an) * 13, Math.sin(an) * 13); c.stroke(); }
+    c.rotate(t * 0.15 - 1.2); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -10); c.stroke(); c.rotate(t * 1.8); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -7); c.stroke(); c.restore();
+  });
+  LIST.push({ id: 'timestop', n: 'Time Stop', icon: '<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/>', desc: 'Tap: freeze everything in place',
+    hint: 'Tap. Time stops for three seconds, the world drains of colour, then everything lurches back into motion.',
+    cast(x, y) { if (TSTOP.length) return; const snap = []; for (const bd of bodiesNow()) withBody(bd, () => snap.push({ bd, p: P.map((k) => [k.x, k.y]) })); TSTOP.push({ x, y, snap, dur: 3.2 }); emitSound('whoosh', 0.9); } });
+
+  // 15 Gravity Flip: gravity reverses for a few seconds
+  const GFLIP = mkFx((q, dt) => {
+    if (!q.g) { q.g = { m: -0.8 }; GM.push(q.g); V.rise = 0; V.riseCD = Math.max(V.riseCD || 0, T + q.dur + 1.5); }
+    if (q.age > q.dur - 0.05) { const i = GM.indexOf(q.g); if (i >= 0) GM.splice(i, 1); }
+    if (Math.random() < dt * 40) PF.push({ x: R(-ROOM, ROOM), y: R(-20, 0), vx: 0, vy: R(-260, -120), t: 0, life: 0.7, r: R(0.6, 1.2), col: [180, 140, 255], g: 0 });
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.4); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(170,130,255,' + 0.5 * a + ')'; c.lineWidth = 1.4;
+    for (let i = 0; i < 18; i++) { const x = -ROOM + (i + 0.5) * (2 * ROOM / 18), ph = (q.age * 160 + i * 53) % 190; c.beginPath(); c.moveTo(x, -ph); c.lineTo(x, -ph - 22); c.stroke(); c.beginPath(); c.moveTo(x - 3, -ph - 17); c.lineTo(x, -ph - 22); c.lineTo(x + 3, -ph - 17); c.stroke(); }
+    const g = c.createLinearGradient(0, 0, 0, -40); g.addColorStop(0, 'rgba(160,110,255,' + 0.35 * a + ')'); g.addColorStop(1, 'rgba(160,110,255,0)'); c.fillStyle = g; c.fillRect(-ROOM, -40, 2 * ROOM, 40);
+  });
+  LIST.push({ id: 'gravflip', n: 'Gravity Flip', icon: '<path d="M12 21V4M6 10l6-6 6 6M5 21h14"/>', desc: 'Tap: gravity reverses',
+    hint: 'Tap. For three seconds everything falls upward, then comes crashing back down.',
+    cast() { if (GFLIP.length) return; GFLIP.push({ dur: 3.4 }); emitSound('whoosh', 0.8); } });
+
+  // 16 Gravity Crush: gravity quadruples and a crushing weight pins him to the floor
+  const GCRUSH = mkFx((q, dt) => {
+    if (!q.g) { q.g = { m: 4 }; GM.push(q.g); }
+    if (q.age > q.dur - 0.05) { const i = GM.indexOf(q.g); if (i >= 0) GM.splice(i, 1); }
+    const sc = dt * 60; allSegs((bd, sg) => { impulse(sg, 0.5, 0, 1, 10 * sc * Math.min(1, q.age / 0.3)); });
+    const k = Math.floor(q.age / 0.45); if (k > q.k && q.age < q.dur - 0.2) { q.k = k; const o = nearest(q.x, -100, 200); if (o) { o.nm = 'Gravity Crush'; o.dx = 0; o.dy = 1; o.e = 0; hurtAt(o, (h) => { h.e = 150; E.slam(h, 1); E.pain(h, 12); E.say(h, 'crushed by gravity', 2); }); } }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.3); c.fillStyle = 'rgba(30,10,60,' + 0.3 * a + ')'; roomRect(c); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) { const ph = (q.age * 1.6 + i / 4) % 1, y = TOP + 40 + ph * (-TOP - 40); c.strokeStyle = 'rgba(190,120,255,' + 0.5 * (1 - ph) * a + ')'; c.lineWidth = 2; c.beginPath(); c.ellipse(q.x, y, 70 - ph * 20, 10 - ph * 4, 0, 0, TAU); c.stroke(); }
+    c.strokeStyle = 'rgba(210,160,255,' + 0.4 * a + ')'; c.lineWidth = 1; for (let i = 0; i < 14; i++) { const x = q.x - 90 + i * 14, ph = (q.age * 200 + i * 40) % 180; c.beginPath(); c.moveTo(x, -170 + ph); c.lineTo(x, -150 + ph); c.stroke(); }
+  });
+  LIST.push({ id: 'crush', n: 'Gravity Crush', icon: '<path d="M12 3v14M6 11l6 6 6-6M4 21h16"/>', desc: 'Tap: crushing gravity pins him down',
+    hint: 'Tap. Gravity quadruples and a crushing weight pins him to the floor, squeezing the breath, and bones, out of him.',
+    cast(x) { if (GCRUSH.length) return; GCRUSH.push({ x, k: -1, dur: 2.2 }); emitSound('thud', 0.8); shakeSet && shakeSet(0.4); } });
+
+  // 17 Time Rewind: he snaps back along his last three seconds of movement
+  const REC = mk(); // {bd, p:[[x,y]...], t}
+  let recT = 0;
+  STEPS.push((dt) => { if (dt <= 0) return; recT -= dt; if (recT > 0) return; recT = 0.05; if (RWD.length) return;
+    for (const bd of bodiesNow()) withBody(bd, () => { REC.push({ bd, p: P.map((k) => [k.x, k.y]), g: segs.map((s) => [s.a, s.b]) }); }); while (REC.length > 62 * Math.max(1, bodiesNow().length)) REC.shift(); });
+  const RWD = mkFx((q, dt) => {
+    q.acc += dt; while (q.acc > 0.012 && REC.length) { q.acc -= 0.012; const s = REC.pop(); q.last = s; withBody(s.bd, () => { for (let i = 0; i < s.p.length && i < P.length; i++) { const k = P[i]; k.x = s.p[i][0]; k.y = s.p[i][1]; k.px = k.x; k.py = k.y; } }); q.ghost.push(s); if (q.ghost.length > 9) q.ghost.shift(); }
+    if (!REC.length) return true;
+  }, (c, q) => {
+    c.globalCompositeOperation = 'lighter'; const a = fade(q.age, q.dur, 0.2);
+    c.fillStyle = 'rgba(80,200,230,' + 0.08 * a + ')'; roomRect(c);
+    q.ghost.forEach((s, i) => { c.strokeStyle = 'rgba(120,230,255,' + (0.06 + 0.3 * i / q.ghost.length) + ')'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (const [ia, ib] of s.g) { const A = s.p[ia], B = s.p[ib]; if (!A || !B) continue; c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); } c.stroke(); });
+    for (let i = 0; i < 6; i++) { const y = TOP + ((q.age * 400 + i * 60) % (-TOP)); c.fillStyle = 'rgba(160,240,255,' + 0.12 * a + ')'; c.fillRect(-ROOM, y, 2 * ROOM, 1.5); }
+  });
+  LIST.push({ id: 'rewind', n: 'Time Rewind', icon: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v5l3 2"/>', desc: 'Tap: rewind his last three seconds of motion',
+    hint: 'Tap. His body snaps back along the path it took in the last three seconds. Wounds stay.',
+    cast() { if (RWD.length || REC.length < 4) return say('Time Rewind · nothing to rewind yet', 'info'); RWD.push({ acc: 0, ghost: [], dur: 4 }); emitSound('whoosh', 0.7); } });
+
+  // 18 Blink: he is torn out of one place and thrown into another
+  const BLINK = mkFx(() => false, (c, q) => {
+    const t = q.age / q.dur, a = Math.max(0, 1 - t); c.globalCompositeOperation = 'lighter';
+    for (const [x, y, k] of [[q.x0, q.y0, 1], [q.x1, q.y1, -1]]) { const r = 8 + 40 * (k > 0 ? t : 1 - t * 0.6); c.strokeStyle = 'rgba(200,120,255,' + a + ')'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, y, r * 0.55, r, 0, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(255,255,255,' + 0.8 * a + ')'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, r * 0.4, r * 0.8, 0, 0, TAU); c.stroke(); }
+    c.strokeStyle = 'rgba(190,120,255,' + 0.4 * a + ')'; c.lineWidth = 1; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(q.x0, q.y0); c.lineTo(q.x1, q.y1); c.stroke();
+  });
+  LIST.push({ id: 'blink', n: 'Blink', icon: '<ellipse cx="6" cy="12" rx="3" ry="6"/><ellipse cx="18" cy="12" rx="3" ry="6"/><path d="M10 12h4M12 10l2 2-2 2"/>', desc: 'Tap: teleport him to the tapped spot',
+    hint: 'Tap anywhere. A portal tears him out of his place and drops him at the spot you tapped.',
+    cast(x, y) { const bds = bodiesNow(); if (!bds.length) return; let best = null, bd0 = 1e9;
+      for (const bd of bds) { const c0 = withBody(bd, () => ({ x: P[SEG.chest.a].x, y: P[SEG.chest.a].y })); const d = Math.hypot(c0.x - x, c0.y - y); if (d < bd0) { bd0 = d; best = { bd, c0 }; } }
+      withBody(best.bd, () => { let mnx = 1e9, mxx = -1e9, mxy = -1e9, mny = 1e9; for (const k of P) { if (k.gone) continue; mnx = Math.min(mnx, k.x); mxx = Math.max(mxx, k.x); mxy = Math.max(mxy, k.y); mny = Math.min(mny, k.y); }
+        let dx = x - best.c0.x, dy = y - best.c0.y; dx = clampv(dx, -ROOM + 16 - mnx, ROOM - 16 - mxx); dy = clampv(dy, TOP + 12 - mny, -2 - mxy);
+        for (const k of P) { if (k.gone) continue; k.x += dx; k.y += dy; k.px = k.x; k.py = k.y; }
+        BLINK.push({ x0: best.c0.x, y0: best.c0.y, x1: best.c0.x + dx, y1: best.c0.y + dy, dur: 0.7 }); });
+      puff(best.c0.x, best.c0.y, [200, 120, 255], 14, 160, 0.5, 1.6, 0); emitSound('whoosh', 0.6); } });
+
+  // 19 Healing Light: golden light stops bleeding and eases pain
+  const HEAL = mkFx((q, dt) => {
+    q.tk -= dt; if (q.tk > 0) return; q.tk = 0.3;
+    for (const o of segsNear(q.x, q.y, q.R)) inBody(o.bd, () => { for (const w of o.seg.wounds || []) if (w.bleed > 0) w.bleed *= 0.55; });
+    V.pain = Math.max(0, V.pain * 0.86 - 1); V.fear *= 0.9; if (V.temp > 37) V.temp = Math.max(37, V.temp - 0.1); else V.temp = Math.min(37, V.temp + 0.1);
+    if (!q.said) { q.said = 1; say('Healing Light · the bleeding eases and the pain fades', 'info'); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.5); c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(q.x, q.y, 4, q.x, q.y, q.R * 1.5); g.addColorStop(0, 'rgba(255,240,170,' + 0.5 * a + ')'); g.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = g; c.fillRect(q.x - q.R * 1.6, q.y - q.R * 1.6, q.R * 3.2, q.R * 3.2);
+    c.strokeStyle = 'rgba(255,245,200,' + 0.8 * a + ')'; c.lineWidth = 1.2;
+    for (let i = 0; i < 9; i++) { const ph = (q.age * 0.7 + i / 9) % 1, x = q.x + Math.sin(i * 5.1) * q.R * 0.9, y = q.y + q.R * 0.8 - ph * q.R * 1.9, s = 3 + (i % 3); c.globalAlpha = Math.sin(ph * Math.PI) * a; c.beginPath(); c.moveTo(x - s, y); c.lineTo(x + s, y); c.moveTo(x, y - s); c.lineTo(x, y + s); c.stroke(); }
+  });
+  LIST.push({ id: 'heal', n: 'Healing Light', icon: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>', desc: 'Tap: soothing light that stops bleeding',
+    hint: 'Tap on him. Golden light slows the bleeding in every wound nearby and eases his pain and fear.',
+    cast(x, y) { HEAL.push({ x, y, R: 85, tk: 0, dur: 4.5 }); emitSound('whoosh', 0.3); } });
+
+  // 20 Blood Boil: his blood heats until vessels burst one after another
+  const BOIL = mkFx((q, dt) => {
+    q.tk -= dt; V.temp = Math.min(42, V.temp + 0.9 * dt); V.fear = Math.max(V.fear, 0.7);
+    if (q.tk <= 0 && q.n < 7) { q.tk = 0.4; q.n++; const all = []; allSegs((bd, sg) => { if (sg.vessels && sg.vessels.length && sg.connected) all.push({ bd, seg: sg }); }); const t = all[Math.floor(Math.random() * all.length)];
+      if (t) { const p = withBody(t.bd, () => { const a = P[t.seg.a], b = P[t.seg.b], f = Math.random(); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; }); const o = { bd: t.bd, seg: t.seg, x: p.x, y: p.y, nm: 'Blood Boil', dx: 0, dy: 0, e: 0 }; hurtAt(o, (h) => { E.hemo(h); E.pain(h, 14); E.say(h, 'a vessel bursts, the blood is boiling', 3); }); q.pts.push({ x: p.x, y: p.y, t: q.age }); puff(p.x, p.y, [255, 50, 40], 10, 90, 0.7, 1.4, -60); } }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.4); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,30,20,' + 0.06 * a + ')'; roomRect(c);
+    for (const p of q.pts) { const k = q.age - p.t; if (k > 1.6) continue; for (let i = 0; i < 6; i++) { const ph = (k * 1.1 + i * 0.17) % 1, bx = p.x + Math.sin(i * 3 + k * 4) * 6, by = p.y - ph * 26, r = 1.2 + (i % 3) * 0.7; c.strokeStyle = 'rgba(255,90,70,' + (1 - ph) * 0.8 + ')'; c.lineWidth = 0.8; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.stroke(); } }
+  });
+  LIST.push({ id: 'boil', n: 'Blood Boil', icon: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 16c1 2 4 2 5 0"/>', desc: 'Tap: his blood starts to boil',
+    hint: 'Tap. His temperature climbs and vessels burst one after another from the inside.',
+    cast() { BOIL.push({ tk: 0, n: 0, pts: [], dur: 5 }); emitSound('whoosh', 0.4); } });
+
+  // @@END2
+  // @@BATCH3
+  // =====================================================================================
+  //  POWERS (batch 3)
+  // =====================================================================================
+  // 21 Brittle Bones: every bone turns to chalk and cracks at the next knock
+  const BRIT = mkFx((q, dt) => {
+    if (!q.done) { q.done = 1; allSegs((bd, sg) => { for (const b of sg.bones || []) { const hp = b.hp ?? b.hp0 ?? 60; b.hp = Math.min(hp, 7); } }); say('Brittle Bones · his bones turn to chalk', 'bad'); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.4); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (const bd of bodiesNow()) withBody(bd, () => { for (const sg of segs) { if (sg.gone) continue; const A = P[sg.a], B = P[sg.b]; if (!A || !B) continue;
+      c.strokeStyle = 'rgba(210,235,255,' + 0.55 * a + ')'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
+      const n = Math.max(1, Math.round(Math.hypot(B.x - A.x, B.y - A.y) / 9)); c.strokeStyle = 'rgba(255,255,255,' + 0.9 * a + ')'; c.lineWidth = 0.7;
+      for (let i = 0; i < n; i++) { const f = (i + 0.5) / n, px = A.x + (B.x - A.x) * f, py = A.y + (B.y - A.y) * f, s = Math.sin(i * 12.9 + sg.a * 4.1 + Math.floor(q.age * 8)); c.beginPath(); c.moveTo(px - 2, py - 2 * s); c.lineTo(px + 0.5, py + 1.5); c.lineTo(px + 2, py - 1.5 * s); c.stroke(); } } });
+  });
+  LIST.push({ id: 'brittle', n: 'Brittle Bones', icon: '<path d="M6 4a2 2 0 1 1 3 2l5 12a2 2 0 1 1 1 3 2 2 0 0 1-3-2L6 7a2 2 0 0 1 0-3zM11 11l2-1"/>', desc: 'Tap: his bones turn to chalk',
+    hint: 'Tap. Every bone in him becomes brittle chalk that shatters at the lightest knock. It stays that way.',
+    cast() { BRIT.push({ dur: 2.2 }); emitSound('crunch', 0.5); } });
+
+  // 22 Stasis Field: an amber dome in which motion crawls to a stop
+  const STAS = mkFx((q, dt) => {
+    const k = Math.pow(0.86, dt * 60); let any = false;
+    for (const bd of bodiesNow()) withBody(bd, () => { for (const p of P) { if (p.gone || Math.hypot(p.x - q.x, p.y - q.y) > q.R) continue; p.px = p.x - (p.x - p.px) * k; p.py = p.y - (p.y - p.py) * k; any = true; } });
+    if (any) { V.rise = Math.min(V.rise, 0.9); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.5), R2 = q.R * (0.92 + 0.04 * Math.sin(q.age * 5)); c.globalAlpha = a;
+    const g = c.createRadialGradient(q.x, q.y, R2 * 0.3, q.x, q.y, R2); g.addColorStop(0, 'rgba(255,190,70,0.04)'); g.addColorStop(0.85, 'rgba(255,175,50,0.16)'); g.addColorStop(1, 'rgba(255,215,120,0.55)'); c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, R2, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(255,225,150,0.8)'; c.lineWidth = 1.4; c.beginPath(); c.arc(q.x, q.y, R2, 0, TAU); c.stroke();
+    c.fillStyle = 'rgba(255,230,160,.8)'; for (let i = 0; i < 16; i++) { const ph = (q.age * 0.12 + i / 16) % 1, an = i * 2.4, rr = R2 * (0.2 + 0.7 * ((i * 7) % 10) / 10); c.beginPath(); c.arc(q.x + Math.cos(an) * rr, q.y - R2 * 0.8 + ph * R2 * 1.6 * 0 + Math.sin(an) * rr * 0.9, 1 + (i % 3) * 0.5, 0, TAU); c.fill(); }
+    c.strokeStyle = 'rgba(255,230,170,.35)'; c.lineWidth = 1; c.beginPath(); c.ellipse(q.x, q.y, R2, R2 * 0.28, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(q.x, q.y, R2 * 0.28, R2, 0, 0, TAU); c.stroke();
+  });
+  LIST.push({ id: 'stasis', n: 'Stasis Field', icon: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3"/><circle cx="12" cy="12" r="1.5"/>', desc: 'Tap: an amber field where motion crawls',
+    hint: 'Tap. An amber dome blooms there. Anything inside it moves as if through honey and cannot fall or fling.',
+    cast(x, y) { STAS.push({ x, y, R: 105, dur: 5 }); emitSound('whoosh', 0.4); } });
+
+  // 23 Heart Grip: a fist of red light closes around the heart
+  const GRIP = mkFx((q, dt) => {
+    const k = Math.floor(q.age / 0.7); if (k > q.k && k < 4) { q.k = k; V.fear = 1; withBody(q.bd, () => { dmgOrgan(ORG.heart, 16, [], 'squeezed'); }); emitSound('thud', 0.7); hurtAt({ bd: q.bd, seg: q.seg, x: q.hx(), y: q.hy(), nm: 'Heart Grip', dx: 0, dy: 0, e: 0 }, (h) => { E.pain(h, 20); E.say(h, 'his heart is squeezed', 2); }); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.3), x = q.hx(), y = q.hy(), ph = (q.age % 0.7) / 0.7, s = 17 - 11 * Math.pow(Math.sin(Math.min(1, ph * 1.6) * Math.PI / 2), 2);
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; const g = c.createRadialGradient(x, y, 2, x, y, 30); g.addColorStop(0, 'rgba(255,50,60,.55)'); g.addColorStop(1, 'rgba(255,50,60,0)'); c.fillStyle = g; c.fillRect(x - 30, y - 30, 60, 60);
+    c.strokeStyle = 'rgba(255,90,100,.95)'; c.lineWidth = 1.6; c.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { const an = -2.4 + i * 1.0; c.beginPath(); c.moveTo(x + Math.cos(an) * (s + 6), y + Math.sin(an) * (s + 6)); c.quadraticCurveTo(x + Math.cos(an + 0.5) * (s + 1), y + Math.sin(an + 0.5) * (s + 1), x + Math.cos(an + 1.0) * (s - 2), y + Math.sin(an + 1.0) * (s - 2)); c.stroke(); }
+    c.fillStyle = 'rgba(255,230,230,.9)'; c.beginPath(); c.arc(x, y, 2 + 2 * Math.sin(q.age * 22) ** 2, 0, TAU); c.fill();
+  });
+  LIST.push({ id: 'heartgrip', n: 'Heart Grip', icon: '<path d="M12 21C5 16 3 12 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 7-9 12zM8 11l2 2 4-4"/>', desc: 'Tap his chest: a fist squeezes his heart',
+    hint: 'Tap his chest. A fist of red light closes around his heart and squeezes it three times.',
+    cast(x, y) { const o = nearest(x, y, 140, 1); if (!o) return say('Heart Grip · tap near his chest', 'info'); const bd = o.bd, seg = withBody(bd, () => SEG.chest); GRIP.push({ bd, seg, k: -1, dur: 2.9, hx: () => withBody(bd, () => { const a = P[seg.a], b = P[seg.b]; return a.x + (b.x - a.x) * 0.35; }), hy: () => withBody(bd, () => { const a = P[seg.a], b = P[seg.b]; return a.y + (b.y - a.y) * 0.35; }) }); } });
+
+  // 24 Vacuum: the air around his head is sucked away
+  const VAC = mkFx((q, dt) => {
+    V.resp = 0; if (!q.said) { q.said = 1; say('Vacuum · he cannot draw breath', 'bad'); }
+    if (Math.random() < dt * 50) { const hd = headPos(q.bd); if (hd) { const an = R(0, TAU); PF.push({ x: hd.x + Math.cos(an) * 26, y: hd.y + Math.sin(an) * 26, vx: -Math.cos(an) * 40, vy: -Math.sin(an) * 40, t: 0, life: 0.5, r: 0.9, col: [200, 230, 255], g: 0 }); } }
+  }, (c, q) => {
+    const hd = headPos(q.bd); if (!hd) return; const a = fade(q.age, q.dur, 0.4), r = 24 + 3 * Math.sin(q.age * 9) - 4 * (q.age / q.dur);
+    c.globalAlpha = a; const g = c.createRadialGradient(hd.x, hd.y, r * 0.5, hd.x, hd.y, r); g.addColorStop(0, 'rgba(150,200,255,0)'); g.addColorStop(1, 'rgba(180,220,255,.35)'); c.fillStyle = g; c.beginPath(); c.arc(hd.x, hd.y, r, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(210,235,255,.85)'; c.lineWidth = 1.2; c.beginPath(); c.arc(hd.x, hd.y, r, 0, TAU); c.stroke(); c.lineWidth = 0.8; for (let i = 0; i < 9; i++) { const an = i / 9 * TAU + q.age * 3, ph = (q.age * 2 + i * 0.13) % 1, r0 = r + 2 + ph * 24; c.strokeStyle = 'rgba(210,235,255,' + (1 - ph) * 0.7 + ')'; c.beginPath(); c.moveTo(hd.x + Math.cos(an) * r0, hd.y + Math.sin(an) * r0); c.lineTo(hd.x + Math.cos(an) * (r0 - 7), hd.y + Math.sin(an) * (r0 - 7)); c.stroke(); }
+  });
+  const headPos = (bd) => withBody(bd, () => { const h = SEG.head; if (!h) return null; const a = P[h.a], b = P[h.b]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; });
+  LIST.push({ id: 'suffocate', n: 'Vacuum', icon: '<circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>', desc: 'Tap him: the air around his head is sucked away',
+    hint: 'Tap him. The air leaves his lungs and none comes back for six seconds. Oxygen falls fast.',
+    cast(x, y) { const o = nearest(x, y, 140); if (!o) return say('Vacuum · tap him', 'info'); VAC.push({ bd: o.bd, dur: 6 }); emitSound('whoosh', 0.6); } });
+
+  // 25 Dizzy Spiral: a hypnotic spiral spins his head and his sense of balance
+  const DIZZ = mkFx((q, dt) => {
+    const sc = dt * 60, hs = withBody(q.bd, () => SEG.head), nk = withBody(q.bd, () => SEG.neck); q.tk -= dt;
+    if (hs && !hs.gone) inBody(q.bd, () => { impulse(hs, 0.5, Math.cos(q.age * 7), 0, 7 * sc); if (nk) impulse(nk, 0.5, Math.cos(q.age * 7 + 1), 0, 3 * sc); });
+    V.conc = Math.max(V.conc || 0, 35);
+    if (q.tk <= 0) { q.tk = 0.5; const o = { bd: q.bd, seg: hs, x: headPos(q.bd).x, y: headPos(q.bd).y, nm: 'Dizzy Spiral', dx: 0, dy: 0, e: 0 }; hurtAt(o, (h) => { E.nausea(h, 0.08); E.say(h, 'the room is spinning', 4); }); }
+  }, (c, q) => {
+    const hd = headPos(q.bd); if (!hd) return; const a = fade(q.age, q.dur, 0.4); c.globalAlpha = a;
+    c.save(); c.translate(hd.x, hd.y - 22); c.rotate(q.age * 6); c.lineWidth = 1.6; c.lineCap = 'round';
+    for (let k = 0; k < 2; k++) { c.strokeStyle = k ? 'rgba(255,90,200,.9)' : 'rgba(90,220,255,.9)'; c.beginPath(); for (let i = 0; i < 70; i++) { const t = i / 70, r = 1 + 15 * t, an = t * 11 + k * Math.PI; i ? c.lineTo(Math.cos(an) * r, Math.sin(an) * r) : c.moveTo(r, 0); } c.stroke(); } c.restore();
+    for (let i = 0; i < 4; i++) { const an = q.age * 4 + i * 1.57, x = hd.x + Math.cos(an) * 16, y = hd.y - 12 + Math.sin(an) * 4; c.fillStyle = '#ffe36a'; c.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 1.4 : 3.2, aa = k * Math.PI / 5; c.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); } c.closePath(); c.fill(); }
+  });
+  LIST.push({ id: 'dizzy', n: 'Dizzy Spiral', icon: '<path d="M12 12m-1 0a1 1 0 1 0 2 0 3 3 0 1 0-6 0 5 5 0 1 0 10 0 7 7 0 1 0-14 0"/>', desc: 'Tap him: his head spins and he reels',
+    hint: 'Tap him. A hypnotic spiral wraps his head. It lolls, he turns nauseous and loses his balance.',
+    cast(x, y) { const o = nearest(x, y, 140); if (!o) return say('Dizzy Spiral · tap him', 'info'); DIZZ.push({ bd: o.bd, tk: 0, dur: 5 }); emitSound('whoosh', 0.4); } });
+
+  // 26 Anvil Drop: a sixteen-ton anvil falls from the ceiling
+  const ANV = mkFx((q, dt) => {
+    if (q.fall) { q.vy += 1500 * dt; const y0 = q.y; q.y += q.vy * dt;
+      for (const dx of [-15, 0, 15]) for (const o of sweep(q.x + dx, y0 - 12, q.x + dx, q.y + 2, 9)) { if (q.hit.has(o.seg)) continue; q.hit.add(o.seg); o.nm = 'Anvil'; o.dx = 0; o.dy = 1; o.e = 0; hurtAt(o, (h) => { h.e = 430; E.slam(h, 1); E.pain(h, 20); E.say(h, 'flattened by an anvil', 3); }); push(o, 0, 1, 120); spark(o.x, o.y, [255, 200, 120], 10); }
+      if (q.y >= -9) { q.y = -9; q.fall = false; puff(q.x, -2, [160, 150, 140], 18, 160, 0.7, 2, 200); spark(q.x, -6, [255, 220, 150], 14); emitSound('thud', 1); shakeSet && shakeSet(0.8); } }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.5); c.globalAlpha = a; c.save(); c.translate(q.x, q.y);
+    c.fillStyle = '#2b2f36'; c.beginPath(); c.moveTo(-26, -9); c.lineTo(28, -9); c.lineTo(20, -2); c.lineTo(10, -1); c.lineTo(8, 4); c.lineTo(14, 8); c.lineTo(14, 9); c.lineTo(-14, 9); c.lineTo(-14, 8); c.lineTo(-8, 4); c.lineTo(-9, -1); c.lineTo(-20, -2); c.closePath(); c.fill();
+    c.fillStyle = '#4a515c'; c.fillRect(-26, -9, 54, 3); c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = '#d8d8e0'; c.font = 'bold 6px sans-serif'; c.textAlign = 'center'; c.fillText('16t', 0, 5); c.restore();
+  });
+  LIST.push({ id: 'anvil', n: 'Anvil Drop', icon: '<path d="M3 6h17l-3 4h-5l1 4h4v3H6v-3h4l1-4H7z"/>', desc: 'Tap: an anvil falls from the ceiling',
+    hint: 'Tap above him. A sixteen-ton anvil drops out of the ceiling onto whatever is below.',
+    cast(x) { ANV.push({ x, y: TOP + 6, vy: 0, fall: true, hit: new Set(), dur: 3 }); emitSound('whoosh', 0.7); } });
+
+  // 27 Boulder Roll: a boulder thunders across the floor
+  const BOUL = mkFx((q, dt) => {
+    const x0 = q.x; q.x += q.dir * q.sp * dt; q.rot += q.dir * q.sp * dt / 26; if (Math.abs(q.x) > ROOM + 20) { shakeSet && shakeSet(0.7); puff(q.dir * ROOM, -10, [150, 140, 125], 16, 200, 0.7, 2, 300); return true; }
+    for (const o of sweep(x0, -26, q.x, -26, 30)) { o.nm = 'Boulder'; o.dx = q.dir; o.dy = 0; o.e = 0; push(o, q.dir, -0.3, 40 * dt * 60 * 0.5);
+      if (!q.hit.has(o.seg)) { q.hit.add(o.seg); hurtAt(o, (h) => { h.e = 260; E.slam(h, 1); E.pain(h, 16); E.say(h, 'run over by a boulder', 3); }); } }
+    if (Math.random() < dt * 25) PF.push({ x: q.x, y: -2, vx: R(-40, 40), vy: R(-80, -20), t: 0, life: 0.5, r: R(1, 2), col: [150, 140, 125], g: 300 });
+  }, (c, q) => {
+    c.save(); c.translate(q.x, -26); c.rotate(q.rot); const r = 27, g = c.createRadialGradient(-8, -8, 3, 0, 0, r); g.addColorStop(0, '#8f877a'); g.addColorStop(1, '#4c453c'); c.fillStyle = g; c.beginPath();
+    for (let i = 0; i < 14; i++) { const an = i / 14 * TAU, rr = r * (0.9 + 0.1 * Math.sin(i * 5.3)); i ? c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr) : c.moveTo(rr, 0); } c.closePath(); c.fill(); c.strokeStyle = 'rgba(20,14,8,.7)'; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.moveTo(-14, -6); c.lineTo(-4, 2); c.lineTo(-7, 12); c.moveTo(8, -12); c.lineTo(12, -3); c.lineTo(5, 3); c.stroke(); c.restore();
+  });
+  LIST.push({ id: 'boulder', n: 'Boulder Roll', icon: '<circle cx="12" cy="12" r="8"/><path d="M8 9l3 2-1 4M15 8l1 4-3 1"/>', desc: 'Tap: a boulder rolls across the floor',
+    hint: 'Tap a side. A huge boulder thunders in from the nearest wall and flattens everything in its path.',
+    cast(x) { const dir = x > 0 ? -1 : 1; BOUL.push({ x: -dir * (ROOM + 20), dir, sp: 520, rot: 0, hit: new Set(), dur: 8 }); emitSound('thud', 0.8); } });
+
+  // 28 Saw Orbit: three circular saws spiral in around the tap and cut everything they cross
+  const SAWO = mkFx((q, dt) => {
+    q.ph += 6.5 * dt; const tg = nearest(q.x, q.y, 400); if (tg) { const dx = tg.x - q.x, dy = tg.y - q.y, d = Math.hypot(dx, dy) || 1; q.x += dx / d * Math.min(d, 45 * dt); q.y += dy / d * Math.min(d, 45 * dt); }
+    for (let i = 0; i < 3; i++) { const an = q.ph + i * TAU / 3, rr = 30 + 6 * Math.sin(q.age * 3 + i), nx = q.x + Math.cos(an) * rr, ny = q.y + Math.sin(an) * rr, b = q.b[i];
+      for (const o of sweep(b.x, b.y, nx, ny, 7)) { const k = q.cd.get(o.seg) || 0; if (q.age - k < 0.18) continue; q.cd.set(o.seg, q.age); o.nm = 'Saw Orbit'; o.dx = -Math.sin(an); o.dy = Math.cos(an); o.e = 130; cut(o, an, 3.4, 1.3); hurtAt(o, (h) => { E.pain(h, 10); E.say(h, 'cut by a spinning saw', 2); E.sever(h, 0.08); }); spark(o.x, o.y, [255, 210, 120], 6); }
+      b.x = nx; b.y = ny; b.a += 22 * dt; }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.3); c.globalAlpha = a;
+    for (const b of q.b) { c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = '#b8bec8'; c.beginPath(); for (let i = 0; i < 28; i++) { const an = i / 28 * TAU, rr = i % 2 ? 9 : 12; c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } c.closePath(); c.fill(); c.strokeStyle = '#3a3f48'; c.lineWidth = 0.8; c.stroke(); c.fillStyle = '#3a3f48'; c.beginPath(); c.arc(0, 0, 2.5, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.moveTo(3, 0); c.lineTo(8, 0); c.stroke(); c.restore(); }
+  });
+  LIST.push({ id: 'sawring', n: 'Saw Orbit', icon: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 3l1 2M21 12l-2 1M12 21l-1-2M3 12l2-1M18 6l-2 1M18 18l-1-2M6 18l2-1M6 6l1 2"/>', desc: 'Tap: three circular saws spiral in',
+    hint: 'Tap. Three spinning saws orbit the spot and drift toward the nearest body part, cutting everything they cross.',
+    cast(x, y) { const b = []; for (let i = 0; i < 3; i++) b.push({ x, y, a: R(0, 6) }); SAWO.push({ x, y, ph: 0, b, cd: new Map(), dur: 4.5 }); emitSound('slice', 0.6); } });
+
+  // 29 Chain Lash: chains burst from the walls, shackle his limbs and haul them in opposite directions
+  const CHN = mkFx((q, dt) => {
+    for (const c of q.c) { const p = segPoint(c.o); c.x = p.x; c.y = p.y; const k = Math.min(1, q.age / 0.25);
+      if (!c.hit) { c.hit = 1; c.o.nm = 'Chain Lash'; c.o.dx = c.side; c.o.dy = 0; c.o.e = 0; hurtAt(c.o, (h) => { E.bruise(h); E.pain(h, 10); E.say(h, 'shackled by chains', 3); }); spark(p.x, p.y, [220, 230, 255], 6); }
+      inBody(c.o.bd, () => impulse(c.o.seg, 0.5, c.side, 0, 15 * dt * 60 * k)); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.3), sh = Math.min(1, q.age / 0.2); c.globalAlpha = a;
+    for (const ch of q.c) { const wx = ch.side > 0 ? ROOM : -ROOM, x1 = wx + (ch.x - wx) * sh, y1 = ch.wy + (ch.y - ch.wy) * sh, n = Math.max(2, Math.round(Math.hypot(x1 - wx, y1 - ch.wy) / 7));
+      c.fillStyle = '#2c3138'; c.fillRect(wx - (ch.side > 0 ? 0 : 6), ch.wy - 6, 6, 12);
+      for (let i = 0; i <= n; i++) { const t = i / n, x = wx + (x1 - wx) * t, y = ch.wy + (y1 - ch.wy) * t + Math.sin(t * Math.PI) * 6 * (1 - sh * 0.8), an = Math.atan2(y1 - ch.wy, x1 - wx); c.save(); c.translate(x, y); c.rotate(an + (i % 2 ? Math.PI / 2 : 0)); c.strokeStyle = i % 2 ? '#9aa2ae' : '#6a727e'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, 0, 4, i % 2 ? 1.4 : 2.4, 0, 0, TAU); c.stroke(); c.restore(); }
+      c.strokeStyle = '#8a929e'; c.lineWidth = 2.4; c.beginPath(); c.arc(ch.x, ch.y, 5, 0, TAU); c.stroke(); }
+  });
+  LIST.push({ id: 'chains', n: 'Chain Lash', icon: '<ellipse cx="7" cy="8" rx="4" ry="2.5" transform="rotate(-30 7 8)"/><ellipse cx="13" cy="12" rx="2.5" ry="4" transform="rotate(-30 13 12)"/><ellipse cx="18" cy="16" rx="4" ry="2.5" transform="rotate(-30 18 16)"/>', desc: 'Tap near him: chains shackle and haul his limbs',
+    hint: 'Tap near him. Chains burst from both walls, shackle the nearest limbs and drag them apart.',
+    cast(x, y) { const near = segsNear(x, y, 160); if (!near.length) return say('Chain Lash · tap near him', 'info'); const c = [], seen = new Set(); for (const o of near) { if (seen.has(o.seg)) continue; seen.add(o.seg); if (c.length >= 4) break; c.push({ o, side: c.length % 2 ? 1 : -1, wy: o.y + R(-18, 18), x: o.x, y: o.y }); } CHN.push({ c, dur: 3 }); emitSound('slice', 0.7); } });
+
+  // 30 Meat Hooks: hooks drop from the ceiling, pierce him and hoist him off the floor
+  const HOOK = mkFx((q, dt) => {
+    for (const h of q.h) { const p = segPoint(h.o);
+      if (!h.in) { const dy = p.y - h.y, dx = p.x - h.x, d = Math.hypot(dx, dy); h.x += dx / (d || 1) * Math.min(d, 900 * dt); h.y += dy / (d || 1) * Math.min(d, 900 * dt);
+        if (d < 5) { h.in = 1; h.o.nm = 'Meat Hook'; h.o.dx = 0; h.o.dy = -1; h.o.e = 0; hurtAt(h.o, (g) => { E.punctures(g, 1); E.organs(g, 8); E.pain(g, 22); E.say(g, 'hooked and hoisted', 3); }); spark(p.x, p.y, [255, 80, 60], 8); } }
+      else { h.x = p.x; h.y = p.y; if (q.age < q.dur - 0.6) inBody(h.o.bd, () => impulse(h.o.seg, 0.5, 0, -1, 8 * dt * 60)); } }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.3); c.globalAlpha = a;
+    for (const h of q.h) { c.strokeStyle = '#4a4f58'; c.lineWidth = 1.6; c.setLineDash([3, 2]); c.beginPath(); c.moveTo(h.x, TOP); c.lineTo(h.x, h.y - 7); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#b9bfca'; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(h.x, h.y - 8); c.lineTo(h.x, h.y - 2); c.bezierCurveTo(h.x, h.y + 7, h.x + 9, h.y + 7, h.x + 8, h.y - 1); c.lineTo(h.x + 6, h.y - 3); c.stroke(); c.strokeStyle = '#e9ecf2'; c.lineWidth = 0.7; c.stroke(); c.strokeStyle = '#4a4f58'; c.lineWidth = 1.2; c.beginPath(); c.arc(h.x, h.y - 10, 2, 0, TAU); c.stroke();
+      if (h.in) { c.fillStyle = '#a01818'; c.beginPath(); c.arc(h.x + 8, h.y + 3 + (q.age * 30 % 9), 0.9, 0, TAU); c.fill(); } }
+  });
+  LIST.push({ id: 'hooks', n: 'Meat Hooks', icon: '<path d="M12 2v8M12 10c-4 0-4 8 0 8s5-4 3-7"/><path d="M5 22h14"/>', desc: 'Tap near him: hooks drop and hoist him',
+    hint: 'Tap near him. Three hooks drop from the ceiling, pierce the nearest parts and haul them up off the floor.',
+    cast(x, y) { const near = segsNear(x, y, 150), h = [], seen = new Set(); for (const o of near) { if (seen.has(o.seg)) continue; seen.add(o.seg); if (h.length >= 3) break; h.push({ o, x: o.x + R(-4, 4), y: TOP + 6 }); } if (!h.length) return say('Meat Hooks · tap near him', 'info'); HOOK.push({ h, dur: 3.6 }); emitSound('slice', 0.6); } });
+
+  // @@END3
+  window.BL_POWERS = { sweep, LIST, REG, TM, PF, LISTS, nearest, segsNear, hit, hurtAt, cut, push, mkFx, puff, spark, flare, later };
+  // ---------- registration ----------
+  function register() {
+    for (const p of LIST) {
+      if (TOOL[p.id]) continue;
+      REG[p.id] = p; IC[p.id] = p.icon;
+      const t = { id: p.id, cat: 'power', name: p.n, icon: p.id, power: true, front: false, desc: p.desc, hint: p.hint, mod: TAG };
+      TOOLS.push(t); TOOL[p.id] = t;
+    }
+  }
+  const pt0 = powerTap;
+  powerTap = function (a, b) {
+    const p = REG[tool];
+    if (p) { try { window.__ptArgs = [a, b]; const w = (b && typeof b.x === 'number') ? b : a; p.cast(w.x, w.y); } catch (er) { if (fails++ < 4) err(er); } return; }
+    return pt0.apply(this, arguments);
+  };
+  let lastNow = 0, lastMW = null;
+  const dm = drawMelee;
+  drawMelee = function () {
+    let dt = 0;
+    try { if (lastMW && MW !== lastMW) { for (const a of LISTS) a.length = 0; restoreAll(); } lastMW = MW; } catch (er) { if (fails++ < 4) err(er); }
+    try { const now = performance.now(), raw = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0; lastNow = now; dt = (typeof paused !== 'undefined' && paused) ? 0 : raw * timeScale; stepAll(dt); } catch (er) { if (fails++ < 4) err(er); }
+    const r = dm.apply(this, arguments);
+    try { drawAll(ctx); } catch (er) { if (fails++ < 4) err(er); }
+    return r;
+  };
+  register();
+})();
+});
+</script>

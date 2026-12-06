@@ -13,6 +13,7 @@
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => { try { if (e.target === cv) return; PTRS.delete(e.pointerId); if (PTRS.size < 2) pinch = null; } catch (x) {} }, true));
 // Patch notes: add this update to the game's own What's new list.
 CHANGELOG.unshift([CHANGELOG[0][0], 'Mods and fixes', [
+  '40 new powers in the Powers tab: wind blades, vines, anvil drop, time stop, gravity flip, time rewind, blink, bee swarm, crows, bear traps, puppet strings and more.',
   'Mods can change anything. JS mods are marked CODE and stay off until you allow each one in the Mods menu.',
   'A whole .html page can be a mod: press Play in the Mods menu to open it in a sealed frame that cannot touch your saves.',
   'Items from scratch: a mod gun, blade, prop or drug no longer needs a base item. Give it your own picture, sound and numbers.',

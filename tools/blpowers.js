@@ -602,6 +602,169 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     cast(x, y) { const near = segsNear(x, y, 150), h = [], seen = new Set(); for (const o of near) { if (seen.has(o.seg)) continue; seen.add(o.seg); if (h.length >= 3) break; h.push({ o, x: o.x + R(-4, 4), y: TOP + 6 }); } if (!h.length) return say('Meat Hooks · tap near him', 'info'); HOOK.push({ h, dur: 3.6 }); emitSound('slice', 0.6); } });
 
   // @@END3
+  // @@BATCH4
+  // =====================================================================================
+  //  POWERS (batch 4)
+  // =====================================================================================
+  // 31 Bear Traps: steel traps spring up on the floor and bite whatever touches them
+  const BTRAP = mkFx((q, dt) => {
+    for (const t of q.t) { if (t.o) { const p = segPoint(t.o); inBody(t.o.bd, () => impulse(t.o.seg, 0.5, (t.x - p.x) * 0.05, 1, 9 * dt * 60)); continue; }
+      const o = segsNear(t.x, -4, 13)[0]; if (!o) continue; t.o = { bd: o.bd, seg: o.seg, t: o.t, x: o.x, y: o.y, nm: 'Bear Trap', dx: 0, dy: 0, e: 0 };
+      hurtAt(t.o, (h) => { E.punctures(h, 2); E.bone(h, 45); E.pain(h, 35); E.vessels(h, 0.5); E.say(h, 'caught in a bear trap', 3); }); spark(t.x, -5, [255, 220, 160], 10); emitSound('slice', 0.8); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.4); c.globalAlpha = a;
+    for (const t of q.t) { const open = t.o ? 0.25 : 1, x = t.x; c.fillStyle = '#6a707a'; c.fillRect(x - 11, -3, 22, 3); c.strokeStyle = '#2a2e35'; c.lineWidth = 0.8; c.strokeRect(x - 11, -3, 22, 3);
+      for (const sd of [-1, 1]) { c.fillStyle = '#8a919c'; c.beginPath(); c.moveTo(x + sd * 11, -3); c.quadraticCurveTo(x + sd * 12, -22 * open - 3, x + sd * 1, -26 * open - 3); c.lineTo(x + sd * 0.5, -22 * open - 3); c.quadraticCurveTo(x + sd * 8, -18 * open - 3, x + sd * 8, -3); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#dfe3ea'; for (let i = 0; i < 4; i++) { const f = (i + 0.7) / 4.4, tx = x + sd * (10 - 9 * f), ty = -3 - (20 * f) * open; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx - sd * 1.2 * (1 - open * 0.3), ty - 3.4 * (1 - open * 0.3)); c.lineTo(tx - sd * 2.6, ty + 1); c.fill(); } }
+      c.strokeStyle = '#3a3f48'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 11, -1); c.quadraticCurveTo(x - 20, 6, x - 28, 1); c.stroke(); }
+  });
+  LIST.push({ id: 'beartraps', n: 'Bear Traps', icon: '<path d="M3 17h18M4 17c0-6 4-9 8-9s8 3 8 9M7 14l1.5-3M10 12l1-3M14 12l-1-3M17 14l-1.5-3"/>', desc: 'Tap the floor: bear traps snap shut on whatever steps in them',
+    hint: 'Tap the floor. Three steel traps spring up there and bite anything that touches them, breaking bone and holding on.',
+    cast(x) { BTRAP.push({ t: [-42, 0, 42].map((d) => ({ x: x + d, o: null })), dur: 6 }); emitSound('thud', 0.5); } });
+
+  // 32 Puppet Strings: strings from the ceiling jerk his hands, feet and head in a dance
+  const PUP = mkFx((q, dt) => {
+    for (const m of q.m) { if (!m.o.seg || m.o.seg.gone) continue; const p = segPoint(m.o), ax = m.x0 + 34 * Math.sin(q.age * 3.2 + m.ph), ay = p.y - 40 - 24 * Math.cos(q.age * 4.1 + m.ph), dx = ax - p.x, dy = ay - p.y, d = Math.hypot(dx, dy) || 1; m.px = p.x; m.py = p.y; m.ax = ax;
+      inBody(m.o.bd, () => impulse(m.o.seg, 0.5, dx / d, dy / d, 7 * dt * 60)); }
+    if (q.age < 0.1) V.rise = Math.max(V.rise, 0.5);
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.4); c.globalAlpha = a; c.strokeStyle = 'rgba(240,225,190,.9)'; c.lineWidth = 0.7;
+    const bx = q.m.reduce((s, m) => s + m.ax, 0) / q.m.length; c.fillStyle = '#7a5230'; c.fillRect(bx - 22, TOP + 4, 44, 4); c.fillRect(bx - 2, TOP, 4, 5);
+    for (const m of q.m) { c.beginPath(); c.moveTo(bx + (m.x0 > bx ? 14 : -14) * 0 + clampv((m.ax - bx) * 0.3, -20, 20), TOP + 8); c.lineTo(m.px, m.py); c.stroke(); c.fillStyle = '#e8d7a8'; c.beginPath(); c.arc(m.px, m.py, 1.5, 0, TAU); c.fill(); }
+  });
+  LIST.push({ id: 'puppet', n: 'Puppet Strings', icon: '<path d="M4 3h16M7 3v8M12 3v14M17 3v8M6 12l2 3M10 17l2 3 2-3M16 12l-2 3"/>', desc: 'Tap him: strings make him dance',
+    hint: 'Tap him. Strings drop from the ceiling and jerk his head, hands and feet into a macabre dance.',
+    cast(x, y) { const o = nearest(x, y, 140); if (!o) return say('Puppet Strings · tap him', 'info'); const bd = o.bd, m = []; withBody(bd, () => { for (const sg of segs) { if (sg.gone || !sg.connected) continue; if (['head', 'hand', 'foot'].includes(sg.kind)) { const p = segPoint({ bd, seg: sg, t: 0.5 }); m.push({ o: { bd, seg: sg, t: 0.5 }, ph: m.length * 1.3, x0: p.x, ax: p.x, px: p.x, py: p.y }); } } }); if (!m.length) return; PUP.push({ m, dur: 5 }); emitSound('whoosh', 0.4); } });
+
+  // 33 Bee Swarm: an angry swarm hunts him and stings
+  const BEES = mkFx((q, dt) => {
+    for (const b of q.b) { if (b.dead) continue; b.t += dt; const tg = nearest(b.x, b.y, 500); if (!tg) { b.y -= 30 * dt; continue; }
+      const dx = tg.x - b.x, dy = tg.y - b.y, d = Math.hypot(dx, dy) || 1, sp = 200 + 60 * Math.sin(b.t * 9 + b.ph);
+      b.x += dx / d * sp * dt + Math.sin(b.t * 25 + b.ph) * 70 * dt; b.y += dy / d * sp * dt + Math.cos(b.t * 23 + b.ph) * 70 * dt;
+      if (d < 5) { b.dead = 1; tg.nm = 'Bee Swarm'; tg.dx = 0; tg.dy = 0; tg.e = 0; hurtAt(tg, (h) => { E.punctures(h, 1); E.bruise(h); E.pain(h, 5); E.say(h, 'stung by bees', 4); }); } }
+    if (q.b.every((b) => b.dead)) q.dur = Math.min(q.dur, q.age + 0.4);
+  }, (c, q) => {
+    for (const b of q.b) { if (b.dead) continue; c.save(); c.translate(b.x, b.y); const w = Math.sin(b.t * 70) * 0.5 + 0.5; c.fillStyle = 'rgba(220,235,255,.65)'; c.beginPath(); c.ellipse(-0.5, -1.8, 1.2, 2.2 * (0.4 + w * 0.6), -0.5, 0, TAU); c.fill(); c.fillStyle = '#f2c230'; c.beginPath(); c.ellipse(0, 0, 2.6, 1.6, 0, 0, TAU); c.fill(); c.fillStyle = '#1a1408'; c.fillRect(-0.4, -1.5, 0.9, 3); c.fillRect(1.1, -1.4, 0.8, 2.8); c.beginPath(); c.arc(-2.4, 0, 1, 0, TAU); c.fill(); c.restore(); }
+  });
+  LIST.push({ id: 'bees', n: 'Bee Swarm', icon: '<ellipse cx="12" cy="14" rx="5" ry="4"/><path d="M10 11v6M14 11v6M9 8l-3-3M15 8l3-3M12 18v3"/>', desc: 'Tap: a swarm of bees hunts him',
+    hint: 'Tap. Thirty-six angry bees burst out and hunt the nearest body, stinging and swelling him up.',
+    cast(x, y) { const b = []; for (let i = 0; i < 36; i++) b.push({ x: x + R(-26, 26), y: y + R(-26, 26), t: R(0, 3), ph: R(0, 6), dead: 0 }); BEES.push({ b, dur: 7 }); emitSound('whoosh', 0.3); } });
+
+  // 34 Sonic Scream: a shriek rolls out as rings, shaking bones and stunning the head
+  const SCR = mkFx((q, dt) => {
+    const r0 = q.r; q.r += 520 * dt;
+    for (const o of segsNear(q.x, q.y, q.r + 12)) { if (o.d < r0 - 12 || q.done.has(o.seg)) continue; q.done.add(o.seg); const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy) || 1; o.nm = 'Sonic Scream'; o.dx = dx / d; o.dy = dy / d; o.e = 0;
+      hurtAt(o, (h) => { E.pain(h, 12); E.vessels(h, 0.25); if (d < 90) E.bone(h, 30); if (h.seg.kind === 'head') { V.conc = Math.max(V.conc || 0, 70); E.nausea(h, 0.3); E.fear(h, 1); } E.say(h, 'shaken by a scream', 3); }); push(o, o.dx, o.dy - 0.15, 90 * Math.max(0.2, 1 - d / 260)); }
+  }, (c, q) => {
+    const a = Math.max(0, 1 - q.age / q.dur); c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 5; k++) { const r = q.r - k * 18; if (r < 4) continue; c.strokeStyle = 'rgba(255,' + (200 - k * 25) + ',' + (120 + k * 20) + ',' + (0.7 - k * 0.12) * a + ')'; c.lineWidth = 3 - k * 0.4; c.beginPath(); c.arc(q.x, q.y, r, 0, TAU); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,' + 0.5 * a + ')'; c.beginPath(); c.arc(q.x, q.y, 6 * a, 0, TAU); c.fill();
+  });
+  LIST.push({ id: 'scream', n: 'Sonic Scream', icon: '<path d="M7 9a4 4 0 0 1 0 6M11 6a8 8 0 0 1 0 12M15 3a12 12 0 0 1 0 18"/><circle cx="4" cy="12" r="1"/>', desc: 'Tap: a shriek rolls out in rings',
+    hint: 'Tap. A shriek rolls outward in rings. It shakes bones, bursts small vessels and leaves his head ringing.',
+    cast(x, y) { SCR.push({ x, y, r: 0, dur: 1.2, done: new Set() }); emitSound('boom', 0.5); shakeSet && shakeSet(0.5); } });
+
+  // 35 Nightmare: shadow creatures crawl out of the dark and claw at him
+  const NITE = mkFx((q, dt) => {
+    V.fear = Math.max(V.fear, 0.9);
+    for (const s of q.s) { if (s.dead) continue; s.t += dt; const tg = nearest(s.x, s.y, 700); if (!tg) continue; const dx = tg.x - s.x, dy = Math.min(-8, tg.y) - s.y, d = Math.hypot(dx, dy) || 1; s.f = dx > 0 ? 1 : -1;
+      if (d > 14) { s.x += dx / d * 95 * dt; s.y += dy / d * 95 * dt * 0.4; if (s.y > -8) s.y = -8; } else { s.dead = 1; tg.nm = 'Nightmare'; tg.dx = s.f; tg.dy = 0; tg.e = 0; hurtAt(tg, (h) => { E.claw(h); E.fear(h, 1); E.say(h, 'raked by shadow claws', 3); }); spark(tg.x, tg.y, [150, 80, 220], 8); } }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.6); c.fillStyle = 'rgba(8,0,18,' + 0.5 * a + ')'; roomRect(c);
+    for (const s of q.s) { if (s.dead) continue; c.save(); c.translate(s.x, s.y); c.scale(s.f, 1); c.globalAlpha = a; const w = Math.sin(s.t * 6);
+      const g = c.createRadialGradient(0, -8, 2, 0, -8, 22); g.addColorStop(0, 'rgba(60,20,100,.55)'); g.addColorStop(1, 'rgba(60,20,100,0)'); c.fillStyle = g; c.fillRect(-22, -30, 44, 44);
+      c.fillStyle = '#07030d'; c.beginPath(); c.ellipse(0, -8, 7, 9, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(1, -19, 5, 5.5, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#07030d'; c.lineWidth = 2.2; c.lineCap = 'round'; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(0, -10); c.quadraticCurveTo(10 + k * 3, -10 + w * 3, 18 + w * 2, -4 + k * 5); c.stroke(); c.lineWidth = 0.9; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(18 + w * 2, -4 + k * 5); c.lineTo(23 + w * 2, -4 + k * 5 + i * 2.5); c.stroke(); } c.lineWidth = 2.2; }
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(3, -20, 1.1, 1.6, 0, 0, TAU); c.ellipse(-1, -20, 1.1, 1.6, 0, 0, TAU); c.fill(); c.restore(); }
+  });
+  LIST.push({ id: 'nightmare', n: 'Nightmare', icon: '<path d="M4 20c0-8 3-12 8-12s8 4 8 12M9 12h.01M15 12h.01M8 4l2 2M16 4l-2 2"/>', desc: 'Tap: shadow creatures crawl out to claw him',
+    hint: 'Tap. The room darkens and six shadow creatures crawl in from the corners. He is terrified, and they claw.',
+    cast(x) { const s = []; for (let i = 0; i < 6; i++) s.push({ x: (i % 2 ? 1 : -1) * R(ROOM * 0.5, ROOM - 10), y: -8, t: R(0, 3), f: 1, dead: 0 }); NITE.push({ s, dur: 7 }); emitSound('whoosh', 0.5); } });
+
+  // 36 Crows: a murder of crows dives in, pecks and flaps away
+  const CROW = mkFx((q, dt) => {
+    for (const b of q.b) { b.t += dt; if (b.t < b.delay) continue;
+      if (b.st === 0) { b.st = 1; b.x = (Math.random() < 0.5 ? -1 : 1) * ROOM * 0.9; b.y = TOP + 15; const tg = nearest(0, -100, 400); b.tg = tg; }
+      if (b.st === 1) { const tg = b.tg; if (!tg || !tg.seg || tg.seg.gone) { b.st = 3; continue; } const p = segPoint(tg), dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1; b.f = dx > 0 ? 1 : -1; b.x += dx / d * 420 * dt; b.y += dy / d * 420 * dt;
+        if (d < 6) { b.st = 2; b.pk = 0; tg.nm = 'Crows'; tg.dx = 0; tg.dy = 0; tg.e = 0; hurtAt(tg, (h) => { E.punctures(h, 2); E.pain(h, 9); E.say(h, 'pecked by crows', 3); }); puff(p.x, p.y, [30, 30, 40], 4, 90, 0.5, 1, 200); } }
+      else if (b.st === 2) { b.pk += dt; b.y -= 120 * dt; if (b.pk > 0.35) b.st = 3; }
+      else if (b.st === 3) { b.x += b.f * 260 * dt; b.y -= 220 * dt; } }
+  }, (c, q) => {
+    for (const b of q.b) { if (b.t < b.delay || b.st === 0) continue; if (b.y < TOP - 30) continue; c.save(); c.translate(b.x, b.y); c.scale(b.f, 1); const fl = Math.sin(b.t * 24);
+      c.fillStyle = '#0c0c12'; c.beginPath(); c.ellipse(0, 0, 7, 3.6, -0.2, 0, TAU); c.fill(); c.beginPath(); c.arc(6.5, -2, 2.6, 0, TAU); c.fill(); c.fillStyle = '#3a3330'; c.beginPath(); c.moveTo(8.8, -2.6); c.lineTo(13, -1.2); c.lineTo(8.8, -0.6); c.fill();
+      c.fillStyle = '#16161e'; c.beginPath(); c.moveTo(-1, -1); c.quadraticCurveTo(-4, -12 * fl - 2, -12, -9 * fl); c.quadraticCurveTo(-5, -2, 3, 0); c.fill(); c.beginPath(); c.moveTo(-7, 0); c.lineTo(-15, 2); c.lineTo(-8, 3); c.fill();
+      c.fillStyle = '#ddd'; c.fillRect(7, -3.4, 0.8, 0.8); c.restore(); }
+  });
+  LIST.push({ id: 'crows', n: 'Crows', icon: '<path d="M3 14c3-1 5-4 7-6 2 1 3 2 5 2l5-1-3 3c-1 4-4 6-9 6l1-3z"/><path d="M19 9l2-1"/>', desc: 'Tap: crows dive in and peck at him',
+    hint: 'Tap. Seven crows dive from the ceiling corners, peck the nearest part of him and flap away.',
+    cast() { const b = []; for (let i = 0; i < 7; i++) b.push({ t: 0, delay: i * 0.28, st: 0, x: 0, y: 0, f: 1, tg: null }); CROW.push({ b, dur: 6 }); emitSound('whoosh', 0.4); } });
+
+  // 37 Ice Wall: a glacier slab erupts from the floor and slams sideways into him
+  const IWALL = mkFx((q, dt) => {
+    if (q.age < 0.25) q.h = q.H * q.age / 0.25; else q.h = q.H;
+    if (q.age > 0.35 && q.age < 1.0) { const x0 = q.x; q.x += q.dir * 420 * dt;
+      for (const o of sweep(x0, -q.h / 2, q.x, -q.h / 2, 28)) { if (Math.abs(o.y) > q.h + 8) continue; o.nm = 'Ice Wall'; o.dx = q.dir; o.dy = 0; o.e = 0; push(o, q.dir, -0.2, 50 * dt * 60 * 0.5); if (!q.hit.has(o.seg)) { q.hit.add(o.seg); hurtAt(o, (h) => { h.e = 240; E.slam(h, 1); E.cold(h, 0.6); E.pain(h, 14); E.say(h, 'struck by a wall of ice', 3); }); } } }
+    if (q.age > 1.0 && !q.shat) { q.shat = 1; puff(q.x, -q.h / 2, [200, 235, 255], 30, 220, 0.9, 1.6, 420); emitSound('crunch', 0.8); q.dur = q.age + 0.25; }
+  }, (c, q) => {
+    const a = q.shat ? Math.max(0, 1 - (q.age - 1.0) / 0.25) : 1, x = q.x, h = q.h, w = 15; c.globalAlpha = a;
+    const g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, 'rgba(150,210,255,.75)'); g.addColorStop(0.5, 'rgba(225,245,255,.9)'); g.addColorStop(1, 'rgba(110,175,235,.75)'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - w, 0); c.lineTo(x - w, -h * 0.85); c.lineTo(x - w * 0.4, -h); c.lineTo(x + w * 0.5, -h * 0.93); c.lineTo(x + w, -h * 0.8); c.lineTo(x + w, 0); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.moveTo(x - w * 0.3, 0); c.lineTo(x - w * 0.1, -h * 0.5); c.lineTo(x + w * 0.4, -h * 0.7); c.moveTo(x + w * 0.2, -h * 0.2); c.lineTo(x - w * 0.6, -h * 0.4); c.strokeStyle = 'rgba(255,255,255,.5)'; c.stroke();
+    c.fillStyle = 'rgba(210,240,255,.3)'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x - q.dir * (i * 7 + 8), -R(2, 12) - i, 5 + i, 0, TAU); c.fill(); }
+  });
+  LIST.push({ id: 'icewall', n: 'Ice Wall', icon: '<path d="M7 21V6l3-3 4 2 3 3v13M7 12l5 2M12 8l5 3"/>', desc: 'Tap: a glacier slab slams into him',
+    hint: 'Tap beside him. A slab of ice erupts from the floor and slams sideways through him, then shatters.',
+    cast(x) { const dir = x > 0 ? -1 : 1; IWALL.push({ x: x, dir, h: 0, H: 120, hit: new Set(), dur: 1.5 }); emitSound('crunch', 0.8); } });
+
+  // 38 Web Trap: a spider web pins him in place and the spider comes to bite
+  const WEB = mkFx((q, dt) => {
+    for (const s of q.pins) { if (!s.o.seg || s.o.seg.gone) continue; const p = segPoint(s.o), dx = s.ax - p.x, dy = s.ay - p.y, d = Math.hypot(dx, dy); s.px = p.x; s.py = p.y; if (d > 2) inBody(s.o.bd, () => impulse(s.o.seg, 0.5, dx / d, dy / d, Math.min(14, d * 0.6) * dt * 60)); }
+    const sp = q.sp, tg = q.pins[0]; if (tg && !q.bit) { const dx = tg.px - sp.x, dy = tg.py - sp.y, d = Math.hypot(dx, dy) || 1; sp.x += dx / d * Math.min(d, 55 * dt); sp.y += dy / d * Math.min(d, 55 * dt); sp.f = dx > 0 ? 1 : -1;
+      if (d < 4 && q.age > 1.5) { q.bit = 1; tg.o.nm = 'Web Trap'; tg.o.dx = 0; tg.o.dy = 0; tg.o.e = 0; hurtAt(tg.o, (h) => { E.punctures(h, 2); E.infect(h, 0.8); E.fever(h, 1.5); E.pain(h, 16); E.say(h, 'bitten by the spider, venom burns', 3); }); } }
+    if (q.bit) { sp.y -= 20 * dt; }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.5); c.globalAlpha = a; c.strokeStyle = 'rgba(240,244,255,.8)'; c.lineWidth = 0.7;
+    for (let i = 0; i < 12; i++) { const an = i / 12 * TAU; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x + Math.cos(an) * 104, q.y + Math.sin(an) * 104); c.stroke(); }
+    for (let r = 1; r <= 5; r++) { c.beginPath(); for (let i = 0; i <= 12; i++) { const an = i / 12 * TAU, rr = r * 20 - Math.sin(i * 2) * 3; const x = q.x + Math.cos(an) * rr, y = q.y + Math.sin(an) * rr + 2; i ? c.quadraticCurveTo(q.x + Math.cos(an - 0.26) * rr * 0.93, q.y + Math.sin(an - 0.26) * rr * 0.93 + 3, x, y) : c.moveTo(x, y); } c.stroke(); }
+    c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1; for (const s of q.pins) { c.beginPath(); c.moveTo(s.ax, s.ay); c.lineTo(s.px, s.py); c.stroke(); }
+    const sp = q.sp; c.save(); c.translate(sp.x, sp.y); c.fillStyle = '#120d0a'; c.beginPath(); c.ellipse(0, 0, 4, 3.2, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(4.4 * sp.f, -0.4, 2, 0, TAU); c.fill(); c.strokeStyle = '#120d0a'; c.lineWidth = 0.9; for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 1.5, 0); c.lineTo(sd * 6, -3 + i * 2.2 + Math.sin(q.age * 10 + i) * 0.8); c.lineTo(sd * 8, 3 + i * 1.5); c.stroke(); } c.fillStyle = '#d22'; c.fillRect(-0.8, -0.8, 1.6, 1.6); c.restore();
+  });
+  LIST.push({ id: 'webtrap', n: 'Web Trap', icon: '<path d="M12 12 12 2M12 12l8-8M12 12h10M12 12l8 8M12 12v10M12 12l-8 8M12 12H2M12 12 4 4"/><path d="M7 7q5 1 10 0M5 12q7 2 14 0"/>', desc: 'Tap near him: a web pins him, the spider bites',
+    hint: 'Tap near him. A great web catches his limbs and holds them. A spider scuttles over and bites, venom and all.',
+    cast(x, y) { const near = segsNear(x, y, 120), pins = [], seen = new Set(); for (const o of near) { if (seen.has(o.seg)) continue; seen.add(o.seg); if (pins.length >= 5) break; pins.push({ o: { bd: o.bd, seg: o.seg, t: o.t }, ax: o.x, ay: o.y, px: o.x, py: o.y }); } if (!pins.length) return say('Web Trap · tap near him', 'info'); WEB.push({ x, y, pins, sp: { x: x + 90, y: y - 90, f: -1 }, bit: 0, dur: 6 }); emitSound('whoosh', 0.4); } });
+
+  // 39 Fire Whip: three whip-cracks of flame lash across him
+  const FWHIP = mkFx((q, dt) => {
+    if (!q.done) { q.done = 1; for (const o of sweep(q.ax, q.ay, q.bx, q.by, 8)) { o.nm = 'Fire Whip'; o.dx = Math.sign(q.bx - q.ax); o.dy = 0.2; o.e = 0; cut(o, Math.atan2(q.by - q.ay, q.bx - q.ax), 3.2, 1); hurtAt(o, (h) => { E.ignite(h, 0.7); E.pain(h, 14); E.say(h, 'lashed by a whip of fire', 3); }); push(o, o.dx, -0.2, 45); spark(o.x, o.y, [255, 150, 50], 10); } emitSound('slice', 0.7); }
+  }, (c, q) => {
+    const t = Math.min(1, q.age / 0.12), a = Math.max(0, 1 - q.age / q.dur); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    const pts = []; for (let i = 0; i <= 24; i++) { const f = i / 24, ex = q.ax + (q.bx - q.ax) * f * t, ey = q.ay + (q.by - q.ay) * f * t + Math.sin(f * Math.PI) * 26 * (1 - t) * q.bend + Math.sin(f * 14 + q.age * 40) * 2 * (1 - t); pts.push([ex, ey]); }
+    for (const [w, col] of [[7, 'rgba(255,60,0,.25)'], [3.6, 'rgba(255,140,30,.7)'], [1.4, 'rgba(255,250,200,.95)']]) { c.strokeStyle = col.replace(/[\d.]+\)$/, (m) => parseFloat(m) * a + ')'); c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); }
+    const e = pts[pts.length - 1]; c.fillStyle = 'rgba(255,255,220,' + a + ')'; c.beginPath(); c.arc(e[0], e[1], 3 + (1 - t) * 3, 0, TAU); c.fill();
+  });
+  LIST.push({ id: 'firewhip', n: 'Fire Whip', icon: '<path d="M3 20c6-1 8-7 10-11 1-2 3-3 5-2M18 7l3-3M16 4l1 3M21 8l-3 0"/>', desc: 'Tap: three lashes of a flaming whip',
+    hint: 'Tap where it should crack. A whip of fire lashes in from the nearest wall three times, cutting and setting him alight.',
+    cast(x, y) { const dir = x > 0 ? 1 : -1; for (let i = 0; i < 3; i++) later(i * 0.28, () => { const yy = y + (i - 1) * 22; FWHIP.push({ ax: dir * ROOM, ay: yy - 50, bx: x - dir * 60, by: yy + 6, bend: i % 2 ? -1 : 1, dur: 0.45 }); }); } });
+
+  // 40 Bloom: flowers sprout from his wounds and drink his blood
+  const BLOOM = mkFx((q, dt) => {
+    q.tk -= dt; if (q.tk > 0) return; q.tk = 0.5; let n = 0;
+    allSegs((bd, sg) => { for (const w of sg.wounds || []) { if (!(w.bleed > 0) || q.f.length >= 28) continue; if (q.seen.has(w)) { w.bleed = Math.min(6, w.bleed * 1.2 + 0.03); continue; } q.seen.add(w); const wc = woundCenter(w); q.f.push({ bd, seg: sg, s: wc.s, w: wc.w, t0: q.age, col: ['#ff5aa8', '#ff8a3a', '#ffd23a', '#b46aff', '#fff'][q.f.length % 5], len: R(7, 12) }); n++; } });
+    if (n && !q.said) { q.said = 1; say('Bloom · flowers sprout from his wounds', 'bad'); }
+    const t = q.f[Math.floor(Math.random() * q.f.length)]; if (t) { const o = { bd: t.bd, seg: t.seg, x: 0, y: 0, nm: 'Bloom', dx: 0, dy: 0, e: 0 }; const p = withBody(t.bd, () => toWorld(t.seg, t.s, t.w)); o.x = p.x; o.y = p.y; hurtAt(o, (h) => { E.pain(h, 3); }); }
+  }, (c, q) => {
+    const a = fade(q.age, q.dur, 0.6);
+    for (const f of q.f) { if (!f.seg || f.seg.gone) continue; const k = clampv((q.age - f.t0) / 0.9, 0, 1), P0 = withBody(f.bd, () => toWorld(f.seg, f.s, f.w)), P1 = withBody(f.bd, () => toWorld(f.seg, f.s, f.w + (f.w >= 0 ? 6 : -6))); if (!isFinite(P0.x + P1.x)) continue;
+      let ox = P1.x - P0.x, oy = P1.y - P0.y; const l = Math.hypot(ox, oy) || 1; ox /= l; oy /= l; const L = f.len * k, hx = P0.x + ox * L, hy = P0.y + oy * L; c.globalAlpha = a;
+      c.strokeStyle = '#2f8a3a'; c.lineWidth = 1.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(P0.x, P0.y); c.quadraticCurveTo(P0.x + ox * L * 0.5 - oy * 2, P0.y + oy * L * 0.5 + ox * 2, hx, hy); c.stroke();
+      if (k > 0.35) { const o = (k - 0.35) / 0.65, pr = 1.4 + 2.6 * o; c.fillStyle = f.col; for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + 0.3; c.beginPath(); c.ellipse(hx + Math.cos(an) * pr * 0.8, hy + Math.sin(an) * pr * 0.8, pr * 0.7, pr * 0.45, an, 0, TAU); c.fill(); } c.fillStyle = '#ffe36a'; c.beginPath(); c.arc(hx, hy, pr * 0.4, 0, TAU); c.fill(); }
+      c.fillStyle = 'rgba(200,20,30,.6)'; c.beginPath(); c.arc(P0.x, P0.y, 1.2, 0, TAU); c.fill(); }
+  });
+  LIST.push({ id: 'bloom', n: 'Bloom', icon: '<circle cx="12" cy="9" r="2"/><path d="M12 7c-1-3 1-5 0-5s-2 2 0 5zM14 9c3-1 5 1 4 1s-3-1-4-1zM10 9C7 8 5 10 6 10s3-1 4-1zM12 11c-1 3 1 5 0 5M12 14v8M12 18c3 0 4-2 4-3-3 0-4 1-4 3z"/>', desc: 'Tap: flowers sprout from his wounds',
+    hint: 'Tap. Every bleeding wound sprouts a flower. The roots drink: the bleeding gets worse the longer they grow.',
+    cast() { BLOOM.push({ f: [], seen: new Set(), tk: 0, dur: 9 }); emitSound('whoosh', 0.3); } });
+
+  // @@END4
   window.BL_POWERS = { sweep, LIST, REG, TM, PF, LISTS, nearest, segsNear, hit, hurtAt, cut, push, mkFx, puff, spark, flare, later };
   // ---------- registration ----------
   function register() {

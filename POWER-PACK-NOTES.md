@@ -13,5 +13,9 @@ Source: tools/blpowers.js (injected as <script id="blPowers"> by tools/build_gun
 - Batch 1 (1-10) built+tested: windcutter, sandstorm, vines, stalagmite, tidal, whirl, geyser, hail, thornburst, spores
 - Batch 2 (11-20) built+tested: solar, shadowhand, eclipse, timestop, gravflip, crush, rewind, blink, heal, boil
 - Batch 3 (21-30) built+tested: brittle, stasis, heartgrip, suffocate, dizzy, anvil, boulder, sawring, chains, hooks
-- Batch 4 (31-40) planned: beartraps, puppet, bees, scream, nightmare, crows, icewall, webtrap, firewhip, bloom
+- Batch 4 (31-40) built+tested: beartraps, puppet, bees, scream, nightmare, crows, icewall, webtrap, firewhip, bloom
 - Test harness (scratchpad pwt.js): select power, click chest, screenshots + wound/NaN stats.
+
+- Audit done: all 40 cast at chest and floor: no NaN in P or wounds, no page errors. Reset restores G and canvas filter (checked with real Reset button).
+- Added to the game's What's new list (blmods.js CHANGELOG entry).
+- Known: Ice Wall is very lethal; Fire Whip visual is a thin line plus glowing tip; powers listed under the MOD badge like the guns. Front view not supported (front:false).

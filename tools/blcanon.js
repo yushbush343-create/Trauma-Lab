@@ -1,19 +1,62 @@
+// Native movable-prop response. Coordinates and strengths are fictional sandbox units.
+window.BL_CANON_WORLD = function canonWorld(q,props){
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const op=q.op, gravity=op==='gravity', release=gravity&&q.age>=q.dur-.55;
+  if(!gravity&&q.worldDone||release&&q.worldReleased)return 0;
+  if(!gravity)q.worldDone=true;
+  if(release)q.worldReleased=true;
+  q.worldPhase=gravity?(release?'release':'orbit'):op;
+  const eligible=props.filter(p=>!p.fixed&&!p.dead&&p.type!=='pool'&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+  let n=0;const marks=[];
+  for(const p of eligible){
+    const dx=p.x-q.x,dy=p.y-(gravity?q.y-51:q.y),d=Math.hypot(dx,dy),radius=Number.isFinite(p.R)?p.R:8;
+    const ux=d>1?dx/d:1,uy=d>1?dy/d:0;
+    let vx=0,vy=0,spin=0;
+    if(gravity){
+      if(release){
+        if(!q.worldCaptured?.has(p))continue;
+        vx=ux*32;vy=105;spin=.6;
+      }else{
+        if(d>165||d<2)continue;
+        q.worldCaptured??=new Set();q.worldCaptured.add(p);
+        const pull=clamp((d-18)*.58,-18,72),tangent=21;
+        vx=-ux*pull-uy*tangent;vy=-uy*pull+ux*tangent-18;spin=.22;
+      }
+    }else if(op==='spirit'){
+      const reach=q.r+Math.min(12,radius);
+      if(d>reach)continue;
+      const force=55+190*(1-d/reach);
+      vx=ux*force;vy=uy*force*.65-72;spin=ux*1.1;
+    }else if(op==='purple'){
+      if(dx<-88||dx>112||Math.abs(dy)>24+Math.min(12,radius))continue;
+      vx=225;vy=-25+clamp(dy,-24,24)*1.6;spin=1.25;
+    }else continue;
+    p.vx=clamp((Number.isFinite(p.vx)?p.vx:0)+vx,-320,320);
+    p.vy=clamp((Number.isFinite(p.vy)?p.vy:0)+vy,-340,280);
+    if(Number.isFinite(p.av))p.av=clamp(p.av+spin,-8,8);
+    n++;
+    if(marks.length<12)marks.push({x:p.x,y:p.y,r:clamp(radius,4,24),prop:gravity?p:null,t:q.age});
+  }
+  if(marks.length||gravity)q.worldMarks=marks;
+  if(n)q.worldContact=true;
+  return n;
+};
 // Unrenamed fictional moves, adapted to Bloody Lab's tap controls.
 // Original vector drawings and native simulation; no imported show/game assets.
-window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,corrodeWorld,report,sound,floor,lite}) => {
+window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,report,sound,floor,lite}) => {
   const raw=[
     ['amaterasu','Amaterasu','Naruto','Black flames ignite on the target and keep burning.',.27,Infinity,22,.56,'blackfire','M4 12c5-8 11-8 16 0-5 8-11 8-16 0m8-4v8'],
     ['rasenshuriken','Wind Style: Rasen-Shuriken','Naruto','A thrown wind shuriken blooms into many cutting hits.',.61,1.94,32,.105,'windcut','M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z'],
     ['chidori','Chidori','Naruto','A concentrated lightning thrust pierces and shocks.',.49,1.49,21,9,'chidori','M14 2 5 14l6-1-1 9 9-14-6 1z'],
     ['sand_coffin','Sand Coffin','Naruto','Sand wraps around the target and immobilizes it for 32 seconds.',.43,32.43,33,9,'sand','M4 7l8-5 8 5-2 14H6zm3 0 10 3-9 4 9 3'],
-    ['planetary_devastation','Planetary Devastation','Naruto','A gravity core gathers debris and pulls targets into it.',.33,3.1,155,.20,'gravity','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM2 6l3 2m14 8 3 2'],
+    ['planetary_devastation','Planetary Devastation','Naruto','A gravity core gathers movable objects, pulls targets into orbit, then releases the mass.',.33,4.2,155,.20,'gravity','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM2 6l3 2m14 8 3 2'],
     ['gum_gum_gatling','Gum-Gum Gatling','One Piece','A burst of extending rubber fists hits in succession.',.26,1.84,28,.097,'gatling','M3 12h8l3-5h6v8h-6l-3-2H3m1 5h9'],
     ['shambles','Shambles','One Piece','ROOM swaps two targets: tap the dummy, then a prop or second subject.',.30,1.65,116,9,'swap','M4 7h15l-4-4m5 14H5l4 4M19 7l-4 4m-10 6 4-4'],
     ['slave_arrow','Slave Arrow','One Piece','Heart-shaped arrows petrify targets they strike for 32 seconds.',.58,32.58,25,9,'stone','M12 19 4 11C0 5 9 3 12 8c3-5 12-3 8 3zm4-13 5-3v5'],
     ['destructo_disc','Destructo Disc','Dragon Ball','A thin spinning energy disc slices through the target.',.55,1.60,22,9,'diskcut','M2 13c0-7 20-10 20-3s-20 10-20 3zm1 0h18'],
     ['special_beam_cannon','Special Beam Cannon','Dragon Ball','A spiraling beam pierces the target along a straight line.',.67,1.76,24,9,'beamshot','M3 6l18 12M3 12h18M3 18 21 6'],
-    ['spirit_bomb','Spirit Bomb','Dragon Ball','A gathered sphere descends into a large radial blast.',.98,2.27,82,9,'spirit','M12 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-8 18h16'],
-    ['hollow_purple','Hollow Purple','Jujutsu Kaisen','Red and Blue merge into Purple which tears through targets.',.66,1.88,37,9,'purple','M5 5l14 14m0-14L5 19m7-16a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
+    ['spirit_bomb','Spirit Bomb','Dragon Ball','A gathered sphere descends into a radial blast that scatters nearby props.',.98,2.27,82,9,'spirit','M12 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-8 18h16'],
+    ['hollow_purple','Hollow Purple','Jujutsu Kaisen','Red and Blue merge into Purple, sweeping through targets and movable props along its path.',.66,1.88,37,9,'purple','M5 5l14 14m0-14L5 19m7-16a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
     ['dismantle','Dismantle','Jujutsu Kaisen','A nearly invisible ranged cut lands without a visible projectile.',.24,.86,20,9,'dismantle','M3 20 20 3m-8 12 8-8'],
     ['malevolent_shrine','Malevolent Shrine','Jujutsu Kaisen','An open domain repeatedly cuts targets within its range for 32 seconds.',.51,32.51,127,.36,'shrine','M2 8 12 3l10 5H2m3 4 7-4 7 4H5m2 0v8m10-8v8M8 16h8'],
     ['unlimited_void','Unlimited Void','Jujutsu Kaisen','The domain overloads targets, leaving them unable to move for 32 seconds.',.66,32.66,100,.34,'void','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12h8m-4-4v8'],
@@ -243,6 +286,10 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       }
     }
     if(op==='gravity')gravity(q);
+    if((op==='spirit'||op==='purple')&&!q.worldAttempt){
+      q.worldAttempt=true;
+      if(worldImpact?.(q)>0&&!picked.length)report(q.name+' · environment hit');
+    }
     q.locked=picked;
     if(!picked.length){
       if(!area&&op!=='acid'){miss();if(!q.landed&&!q.miss)q.next=Math.min(q.next,q.age+.12);}

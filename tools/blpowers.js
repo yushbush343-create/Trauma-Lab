@@ -1303,15 +1303,8 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         return out;
       },
       findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, lite:()=>OPT.quality==='low'||OPT.perf==='weak',
-      gravity:q=>{
-        for(const p of PROPS){
-          if(p.fixed||p.type==='pool')continue;
-          const dx=q.x-p.x,dy=q.y-51-p.y,d=Math.hypot(dx,dy);
-          if(d<4||d>165)continue;
-          p.vx=clampv((p.vx||0)+dx/d*29,-180,180);p.vy=clampv((p.vy||0)+dy/d*170,-260,190);
-          if(Number.isFinite(p.av))p.av=clampv(p.av+.14,-8,8);
-        }
-      },
+      gravity:q=>window.BL_CANON_WORLD(q,PROPS),
+      worldImpact:q=>window.BL_CANON_WORLD(q,PROPS),
       report:s=>say(s,'info'),sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}},floor:()=>0
     });
   }

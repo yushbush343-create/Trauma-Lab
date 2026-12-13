@@ -27,3 +27,7 @@ Missed or rejected long single-target restraints now end promptly rather than di
 ## Signature per-contact material pass
 
 All 40 Signature moves now retain individual confirmed-contact times and live poses, rather than replacing the first hit with the last. Controller lifetimes follow actual contact and recovery; a whiff releases its controller promptly. Glass Dragon's layered frost shell and thaw, Force Brake's angular stasis planes, Borrowed Name's fixed glyph seal, and Bell of Tides' flowing droplets are newly differentiated procedural material effects. Focused checks cover per-target expiry and live pose tracking; device visuals remain unverified.
+
+## Environmental interaction pass
+
+Planetary Devastation now draws actual movable props into a tangential orbit and releases the captured mass in a separate phase. Spirit Bomb scatters nearby movable props with distance falloff; Hollow Purple sweeps a narrow corridor. These three native sandbox prop operations work independently of dummy contact and render local contact cues. Fixed objects and liquid pools are excluded; velocity and visual counts are bounded. No claim of destructible geometry or on-device performance is made.

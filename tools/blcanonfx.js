@@ -221,6 +221,18 @@ window.BL_CANON_FX = (() => {
             fill(c,[stone[0],stone[3],stone[4],stone[5]],'#6a5553',b);ink(c,[stone[1],stone[2],stone[3]],m.hot,.75,b*.65);});
         }
         globe(c,px,py,r*.78,{hot:'#f9a67b',mid:'#66434a',dark:'#120c1c'},t,b*.94);
+        // The following arcs are tied to actual movable props; decorative rocks remain separate.
+        for(const z of (q.worldMarks||[]).slice(0,q.lite?6:12)){
+          if(z.prop?.dead)continue;
+          const xx=z.prop?.x??z.x,yy=z.prop?.y??z.y;
+          if(q.worldPhase==='release'){
+            ink(c,[[xx,yy-z.r-9],[xx,yy+z.r]],m.hot,1.1,b*.62);
+          }else{
+            const th=Math.atan2(yy-py,xx-px),d=Math.hypot(xx-px,yy-py);
+            rim(c,px,py,d,m.hot,.85,b*.43,1,th-.48,th+.14);
+            ink(c,[[xx,yy],[lerp(xx,px,.17),lerp(yy,py,.17)]],m.mid,1.2,b*.68);
+          }
+        }
         for(let i=0;i<3;i++)rim(c,px,py,r*(1.08+i*.25),i%2?m.hot:m.mid,1.0,b*.51,.64,t*1.9+i,t*1.9+i+TAU*.72);break;}
       case 'gum_gum_gatling': {
         for(let i=0;i<(q.lite?8:11);i++){
@@ -282,10 +294,16 @@ window.BL_CANON_FX = (() => {
             streak(c,...q0,...q1,1.55,m,b*.72,j);
           }
         }
-        if(impact){
+        if(impact||q.worldContact){
+          const u=impact?E(elapsed/.6):E((t-at)/.6);
           light(c,x,y,32+100*u,m.mid,b*(1-u)*.89,.72);star(c,x,y,16+107*u,m.hot,b*(1-u)*.94,.54,9);
           for(let j=0;j<4;j++)rim(c,x,y,13+102*u+4*j,j%2?m.mid:m.hot,1.9,b*(1-u*.68),.62);
-          cluster(c,x,y,elapsed,72,m,b,'blast',q);
+          cluster(c,x,y,impact?elapsed:Math.max(0,t-at),72,m,b,'blast',q);
+          for(const z of (q.worldMarks||[]).slice(0,q.lite?6:12)){
+            const f=C(1-(t-z.t)*1.8),g=Math.atan2(z.y-y,z.x-x);
+            ink(c,[p(z.x,z.y,z.r*.6,g),p(z.x,z.y,z.r+20*(1-f),g)],m.hot,2,b*f);
+            rim(c,z.x,z.y,z.r+9*(1-f),m.mid,1.2,b*f,.64);
+          }
         }break;}
       case 'hollow_purple': {
         const k=S(t/.46),sx=x-96, d=36*(1-k),px=sx+235*S((t-.45)/.46);
@@ -301,6 +319,11 @@ window.BL_CANON_FX = (() => {
           for(let j=0;j<6;j++)streak(c,px-22-j*12,y+(j-2.5)*9,px+7,y+(j-2.5)*7,2.4,m,b*.83,j);
         }
         if(impact){light(c,hx,hy,85*u+17,m.mid,b*(1-u)*.92,.65);cluster(c,hx,hy,elapsed,77,m,b,'blast',q);slash(c,hx,hy,57+34*u,31,m,b*(1-u));}
+        for(const z of (q.worldMarks||[]).slice(0,q.lite?6:12)){
+          const f=C(1-(t-z.t)*1.7);
+          slash(c,z.x,z.y,z.r+15*(1-f),6,m,b*f);
+          streak(c,z.x-12,z.y,z.x+18+22*(1-f),z.y,1.7,m,b*f,3);
+        }
         break;}
       case 'dismantle': {
         if(impact){

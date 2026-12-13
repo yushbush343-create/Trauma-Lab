@@ -75,3 +75,26 @@ test('domain drops departed targets from active contact list',()=>{
  const a=world();a.LIST.find(p=>p.n==='Malevolent Shrine').cast(0,-110);a.advance(40);const n=a.actions.length;
  a.subjects[0].x=500;a.advance(40);assert.equal(a.actions.length,n);assert.equal(a.FX[0].locked.length,0);
 });
+
+test('native environment effects distinguish gravity, radial blasts, and horizontal sweeps',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const apply=window.BL_CANON_WORLD,p=(x,y)=>({x,y,vx:0,vy:0,av:0,R:8});
+ const q=(op,age=1)=>({op,x:0,y:-100,at:.5,age,dur:4.2,r:82});
+ const a=p(80,-151),f={...p(30,-151),fixed:true},g=q('gravity');
+ assert.equal(apply(g,[a,f]),1);assert.ok(a.vx<0&&a.vy!==0);assert.equal(f.vx,0);
+ g.age=3.9;apply(g,[a]);assert.ok(a.vy>0);const vy=a.vy;apply(g,[a]);assert.equal(a.vy,vy);
+ const left=p(-20,-100),right=p(20,-100),far=p(180,-100),s=q('spirit');
+ assert.equal(apply(s,[left,right,far]),2);assert.ok(left.vx<0&&right.vx>0);assert.equal(far.vx,0);
+ const v=right.vx;apply(s,[right]);assert.equal(right.vx,v);
+ const lane=p(75,-100),outside=p(0,-160);assert.equal(apply(q('purple'),[lane,outside]),1);assert.ok(lane.vx>0);assert.equal(outside.vx,0);
+ const many=Array.from({length:35},(_,i)=>p(i-17,-100)),m=q('spirit');assert.equal(apply(m,many),35);assert.ok(m.worldMarks.length<=12);
+});
+test('environment-only impact does not require an anatomical target',()=>{
+ const window={},LIST=[],FX=[];let step,calls=0;
+ vm.runInNewContext(read('tools/blcanon.js'),{window});
+ window.BL_INSTALL_CANON({LIST,mkFx(s){step=s;return FX},targets:()=>[],pose:o=>o,action:()=>false,gravity(){},
+ worldImpact(q){calls++;return window.BL_CANON_WORLD(q,[{x:10,y:-100,R:8}]);},report(){},sound(){},floor:()=>0});
+ LIST.find(p=>p.id==='canon_spirit_bomb').cast(0,-100);
+ for(let i=0;i<80;i++){const q=FX[0];q.age+=.025;step(q,.025);}
+ assert.equal(calls,1);assert.ok(FX[0].worldContact);assert.equal(FX[0].worldMarks.length,1);assert.ok(!FX[0].landed);
+});

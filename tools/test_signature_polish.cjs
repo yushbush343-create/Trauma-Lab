@@ -106,3 +106,20 @@ function releaseCheck(fx,assert){
  }
 }
 releaseCheck(signatures,assert);
+
+// All-power contact-art contract: geometry differs, is deterministic, bounded and contact-gated.
+function testAllSignatureDetails(fx,assert){
+ const captures=[];
+ for(const [key,d] of Object.entries(fx.data)){
+   const out=[],g={addColorStop(){}},state={};let depth=0;
+   const c=new Proxy(state,{get(o,p){return (...v)=>{for(const n of v)if(typeof n==='number')assert.ok(Number.isFinite(n),key);if(p==='save')depth++;if(p==='restore')depth--;out.push([p,...v]);if(p==='createLinearGradient')return g;};},set(o,p,v){if(typeof v==='number')assert.ok(Number.isFinite(v),key);return true;}});
+   assert.equal(fx.drawDetail(c,key,15,-70,.28,d.radius),true,key);
+   assert.ok(out.length>8&&out.length<600,key);assert.equal(depth,0,key);
+   const trace=JSON.stringify(out);captures.push(trace);out.length=0;
+   fx.drawDetail(c,key,15,-70,.28,d.radius);assert.equal(JSON.stringify(out),trace,key+' deterministic');
+   out.length=0;assert.equal(fx.drawDetail(c,key,15,-70,1.46,d.radius),false,key);assert.equal(out.length,0,key);
+   fx.draw(c,key,{x:15,y:-70,age:1.9,contact:1.62});assert.equal(out.length,0,key+' missed cast');
+ }
+ assert.equal(new Set(captures).size,40,'distinct geometry, not color swaps');
+}
+testAllSignatureDetails(signatures,assert);

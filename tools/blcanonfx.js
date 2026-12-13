@@ -156,6 +156,78 @@ window.BL_CANON_FX = (() => {
     }
     return close;
   }
+  // A second material layer, keyed to the actual move, with no additional gameplay hits.
+  function drawDetail(c,q){
+    const m=materials[q.key];if(!m||q.cancelled||q.superseded||!q.landed)return false;
+    const t=q.age,age=Math.max(0,t-(q.firstHit??q.at)),domain=q.key==='malevolent_shrine'||q.key==='unlimited_void';
+    if(domain){
+      const a=C((q.dur-t)*4);
+      c.save();
+      for(const v of (q.domainContacts||[]).slice(0,4)){
+        if(q.key==='malevolent_shrine'){
+          for(let j=0;j<2;j++){const g=t*1.7+j*PI;ink(c,[p(v.x,v.y,13,g-.3),p(v.x,v.y,23,g),p(v.x,v.y,13,g+.3)],m.mid,1.1,a*.68);}
+        }else{
+          const xx=v.bodyX??v.x,yy=(v.top??v.y-18)+8;
+          for(let j=0;j<3;j++){const z=(t*.8+j/3)%1;rim(c,xx,yy,5+z*11,m.hot,.7,a*(1-z)*.7,.65,j*2+t*.4,j*2+t*.4+.85);}
+        }
+      }
+      c.restore();return true;
+    }
+    if(age>=1.35)return false;
+    // Acid may land on a surface without a body. Environmental hits are drawn at real prop marks.
+    const contacts=q.key==='acid_spit'?(q.contacts||[]):q.key==='shambles'?[q.hit,q.other].filter(Boolean):[q.track||q.hit].filter(Boolean);
+    if(!contacts.length)return false;
+    const u=C(age/1.35),a=(1-u)*C(age*18+.18),d=12*u,drop=24*u*u;
+    c.save();c.lineCap='round';c.lineJoin='round';
+    for(const v of contacts.slice(0,4)){
+      const x=v.x,y=v.y;
+      const L=(v,k=m.hot,w=1,alpha=1)=>ink(c,v.map(([xx,yy])=>[x+xx,y+yy]),k,w,a*alpha);
+      const P=(v,k=m.mid,alpha=1)=>fill(c,v.map(([xx,yy])=>[x+xx,y+yy]),k,a*alpha);
+      const D=(xx,yy,r,k=m.mid,alpha=1,sy=1)=>oval(c,x+xx,y+yy,r,r*sy,k,a*alpha);
+      switch(q.key){
+        case 'amaterasu': // Black flame tongues peeling upward.
+          for(let i=0;i<4;i++){const xx=(i-1.5)*6,yy=-d-i%2*4;P([[xx-4,yy+7],[xx-6,yy-3],[xx+1,yy-13],[xx+4,yy-2],[xx+3,yy+7]],'#160a16');L([[xx-4,yy+7],[xx-6,yy-3],[xx+1,yy-13]],m.mid,.85);}break;
+        case 'rasenshuriken': // Tiny curved wind-cut trails.
+          for(let i=0;i<5;i++){const g=i*TAU/5+t*5;L(pts(10,z=>p(0,0,8+z*(14+d),g+z*.9)),m.hot,.9);}break;
+        case 'chidori': // Narrow branching contact discharge.
+          for(let i=0;i<4;i++){const g=i*TAU/4;L([p(0,0,2,g),p(0,0,8,g+.3),p(0,0,14,g-.2),p(0,0,21+d,g)],i%2?m.mid:m.hot,1.3);}break;
+        case 'sand_coffin': // Granular bands compact downward.
+          for(let i=0;i<6;i++){const xx=(i-2.5)*5;D(xx,7+drop*.4,1.8,m.hot,.8,.6);L([[xx-2,-4],[xx+1,2],[xx,7+drop*.4]],m.dark,.8);}break;
+        case 'planetary_devastation': // Curved inward-flowing pebble paths.
+          for(let i=0;i<4;i++){const g=i*TAU/4+t;L(pts(12,z=>p(0,0,24-z*16,g+z*.9)),m.mid,1.1);const [xx,yy]=p(0,0,20-d,g);P([[xx-3,yy],[xx+1,yy-3],[xx+3,yy+2]],m.dark);}break;
+        case 'gum_gum_gatling': // Distinct knuckle compression beats.
+          for(let i=0;i<4;i++){const xx=(i%2?1:-1)*(5+d*.5),yy=(i-1.5)*6;D(xx,yy,4,m.mid,.8,.68);L([[xx-2,yy-2],[xx+2,yy-2]],m.hot,1.2);}break;
+        case 'shambles': // Swap endpoint aperture corners.
+          for(let i=0;i<4;i++){const g=i*PI*.5+t*.9;L([p(0,0,9+d,g-.26),p(0,0,13+d,g),p(0,0,9+d,g+.26)],m.hot,1.3);}break;
+        case 'slave_arrow': // Stone facets spread around the touched point.
+          for(let i=0;i<4;i++){const g=i*PI*.5,[xx,yy]=p(0,0,6+d*.2,g);P([[xx-3,yy-4],[xx+3,yy-2],[xx+4,yy+4],[xx-2,yy+3]],'#77717a',.9);L([[xx-3,yy-4],[xx+3,yy-2]],'#e3dedb',.8);}break;
+        case 'destructo_disc': // Thin rotating tangent arc.
+          L(pts(16,z=>[Math.cos(z*PI*1.25-.3+t*5)*(18+d),Math.sin(z*PI*1.25-.3+t*5)*5]),m.hot,1.4);L([[-20,-1],[22+d,1]],m.mid,.8);break;
+        case 'special_beam_cannon': // Twin helical beam exit wake.
+          for(const k of [-1,1])L(pts(18,z=>[(z-.5)*(44+d),k*Math.sin(z*TAU*1.7-t*10)*5]),k>0?m.hot:m.mid,1.3);break;
+        case 'spirit_bomb': // Radially displaced blast fragments.
+          for(let i=0;i<6;i++){const g=i*TAU/6;L([p(0,0,8+d,g),p(0,0,18+d*2,g)],m.hot,1.7);const [xx,yy]=p(0,0,23+d,g);D(xx,yy,1.6,m.mid);}break;
+        case 'hollow_purple': // Opposing attraction/repulsion wakes.
+          for(const k of [-1,1])L(pts(14,z=>[k*(5+z*(24+d)),Math.sin(z*PI)*k*10]),k<0?'#729cff':'#f67b9d',1.7);L([[-20,0],[24+d,0]],m.hot,1.1);break;
+        case 'dismantle': // Brief, nearly invisible cut edge only.
+          L([[-10,-7],[0,0],[11,8]],m.hot,.6,.55);break;
+        case 'star_finger': // Two parallel narrow contact traces.
+          for(const k of [-1,1]){L([[-18,k*3],[4,k*2],[10+d*.4,k*2]],m.hot,1.15);D(5,k*2,1.5,m.mid);}break;
+        case 'emerald_splash': // Angular green shard scatter.
+          for(let i=0;i<5;i++){const g=i*TAU/5,[xx,yy]=p(0,0,8+d,g);P([[xx-3,yy],[xx,yy-6],[xx+4,yy],[xx,yy+4]],m.mid);L([[xx,yy-6],[xx+4,yy],[xx,yy+4]],m.hot,.8);}break;
+        case 'ice_ball': // Crystalline frost branches spread over contact.
+          for(let i=0;i<6;i++){const g=i*TAU/6;L([[0,0],p(0,0,8+d*.5,g),p(0,0,13+d,g)],m.hot,1.15);L([p(0,0,8,g),p(0,0,12,g+.32)],m.mid,.9);}break;
+        case 'bloodbending': // Non-injuring inward joint-tension lines.
+          for(let i=0;i<4;i++){const g=i*PI*.5;L([p(0,0,18,g-.24),p(0,0,8,g),p(0,0,18,g+.24)],m.mid,1.0);}break;
+        case 'force_lightning': // Repeated forked electrical wake.
+          for(let i=0;i<3;i++){const yy=(i-1)*7;L([[-18-d,yy],[-6,yy+4],[0,yy-2],[11+d,yy]],m.hot,1.1);L([[0,yy-2],[6,yy-8]],m.mid,.8);}break;
+        case 'acid_spit': // Viscous descending droplets, no flame.
+          for(let i=0;i<4;i++){const xx=(i-1.5)*5,yy=4+drop+i%2*3;L([[xx,-4],[xx+1,2],[xx,yy]],m.mid,1.9);D(xx,yy,2,m.hot,.9,1.65);}break;
+        default:c.restore();return false;
+      }
+    }
+    c.restore();return true;
+  }
   function draw(c,q){
     const m=materials[q.key];if(!m||q.superseded||q.cancelled)return false;
     const {x,y,age:t,at,dur,key}=q,h=q.track||q.hit;
@@ -509,6 +581,7 @@ window.BL_CANON_FX = (() => {
         if(impact){star(c,hx,hy,9+(Math.sin(t*14)*.5+.5)*6,m.hot,b*.86,t,6);smoke(c,hx,hy-6,26,t,m.dark,b*.37,8);cluster(c,hx,hy,elapsed,42,m,b,'electric',q);}
         break;}
     }
+    drawDetail(c,q);
     // Render at most the last two real gameplay contacts; never invent a hit on a miss.
     if(m.harm && q.marks?.length){
       for(const hit of q.marks.slice(-2)){
@@ -520,5 +593,5 @@ window.BL_CANON_FX = (() => {
     }
     c.restore();return true;
   }
-  return Object.freeze({materials,draw});
+  return Object.freeze({materials,draw,drawDetail});
 })();

@@ -79,3 +79,17 @@ test('domain boundary follows native radius, with distinct occupant cues and no 
   assert.ok(closing.lines.includes('#e9d7f0'),key+' domain collapse');
  }
 });
+
+test('all 21 canon moves have individual bounded contact detail, with no effect on a miss',()=>{
+ const fx=load(),captures=[];
+ for(const key of keys){
+   const out=[],state={},g={addColorStop(){}},v={x:10,y:-90,bodyX:10,top:-130};let depth=0;
+   const c=new Proxy(state,{get(o,p){return (...a)=>{for(const n of a)if(typeof n==='number')assert.ok(Number.isFinite(n),key);if(p==='save')depth++;if(p==='restore')depth--;out.push([p,...a]);if(p==='createRadialGradient'||p==='createLinearGradient')return g;};},set(o,p,v){if(typeof v==='number')assert.ok(Number.isFinite(v),key);return true;}});
+   const q={key,age:.78,at:.5,firstHit:.5,dur:14.5,landed:true,hit:v,track:v,other:{x:50,y:-90},contacts:[v],domainContacts:[v]};
+   assert.equal(fx.drawDetail(c,q),true,key);assert.equal(depth,0,key);
+   assert.ok(out.length>4&&out.length<600,key);const trace=JSON.stringify(out);captures.push(trace);out.length=0;
+   fx.drawDetail(c,q);assert.equal(JSON.stringify(out),trace,key+' deterministic');out.length=0;
+   assert.equal(fx.drawDetail(c,{...q,landed:false}),false,key);assert.equal(out.length,0,key);
+ }
+ assert.equal(new Set(captures).size,21,'distinct geometry, not color swaps');
+});

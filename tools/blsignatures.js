@@ -332,9 +332,107 @@ window.BL_SIGNATURES = (() => {
     }
   }
   // One cast animation, independent live material layers for each confirmed body.
+  // Individual contact signatures: material geometry, not an extra generic explosion.
+  // Local coordinates follow the confirmed point; these do not apply additional damage.
+  function drawDetail(c,key,x,y,t,r){
+    if(!data[key]||t<0||t>=1.45)return false;
+    const u=clamp(t/1.45),a=(1-u)*clamp(t*18+.18),s=r/20,[d,m,h]=palettes[data[key].material];
+    const L=(v,k=h,w=1,alpha=1)=>line(c,v.map(([px,py])=>[x+px*s,y+py*s]),k,w,a*alpha);
+    const P=(v,k=m,alpha=1)=>shape(c,v.map(([px,py])=>[x+px*s,y+py*s]),k,a*alpha);
+    const D=(px,py,r0,k=m,alpha=1,sy=1)=>disk(c,x+px*s,y+py*s,r0*s,k,a*alpha,sy);
+    const Q=(px,py,r0,g)=>facet(c,x+px*s,y+py*s,r0*s,g,[d,m,h],a);
+    const B=(px,py,w,h0,k=m)=>box(c,x+px*s,y+py*s,w*s,h0*s,k,a);
+    const drift=12*u,drop=24*u*u;
+    c.save();c.lineCap='round';c.lineJoin='round';
+    switch(key){
+      case 'meteor_palm': // Collimated beam heat ribbons.
+        for(let i=0;i<5;i++){const yy=(i-2)*4;L([[-25-drift,yy],[-7,yy*.55],[6+drift,yy*.25]],m,2,.65);L([[-18,yy*.55],[8+drift,yy*.18]],h,.8);}break;
+      case 'eight_gates': // Alternating compressed air strikes.
+        for(let i=0;i<4;i++){const v=i*5+drift,yy=(i%2?1:-1)*(4+v*.24);L([[-v,yy],[-v+5,0],[-v, -yy]],i%2?m:h,2.1);}break;
+      case 'folding_sky': // Inward-folded planes with displaced edges.
+        for(let i=0;i<3;i++){const g=i*tau/3;const v=[pc(0,0,8+drift,g),pc(0,0,22-drift*.7,g+.38),pc(0,0,12,g+1.2)];P(v,d,.6);L(v,h,1.2);}break;
+      case 'shadow_relay': // Three dissipating clone strike silhouettes.
+        for(let i=0;i<3;i++){const dx=(i-1)*(10+drift),dy=-5-i*3;D(dx,dy-5,2.8,h,.7);L([[dx,dy],[dx-3,dy+8],[dx-8,dy+11]],m,2);L([[dx,dy+1],[dx+6,dy+3]],h,1.2);}break;
+      case 'ember_forms': // Tiger-claw flame tongues.
+        for(let i=0;i<3;i++){const xx=(i-1)*7;P([[xx-4,9],[xx+2,-5-drift],[xx+5,-10-drift],[xx+7,1],[xx+2,10]],m);L([[xx,7],[xx+3,-3-drift]],h,1.2);}break;
+      case 'panel_break': // Crossed dark crescents.
+        for(const k of [-1,1]){P([[-19,-k*9],[0,-k*2],[22,k*9],[3,k*2]],d,.9);L([[-19,-k*9],[0,-k*2],[22,k*9]],h,1.15);}break;
+      case 'roulette_mark': // Coin-shaped fuse ejects hot chips.
+        D(0,0,7+drift*.15,d,1,.48);L([[-5,-2],[5,-2],[3,2],[-4,2]],h,1);for(let i=0;i<5;i++){const [px,py]=pc(0,0,8+drift,i*tau/5);Q(px,py+drop*.25,3,i);}break;
+      case 'transmute_grid': // Closing masonry teeth.
+        for(let i=0;i<4;i++){const xx=(i-1.5)*8;P([[xx-4,-16],[xx+3,-16],[xx+4,-5+u*4],[xx-3,-3+u*4]],m);L([[xx-4,-16],[xx+4,-5+u*4]],h);P([[xx-4,15],[xx+4,15],[xx+2,6],[xx-3,3]],d);}break;
+      case 'orbit_fist': // Repeated knuckle-pad impressions.
+        for(let i=0;i<4;i++){const g=-.8+i*.52,px=8*Math.cos(g)+drift,py=12*Math.sin(g);D(px,py,4.4,m,.7,.75);L([[px-2,py-2],[px+2,py-2]],h,1);}break;
+      case 'silent_decree': // Mouth-like closing command bars, no wound.
+        for(let i=0;i<3;i++){const xx=(i-1)*7;L([[xx-3,-9],[xx,0],[xx+3,-9]],h,1.4);L([[xx-3,9],[xx,0],[xx+3,9]],m,1.4);}break;
+      case 'force_brake': // Sheared rectangular stasis planes.
+        for(let i=0;i<3;i++){const xx=(i-1)*11;L([[xx-6,-13],[xx+3,-16],[xx+7,12],[xx-2,15],[xx-6,-13]],i%2?h:m,1.1);}break;
+      case 'mirror_hall': // Reversed specular shards.
+        for(let i=0;i<5;i++){const g=i*tau/5;const [xx,yy]=pc(0,0,9+drift,g);Q(xx,yy,8,g+pi);L([[xx-3,yy-5],[xx+3,yy+4]],h,.7);}break;
+      case 'kaiju_crown': // Axial blue heat wake and incandescent plates.
+        for(let i=0;i<3;i++){const yy=(i-1)*8;P([[-27-drift,yy-3],[-4,yy*.4],[15+drift,yy*.25],[-4,yy+2]],m,.72);L([[-22,yy],[16+drift,yy*.25]],h,1.4);}break;
+      case 'wizard_return': // Connected spell knots.
+        L([[-23,-6],[-12,3],[-3,-4],[6,4],[16,-3]],m,2.3);for(let i=0;i<4;i++){D(i*9-12,Math.sin(i*2)*4,2.5+u,h,.85);}break;
+      case 'inversion_lane': // Backward-travelling trace fragments.
+        for(let i=0;i<4;i++){const xx=17-i*9-drift;L([[xx+6,-2],[xx,0],[xx+6,2]],h,1.25);D(xx,0,1.3,d);}break;
+      case 'painted_tunnel': // Torn painted edge, not a wound decal.
+        for(let i=0;i<5;i++){const xx=(i-2)*7;P([[xx-3,-9],[xx+2,-8],[xx+4,8+drop],[xx,5+drop]],d,.8);L([[xx-3,-9],[xx,5+drop]],m,1.1);}break;
+      case 'rubber_receipt': // Coiled elastic folds returning to rest.
+        for(let i=0;i<3;i++)L(curve(13,v=>[(v-.5)*35,(i-1)*5+Math.sin(v*tau*2-t*9)*(6-4*u)]),i%2?m:h,1.7);break;
+      case 'pocket_piano': // Falling ivory keys and cabinet chips.
+        for(let i=0;i<5;i++){const xx=(i-2)*5;B(xx,-7+drop+i%2*4,3,8,i%2?d:h);Q(xx+4,8+drop,3,i*.9);}break;
+      case 'kitchen_comet': // Metallic pan-edge recoil.
+        for(let i=0;i<3;i++){const rr=7+i*5+drift;L(curve(12,v=>[Math.cos(v*pi*1.2-.5)*rr,Math.sin(v*pi*1.2-.5)*rr*.56]),i%2?m:h,1.5);}break;
+      case 'comic_mute': // Comic pause placard fragments, no trauma cue.
+        P([[-13,-11],[13,-11],[13,4],[-13,4]],h,.8);L([[-9,-6],[9,-6]],d,1.6);B(-5,-3,2,4,d);B(3,-3,2,4,d);break;
+      case 'portal_pinch': // Two offset aperture edges.
+        for(let i=0;i<2;i++){const xx=(i?1:-1)*(9+drift);L(curve(18,v=>[xx+Math.cos(v*tau)*4,Math.sin(v*tau)*14]),i?h:m,2);}break;
+      case 'savepoint': // Restorative four-point glints.
+        for(let i=0;i<4;i++){const g=i*pi*.5,xx=Math.cos(g)*(7+drift),yy=Math.sin(g)*(7+drift);P([[xx,yy-5],[xx+2,yy],[xx,yy+5],[xx-2,yy]],h,.9);}break;
+      case 'rail_dash': // Armor speed fins.
+        for(let i=0;i<4;i++){const yy=(i-1.5)*5;P([[-21-drift,yy-2],[8+drift,yy],[0,yy+3]],m,.8);L([[-15,yy],[8+drift,yy]],h,.8);}break;
+      case 'hex_notes': // Syncopated musical-note stems.
+        for(let i=0;i<3;i++){const xx=(i-1)*10,yy=-i*4;D(xx,yy+5,3,m,.9,.68);L([[xx+2,yy+5],[xx+2,yy-8],[xx+8,yy-5]],h,1.4);}break;
+      case 'pixel_stack': // Pixel rows break apart.
+        for(let i=0;i<7;i++){const xx=(i%4-1.5)*6+(i%2?drift:-drift),yy=Math.floor(i/4)*6+drop;B(xx,yy,5,5,m);B(xx,yy,5,1,h);}break;
+      case 'redline_vault': // Speed-force zigzag return streaks.
+        for(let i=0;i<3;i++){const yy=(i-1)*7;L([[-23-drift,yy],[-6,yy-3],[0,yy+4],[8,yy-3],[20,yy]],i%2?m:h,1.6);}break;
+      case 'prism_construct': // Hard-light cage corners.
+        for(let i=0;i<4;i++){const g=i*pi*.5,rr=12+drift,pt=pc(0,0,rr,g);L([pc(0,0,rr,g-.4),pt,pc(0,0,rr,g+.4)],h,2);P([pt,pc(0,0,rr-5,g-.25),pc(0,0,rr-5,g+.25)],m,.5);}break;
+      case 'magnet_yoke': // Polar metal clamp jaws.
+        for(const k of [-1,1]){P([[k*15,-10],[k*7,-8],[k*5,9],[k*14,12]],d);L([[k*15,-10],[k*7,-8],[k*5,9]],h,2);for(let i=0;i<3;i++)D(k*11,i*5-5,1.2,m);}break;
+      case 'elastic_rebound': // Two snapping tension cords.
+        for(const k of [-1,1])L(curve(18,v=>[k*(5+v*(21+drift)),Math.sin(v*tau*1.5-t*8)*5*(1-u)]),h,2);break;
+      case 'thunder_caption': // Jagged magic lightning branches.
+        for(let i=0;i<5;i++){const g=i*tau/5;L([pc(0,0,3,g),pc(0,0,9,g+.25),pc(0,0,14,g-.15),pc(0,0,20+drift,g)],i%2?m:h,1.6);}break;
+      case 'ornithopter_wake': // Paired directional pressure foils.
+        for(const k of [-1,1]){L(curve(18,v=>[(v-.5)*44,k*(5+Math.sin(v*pi)*9+drift*.4)]),m,2);L(curve(18,v=>[(v-.5)*38,k*(9+Math.sin(v*pi)*7+drift*.4)]),h,.8);}break;
+      case 'borrowed_name': // Fixed inscribed name strokes.
+        for(let i=0;i<4;i++){const xx=(i-1.5)*7;L([[xx-2,5],[xx-2,-5],[xx+2,-1],[xx+2,5],[xx-2,2]],h,1.1);}break;
+      case 'clockwork_hour': // Receding gear teeth and a reverse hand.
+        for(let i=0;i<8;i++){const g=i*tau/8-t*2;L([pc(0,0,11,g),pc(0,0,15,g),pc(0,0,15,g+.18)],m,1.8);}L([[0,0],pc(0,0,10,-t*5)],h,1.5);break;
+      case 'farshore_gate': // Stone doorway edges displaced sideways.
+        for(const k of [-1,1]){const xx=k*(12+drift);P([[xx-3,-15],[xx+3,-15],[xx+3,15],[xx-3,15]],d);for(let i=0;i<4;i++)L([[xx-3,i*7-12],[xx+3,i*7-12]],h,.9);}break;
+      case 'paper_constellation': // Folded paper darts with visible creases.
+        for(let i=0;i<5;i++){const g=i*tau/5;const [xx,yy]=pc(0,0,9+drift,g);const v=[[xx-5,yy-3],[xx+6,yy],[xx-4,yy+4]];P(v,h,.86);L([[xx-2,yy],[xx+6,yy]],d,.8);}break;
+      case 'foxfire_parade': // Floating split blue flame tips.
+        for(let i=0;i<4;i++){const xx=(i-1.5)*7,yy=-drift-i%2*3;P([[xx-3,yy+7],[xx-4,yy],[xx,yy-8],[xx+4,yy-1],[xx+2,yy+7]],m);P([[xx,yy+4],[xx,yy-4],[xx+2,yy+1]],h);}break;
+      case 'moon_rabbit': // Pestle impact and lunar dust.
+        P([[-8,-16],[7,-16],[9,1],[-10,1]],d);L([[-7,1],[8,1]],h,2.2);for(let i=0;i<5;i++)D((i-2)*(5+drift*.5),4+drop*.4,1.6,m,.8);break;
+      case 'bell_of_tides': // Curved water sheet and downward rivulets.
+        for(let i=0;i<3;i++)L(curve(18,v=>[(v-.5)*44,Math.sin(v*pi)*8+i*4+drop*.5]),i%2?m:h,2);for(let i=0;i<4;i++)D((i-1.5)*8,9+drop,1.6,h,.8,1.7);break;
+      case 'bargain_thread': // Crossing golden braid.
+        for(let i=0;i<3;i++)L(curve(18,v=>[(v-.5)*36,Math.sin(v*tau*2+i*tau/3+t*3)*5]),i%2?m:h,1.3);break;
+      case 'glass_dragon': // Fan of ice needles growing out of frost.
+        for(let i=0;i<6;i++){const g=-1.15+i*.46;const [xx,yy]=pc(0,0,7+drift,g);Q(xx,yy,6+u*5,g);L([[0,0],[xx,yy]],h,.75);}break;
+      default:c.restore();return false;
+    }
+    c.restore();return true;
+  }
   function paintContact(c,key,d,hit,pt,t,tHit){
     const elapsed=t-tHit;if(elapsed<0||elapsed>d.duration+d.aftermath)return;
     c.save();c.lineJoin='round';c.lineCap='round';
+    drawDetail(c,key,pt.x,pt.y,elapsed,d.radius);
     if(d.duration&&elapsed<d.duration){
       const a=.86*clamp(elapsed*9+.15)*clamp((d.duration-elapsed)*4);
       const release=smooth((elapsed-d.duration+.8)/.8);
@@ -707,5 +805,5 @@ window.BL_SIGNATURES = (() => {
     }
     c.restore();
   }
-  return Object.freeze({data,draw,hit,elementReaction,drawReaction,EXTENDED_CONTROL_SECONDS});
+  return Object.freeze({data,draw,drawDetail,hit,elementReaction,drawReaction,EXTENDED_CONTROL_SECONDS});
 })();

@@ -51,3 +51,7 @@ Sand Coffin settles into a compressed shell with stable seams and slumps into fa
 ## Domain occupancy and dissolution pass
 
 Malevolent Shrine and Unlimited Void show the actual circular gameplay radius. Confirmed occupant cues update between damage ticks and stop when the target leaves or disappears; historical hit records no longer drive stale body overlays. Shrine cut flashes follow native cut marks; Void's sensory signal fragments do not imply petrification or injury. Both fields visually collapse near the end of the existing 14-second active window. The native damage and duration are unchanged. Focused source tests pass; Android runtime remains unverified.
+
+## 61-power individual contact-art pass
+
+Every Signature and Canon move has its own hand-authored, deterministic geometry in the confirmed-contact phase, with a bounded 1.45s/1.35s extra visual layer (domain cues use live occupancy). Existing cast, native damage, material aftermath and 14-second controls remain in place. Utility moves use non-injury geometry. Acid contact art requires an actual body contact, domain art requires current occupants, and Shambles uses both endpoints. This is a full-catalog visual pass, not 61 new native mechanics. The geometry checks cover all 61 and miss gating; final device visuals and frame pacing are unverified.

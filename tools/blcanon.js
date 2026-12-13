@@ -19,7 +19,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     ['unlimited_void','Unlimited Void','Jujutsu Kaisen','The domain overloads targets, leaving them unable to move for 32 seconds.',.66,32.66,100,.34,'void','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12h8m-4-4v8'],
     ['star_finger','Star Finger','JoJo’s Bizarre Adventure','Two Stand fingers extend abruptly and pierce.',.43,1.30,23,9,'finger','M3 10h12V7h6v4h-7l-1 3h8v4h-7l-3-3H3'],
     ['emerald_splash','Emerald Splash','JoJo’s Bizarre Adventure','An expanding volley of emerald shards pierces the target.',.44,1.76,31,.14,'emerald','M3 7l4-4 4 4-4 6zm10 6 4-4 4 4-4 6z'],
-    ['ice_ball','Ice Ball','Mortal Kombat','Sub-Zero’s moving ice ball freezes the whole target for 32 seconds.',.59,32.59,23,9,'ice','M12 2v20M3 7l18 10M3 17 21 7m-9 0 5 5-5 5-5-5z'],
+    ['ice_ball','Ice Ball','Mortal Kombat','Sub-Zero’s ice projectile encases the body for 32 seconds; sustained cold causes progressive extremity frostbite.',.59,32.59,23,9,'ice','M12 2v20M3 7l18 10M3 17 21 7m-9 0 5 5-5 5-5-5z'],
     ['bloodbending','Bloodbending','Avatar: The Last Airbender','Takes control of the dummy’s limbs without a projectile.',.39,32.39,24,.11,'blood','M12 2c2 6 7 8 7 13a7 7 0 0 1-14 0c0-5 5-7 7-13zm-4 14c1 2 2 3 4 3'],
     ['force_lightning','Force Lightning','Star Wars','Sustained blue branches shock and burn the target.',.23,2.77,34,.24,'lightning','M13 2 7 11h6l-4 11 11-14h-7z'],
     ['acid_spit','Acid Spit','Mortal Kombat','Spits acid that clings, pits tissue and armor, and corrodes props.',.48,32.48,23,.29,'acid','M3 13h11m-5-4 5 4-5 4m10-9c2 4 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5 4-9']
@@ -222,10 +222,10 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     if(q.age<q.next)return;
     q.next+=q.interval;
     const {op,x,y,r}=q, area=['gravity','spirit','shrine','void','purple'].includes(op);
-    let picked=q.locked.filter(o=>pose(o,false));
+    let picked=q.locked.filter(o=>{const p=pose(o,false);return p&&(!area||Math.hypot(p.x-x,p.y-y)<=r);});
     if(area||!q.landed||op==='acid'){
       const seen=new Set(picked.map(o=>o.bd||o.seg));
-      const ts=op==='acid'?(q.age<q.at+.31?targets(x,y,r,op):[]).concat(q.pool?targets(q.pool.x,q.pool.y,15,op):[]):targets(x,y,r);
+      const ts=op==='acid'?(q.age<q.at+.31?targets(x,y,r,op):[]).concat(q.pool?targets(q.pool.x,q.pool.y,Math.min(46,15+31*ease((q.age-q.at)/.75)),op):[]):targets(x,y,r);
       for(const o of ts){
         if(seen.has(o.bd||o.seg))continue;
         seen.add(o.bd||o.seg);picked.push(o);
@@ -241,9 +241,11 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     let hits=0;
     for(const o of picked){
       if(op==='void'&&q.controlled?.has(o.bd||o.seg))continue;
-      const effect=action(o,op,q.hits,q);
+      q.perBody??=new Map();
+      const body=o.bd||o.seg,count=q.perBody.get(body)||0;
+      const effect=action(o,op,count,q);
       if(effect){
-        hits++;
+        q.perBody.set(body,count+1);hits++;
         if(op==='void'){q.controlled??=new Set();q.controlled.add(o.bd||o.seg);}
         const a0=typeof effect==='object'?effect:pose(o,false);
         if(a0&&q.marks){q.marks.push({x:a0.x,y:a0.y,t:q.age});if(q.marks.length>6)q.marks.shift();}

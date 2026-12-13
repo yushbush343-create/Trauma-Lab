@@ -809,7 +809,25 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     const SIGFX=mkFx((q,dt)=>{
       if(dt<=0)return;
       return inBody(q.o.bd,()=>{
-        if(!segs.includes(q.o.seg)||q.o.seg.gone||q.o.bd.caged||V.dead)return true;
+        if(!segs.includes(q.o.seg)||q.o.seg.gone||!q.o.seg.connected||q.o.bd.caged||V.dead||OPT.god)return true;
+        if(q.age>=q.dur)return true;
+        if(q.kind==='frostbite'){
+          if(q.age<q.next)return;
+          q.next+=2.5;
+          const s=q.o.seg,sp=clampv(q.sp,0,s.len),level=Math.min(3,Math.floor(q.age/9));
+          hurt(s,sp,0,1.4+level*1.6);
+          if(level>q.level){q.level=level;addWound(s,{type:'bruise',s:sp,w:0,r:1.8+level*.9,ang:.2,z:zOf(s),abr:0});}
+          return;
+        }
+        if(q.kind==='drenched'){
+          if(q.age<q.next)return;
+          q.next+=.22;
+          V.rise=Math.min(V.rise||0,.40);V.riseCD=Math.max(V.riseCD||0,T+.25);
+          for(const l of segs)if(l.connected&&!l.gone&&l.kind==='foot')for(const i of [l.a,l.b]){
+            const p=P[i];if(p&&p.y>-9)p.px=p.x+(p.px-p.x)*1.08;
+          }
+          return;
+        }
         if(q.kind==='hold'||q.kind==='slow'){
           if(q.kind==='hold'){
             for(let i=0;i<q.pose.length&&i<P.length;i++){
@@ -843,14 +861,25 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(q.kind==='release'){react(q.o,q.dir,-.24,Math.max(147,q.n),'push');return true;}
         if(q.kind==='rebound'){react(q.o,-q.dir,-.19,q.n*.94,'spin');return true;}
         if(q.kind==='scorch'){
-          const s=q.o.seg,l=toLocal(s,q.o.x,q.o.y);
-          burnHit(s,clampv(l.s,0,s.len),0,q.n,zOf(s),false);
+          const s=q.o.seg;
+          burnHit(s,clampv(q.sp??(q.o.t??.5)*s.len,0,s.len),0,q.n,zOf(s),false);
         }else signatureBruise(q.o,q.n, q.kind==='beat'?.64:.44, q.tick);
         q.tick++;
         q.next+=q.interval;
         if(q.tick>=q.count)return true;
       });
-    },()=>{});
+    },(c,q)=>{
+      if(q.kind!=='frostbite'&&q.kind!=='drenched')return;
+      const p=locate(q.o);if(!p)return;
+      const u=Math.min(1,q.age/27),a=clampv((q.dur-q.age)*2,0,1);
+      c.save();c.globalAlpha=.75*a;
+      if(q.kind==='frostbite'){
+        c.fillStyle=u>.65?'#384861':'#87bbd1';c.beginPath();c.ellipse(p.x,p.y,3.5+u*4,2.2+u*2.3,0,0,TAU);c.fill();
+        c.strokeStyle='#d9fbff';c.lineWidth=.8;
+        for(let i=0;i<5;i++){const g=i*TAU/5;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+Math.cos(g)*7,p.y+Math.sin(g)*6);c.stroke();}
+      }else{c.fillStyle='#a5e5ef';for(let i=0;i<5;i++){const v=(q.age*1.2+i*.2)%1;c.beginPath();c.ellipse(p.x+(i-2)*3,Math.min(0,p.y+v*16),.8,1.8,0,0,TAU);c.fill();}}
+      c.restore();
+    });
     const motorSignature=new WeakMap(), sigMuscleBase=muscleBase;
     muscleBase=function signaturesMuscles(j){
       const base=sigMuscleBase.apply(this,arguments),a=motorSignature.get(segs[j.p]),b=motorSignature.get(segs[j.c]);
@@ -878,12 +907,14 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           hurt(s,sp,w,8+n*.55);
         }else if(mode==='burn'||mode==='scorch'){
           burnHit(s,sp,w,n,zOf(s),false);
-          if(mode==='scorch')limitRecord({o,kind:mode,n:n*.62,next:.31,interval:.32,count:4,dur:1.5});
+          if(mode==='scorch'){const long=['ember_forms','kaiju_crown','foxfire_parade'].includes(k.key);limitRecord({o,sp,kind:mode,n:n*(long?.33:.62),next:.31,interval:long?.72:.32,count:long?8:4,dur:long?6.2:1.5});}
         }else if(mode==='barrage'||mode==='beat'){
           const count=mode==='beat'?3:k.key==='eight_gates'?8:k.key==='shadow_relay'||k.key==='kitchen_comet'?3:6;
           signatureBruise(o,n*.40,.68);
           limitRecord({o,kind:mode,n:n/(mode==='beat'?2.3:3.6),count:count-1,next:.09,interval:mode==='beat'?.18:.085,dur:1.20});
           react(o,k.key==='eight_gates'?.17:dir,-.32,n*2.3,'push');
+        }else if(mode==='frostbite'||mode==='drenched'){
+          if(!SIGFX.some(q=>q.kind===mode&&q.o.seg===s&&q.o.bd===o.bd))limitRecord({o,kind:mode,sp,dur:n,next:mode==='frostbite'?2.5:.22,level:0});
         }else if(mode==='lock'||mode==='freeze'){
           const isArm=['uarm','farm','hand'].includes(s.kind),isLeg=['thigh','shin','foot'].includes(s.kind);
           for(const sg of segs){
@@ -1219,6 +1250,10 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           if(tick===0||tick===5)canonRecoil(s,tick===5?177:94,-35,.38);
           else hitPush(s,.5,.54,-.09,23);break;
         case 'ice':
+          for(const l of segs.filter(z=>z.connected&&!z.gone&&['hand','foot'].includes(z.kind)&&!z.pros)){
+            const a=P[l.a],b=P[l.b];if(!a||!b)continue;
+            sig({...hit0,seg:l,t:.5,x:(a.x+b.x)/2,y:(a.y+b.y)/2},'frostbite',hold,origin);
+          }
           return sig(hit0,'hold',hold,origin);
         case 'blood':{
           V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.45);

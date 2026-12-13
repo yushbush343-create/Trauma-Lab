@@ -582,7 +582,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
       const start=FX.length;
       s.cast(spec,x,y);
       const end=FX.slice(Math.max(0,start-12)).reduce((m,q)=>q.spec.castState===k?Math.max(m,q.dur):m,s.contact+.4);
-      addFx({spec,controller:true,x,y,contact:s.contact,resolveEnd:end+.13,dur:Math.max(end+.13,signatures?1.70:0,sig?.duration?s.contact+sig.duration+.55:0)});
+      addFx({spec,controller:true,x,y,contact:s.contact,resolveEnd:end+.13,dur:Math.max(end+.13,signatures?1.70:0,sig?s.contact+sig.duration+sig.aftermath+1:0)});
       sound(s.style===3?'tick':'whoosh',.28);
     }});
   }

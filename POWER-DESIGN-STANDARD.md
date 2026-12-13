@@ -15,3 +15,7 @@ Ronald’s direction (2026-12-13): this applies to the 40 Signature moves, the 2
 - Apply the same standard to the entire existing catalog of 40 Signature and 21 Canon moves, not only newly added powers. Keep utility powers non-damaging when the source calls for it. Strong damaging powers must cause clear native body consequences, not just cosmetic effects.
 - Sustained controls and domains should be 30 seconds or longer where appropriate; use natural short durations for immediate attacks. Give residual materials appropriate lifetimes and reset them safely.
 - Put extra effort into source-faithful motion, texture, shape, damage feedback and mobile readability. Test hit, miss, repeat, expiry, reset and performance; do not label a power complete solely because its animation renders. Keep changes on chatbbt, not main.
+
+## Material consequence implementation (source pass)
+
+All 40 Signature moves have individually tuned impact and bounded material aftermath. Ice Ball and Glass Dragon use newly authored cold spray and a native progressive frostbite status. Bell of Tides has a separate drenched state. Heat damage follows the attached contact point. Canon area ticks check live positions; acid pool detection grows with its footprint. Build regenerates HTML before power regression tests and APK packaging. For direct browser use or local builds, run `python3 tools/build_guns.py` first. On-device visual validation is still required.

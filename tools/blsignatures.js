@@ -39,13 +39,16 @@ window.BL_SIGNATURES = (() => {
     ['paper_constellation','The Paper Magician: animated paper folds','A fan of folded paper opens multiple shallow cuts without a heavy impact',[['crosscut',3.6],['slice',2.8],['slice',2.2]],'paper',18],
     ['foxfire_parade','Kitsune folklore: floating foxfire','Cold-looking foxfire clings and deals distinct successive burns',[['scorch',12.5]],'foxfire',18],
     ['moon_rabbit','Moon Rabbit folklore: lunar pestle and mortar','The pestle bruises hard and launches the dummy above the mortar',[['crush',27],['lift',199]],'mortar',22],
-    ['bell_of_tides','Ryūjin folklore: the tide jewels','The first tide crushes the contact point and the return current rolls the body back',[['crush',24],['rebound',163]],'water',23],
+    ['bell_of_tides','Ryūjin folklore: the tide jewels','The first tide crushes, then the return current rolls the body back and leaves slippery footing',[['crush',24],['rebound',163],['drenched',4.2]],'water',23],
     ['bargain_thread','Rumpelstiltskin: straw spun into gold','Braided gold pulls the target in and keeps the struck limb bound for 33 seconds',[['pull',107],['threadBind',33]],'thread',18],
-    ['glass_dragon','Warcraft: Sindragosa’s frost breath','Frost shards cut the contact point, fracture exposed limbs and hold them for 32 seconds',[['shardWounds',4.8],['break',1],['freeze',32]],'frost',22]
+    ['glass_dragon','Warcraft: Sindragosa’s frost breath','A crystalline breath fan fractures exposed limbs and leaves 32-second freezing and progressive frostbite',[['shardWounds',4.8],['break',1],['freeze',32],['frostbite',32]],'frost',22]
   ];
+  const recovery={"meteor_palm":{"style":"heat","after":5.2,"gain":1.28},"eight_gates":{"style":"shockwave","after":2.5,"gain":1.18},"folding_sky":{"style":"fracture","after":3.1,"gain":1.2},"shadow_relay":{"style":"shockwave","after":2.4,"gain":1.14},"ember_forms":{"style":"heat","after":6.4,"gain":1.18},"panel_break":{"style":"edge","after":3.3,"gain":1.2},"roulette_mark":{"style":"heat","after":4.6,"gain":1.18},"transmute_grid":{"style":"debris","after":4.4,"gain":1.14},"orbit_fist":{"style":"shockwave","after":2.7,"gain":1.14},"silent_decree":{"style":"seal","after":1.5,"gain":1},"force_brake":{"style":"seal","after":1.4,"gain":1},"mirror_hall":{"style":"fracture","after":3.7,"gain":1.15},"kaiju_crown":{"style":"heat","after":7.2,"gain":1.22},"wizard_return":{"style":"arc","after":4.3,"gain":1.13},"inversion_lane":{"style":"edge","after":2.8,"gain":1.13},"painted_tunnel":{"style":"ink","after":2.4,"gain":1.1},"rubber_receipt":{"style":"elastic","after":2.1,"gain":1.16},"pocket_piano":{"style":"debris","after":3.6,"gain":1.22},"kitchen_comet":{"style":"shockwave","after":2.2,"gain":1.18},"comic_mute":{"style":"seal","after":1.4,"gain":1},"portal_pinch":{"style":"aperture","after":2.8,"gain":1.12},"savepoint":{"style":"restore","after":3.2,"gain":1},"rail_dash":{"style":"shockwave","after":2.3,"gain":1.17},"hex_notes":{"style":"beat","after":2.6,"gain":1.14},"pixel_stack":{"style":"debris","after":3,"gain":1.18},"redline_vault":{"style":"arc","after":2.9,"gain":1.17},"prism_construct":{"style":"fracture","after":3.4,"gain":1.17},"magnet_yoke":{"style":"metal","after":3.4,"gain":1.12},"elastic_rebound":{"style":"elastic","after":2.5,"gain":1.18},"thunder_caption":{"style":"arc","after":4.1,"gain":1.16},"ornithopter_wake":{"style":"wind","after":3.1,"gain":1.14},"borrowed_name":{"style":"seal","after":1.7,"gain":1},"clockwork_hour":{"style":"clock","after":2.5,"gain":1},"farshore_gate":{"style":"aperture","after":3.3,"gain":1},"paper_constellation":{"style":"edge","after":3,"gain":1.13},"foxfire_parade":{"style":"heat","after":7,"gain":1.16},"moon_rabbit":{"style":"debris","after":3.5,"gain":1.16},"bell_of_tides":{"style":"water","after":4.2,"gain":1.16},"bargain_thread":{"style":"thread","after":2.1,"gain":1},"glass_dragon":{"style":"frost","after":5.5,"gain":1.15}};
+  const impactOps=new Set(['bruise','crush','detonate','slice','crosscut','burn','scorch','barrage','beat','release','lift','pull','rebound','airSlam','shardWounds']);
   const data=Object.freeze(Object.fromEntries(records.map(([key,ref,effect,ops,material,radius])=>{
     const duration=ops.reduce((max,[mode,n])=>/^(hold|lock|slow|freeze|metalClamp|threadBind|timeEcho)$/.test(mode)?Math.max(max,n):max,0);
-    return [key,Object.freeze({ref,effect,ops,material,radius,duration:duration>=30?duration:0})];
+    const p=recovery[key];const tuned=ops.map(([mode,n])=>[mode,impactOps.has(mode)?Math.round(n*p.gain*100)/100:n]);
+    return [key,Object.freeze({ref,effect,ops:tuned,material,radius,duration:duration>=30?duration:0,aftermath:p.after,finish:p.style})];
   })));
   const tau=Math.PI*2, pi=Math.PI, max=Math.max, min=Math.min;
   const clamp=(x,a=0,b=1)=>max(a,min(x,b)), lerp=(l,r,t)=>l+(r-l)*t, smooth=x=>clamp(x)**2*(3-2*clamp(x));
@@ -263,6 +266,35 @@ window.BL_SIGNATURES = (() => {
       default:layeredWrap(c,x,y,r,t,p,a,d.material);
     }
   }
+  // Material recovery follows confirmed contact; each family has its own motion.
+  function residue(c,d,x,y,t,a){
+    if(t<0||t>d.aftermath||a<=.005)return;
+    const [dark,mid,hot]=palettes[d.material],r=d.radius,u=clamp(t/d.aftermath);
+    switch(d.finish){
+      case 'heat':
+        for(let i=0;i<5;i++){const z=(t*.82+rnd(i+4))%1,px=x+(i-2)*r*.27,py=y-z*(r+12);
+          disk(c,px+Math.sin(i+t*3)*z*5,py,1.1+2*z,dark,a*(1-z)*.52,.72);
+          line(c,[[px,py],[px+Math.sin(t*7+i)*3,py-4-z*5]],i%2?mid:hot,.95,a*(1-z));}break;
+      case 'edge':
+        for(let i=0;i<3;i++)from(c,x+(i-1)*3,y+i*2,(i-1)*.62+.31,()=>{line(c,[[-r*.48,1],[-r*.08,-1],[r*.43,0]],dark,2.8,a*.81);line(c,[[-r*.38,0],[r*.26,-.5]],hot,.7,a*.62);});break;
+      case 'fracture':case 'debris':case 'metal':
+        for(let i=0;i<7;i++){const g=i*2.3999,px=x+Math.cos(g)*r*(.45+u),py=Math.min(0,y+Math.sin(g)*r*.56+u*u*r*1.8);facet(c,px,py,(2.5+5*rnd(i))*(1-u*.55),g+t*.4,[dark,mid,hot],a*.85);}break;
+      case 'arc':
+        for(let i=0;i<3;i++){const g=i*tau/3+t*.8,rr=r*(.55+.25*Math.sin(t*7+i));const p0=curve(7,v=>pc(x,y,rr*v,g+Math.sin(v*16+i+t*9)*.24));line(c,p0,mid,2.1,a*.52);line(c,p0,hot,.7,a*.85);}break;
+      case 'wind':case 'water':
+        for(let i=0;i<3;i++){const z=(t*.54+i/3)%1;line(c,curve(14,v=>[x+(v-.5)*r*(1.2+z),y+z*r*.64+Math.sin(v*tau+i)*r*.17]),i%2?mid:hot,1.4,a*(1-z)*.77);}break;
+      case 'elastic':case 'thread':
+        for(let i=0;i<3;i++)line(c,curve(14,v=>[x+(v-.5)*r*1.6,y+(i-1)*4+Math.sin(v*tau*2-t*8)*r*.17*(1-u)]),i%2?mid:hot,1.2,a*.73);break;
+      case 'ink':
+        for(let i=0;i<6;i++)disk(c,x+(rnd(i)-.5)*r*1.6,y+(rnd(i+6)-.5)*r*.7,1+rnd(i)*3,dark,a*(1-u),.45);break;
+      case 'frost':
+        for(let i=0;i<6;i++){const g=i*tau/6,[px,py]=pc(x,y,r*.62,g);facet(c,px,py,4+3*rnd(i),g,[dark,mid,hot],a);}break;
+      case 'restore':case 'seal':case 'clock':case 'aperture':case 'beat':
+        for(let i=0;i<3;i++){const z=(t*.65+i/3)%1;rim(c,x,y,r*(.48+z*.73),i%2?mid:hot,.85,a*(1-z)*.68,d.finish==='aperture'?1.35:.63,t*.3);}break;
+      default:
+        for(let i=0;i<4;i++){const z=(t*.9+i*.21)%1,g=i*pi*.5;line(c,[pc(x,y,r*z,g-.22),pc(x,y,r*(z+.45),g),pc(x,y,r*z,g+.22)],i%2?mid:hot,1.4,a*(1-z));}
+    }
+  }
   const draw=(c,key,q)=>{
     const {x,y,age:t}=q,d=data[key];if(!d||t<0)return;const h=q.hit;
     const tHit=h?.age ?? q.contact;
@@ -280,6 +312,7 @@ window.BL_SIGNATURES = (() => {
         for(let i=0;i<3;i++)line(c,curve(13,p=>[pt.x+q1*p*52,pt.y+(i-1)*6+p*5*Math.sin(p*pi)]),i===1?pale:blue,2.3-i*.6,a);
         c.restore();
       }
+      if(h&&!locked&&t<tHit+d.duration+d.aftermath){const pt=q.target||h,elapsed=t-tHit-d.duration;c.save();residue(c,d,pt.x,pt.y,elapsed,.75*clamp(1-elapsed/d.aftermath));c.restore();}
       return;
     }
     const I=clamp((t-q.contact)*2.45),pre=smooth(t/max(.15,q.contact)), env=clamp(t*13)*clamp((1.68-t)*2.75);
@@ -551,12 +584,13 @@ window.BL_SIGNATURES = (() => {
         for(let i=3;i<pts.length;i+=4){const [qx,qy]=pts[i];shape(c,[[qx-6,qy],[qx-2,qy-13],[qx+6,qy]],cyan,a*.83);}
         shape(c,[[px-15,py+6],[px-19,py-18],[px-8,py-11],[px+9,py-17],[px+23,py-3],[px+17,py+4],[px+7,py],[px+9,py+11]],blue,a);
         shape(c,[[px-9,py-8],[px+9,py-11],[px+19,py-4],[px+6,py-1]],cyan,a);disk(c,px+10,py-6,2.2,white,a);
+        if(t>.20&&t<.95){const z=clamp((t-.20)/.65);for(let i=0;i<13;i++){const v=(z+i*.077)%1,xx=px+13+v*82,yy=py+(i-6)*v*6;facet(c,xx,yy,2.4+4*rnd(i),.15+i*.17,palettes.frost,a*(1-v*.8));line(c,[[xx-12,yy-v*2],[xx,yy]],cyan,1.2,a*(1-v));}}
         if(after)noise(c,hx,hy,19+56*after,white,a*(1-after),t,18);break;}
     }
     if(h && t>=tHit){
       const pt=q.target||h;
       if(locked)layeredWrap(c,pt.x,pt.y,d.radius,t,palettes[d.material],a*.81,d.material);
-      else contactArt(c,d,pt.x,pt.y,t-tHit,a*clamp((.96-(t-tHit))*3.5));
+      else {contactArt(c,d,pt.x,pt.y,t-tHit,a*clamp((.96-(t-tHit))*3.5));residue(c,d,pt.x,pt.y,t-tHit,.72*clamp(1-(t-tHit)/d.aftermath));}
     }
     c.restore();
   };

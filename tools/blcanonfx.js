@@ -361,12 +361,18 @@ window.BL_CANON_FX = (() => {
         const d=S((t-.12)/.47),px=x-101+101*d;
         if(!impact||elapsed<.17){
           globe(c,px,y,15+5*pre,m,t,b);for(let i=0;i<9;i++){const th=t*5.8+i*TAU/9,[xx,yy]=p(px,y,19+i%3*2,th,.88);crystal(c,xx,yy,3+i%3*1.4,m,b,th);}
+          for(let i=0;i<(q.lite?7:13);i++){const v=(t*4+pr(i+20))%1,spread=(i-(q.lite?3:6))*2.5;crystal(c,px-10-v*47,y+spread*v+Math.sin(i+t*8)*2,1.5+pr(i)*2.4,m,b*(1-v)*.83,i+t);}
           smoke(c,px-23,y,33,t,m.mid,b*.23,7);
         }
         if(impact){
           const f0=C(elapsed*8);light(c,hx,hy,62,m.mid,b*.39,.7);rigGlaze(c,h,m,b*f0,t,'ice');
           for(let i=0;i<12;i++){const px=hx+(pr(i)-.5)*36,py=lerp(h?.top??hy-28,h?.bottom??hy+32,pr(i+8));star(c,px,py,1+(Math.sin(t*6+i)*.5+.5)*3,m.hot,b*.67,t+i,4);}
           cluster(c,hx,hy,elapsed,40,m,b,'ice',q);
+          for(const bone of (h?.bones||[]).slice(0,q.lite?8:16)){
+            const [ax,ay,bx,by,w]=bone,dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
+            for(let j=1;j<=3;j++){const v=j/4,xx=lerp(ax,bx,v),yy=lerp(ay,by,v),size=Math.min(9,w*.32+elapsed*.14),nx=-dy/len,ny=dx/len;
+              ink(c,[[xx-nx*size,yy-ny*size],[xx+dx/len*size*.5,yy+dy/len*size*.5],[xx+nx*size,yy+ny*size]],m.hot,.72,b*f0*.8);}
+          }
         }break;}
       case 'bloodbending': {
         const px=x-48,py=Math.max(-176,y-70);

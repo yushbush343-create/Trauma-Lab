@@ -10,7 +10,7 @@ assert.equal(new Set(Object.values(data).map(d=>d.material)).size,40);
 const expected={
   atomic:['scorch','cauterize','release'],metal:['pull','metalClamp','bruise'],
   wing:['lift','airSlam'],brass:['rewind','timeEcho'],thread:['pull','threadBind'],
-  frost:['shardWounds','break','freeze']
+  frost:['shardWounds','break','freeze','frostbite']
 };
 const sustained={transmute_grid:32,silent_decree:32,force_brake:34,magnet_yoke:36,borrowed_name:35,clockwork_hour:34,bargain_thread:33,glass_dragon:32};
 let strokes=0,depth=0;
@@ -27,6 +27,7 @@ for(const [key,d] of Object.entries(data)){
   const body={},seg={},o={bd:body,seg,x:111,y:-113};
   const k={}, ops=[];
   assert.equal(d.duration,sustained[key]||0,key);
+  assert.ok(d.aftermath>=1.4&&d.aftermath<=7.2,key);
   assert.ok(d.ref.includes(':')&&d.effect.length>20,key);
   if(expected[d.material])assert.deepEqual(Array.from(d.ops,([mode])=>mode),expected[d.material],key);
   assert.equal(hit({damage(){return false}},key,k,o),false,key);
@@ -52,7 +53,7 @@ for(const [key,d] of Object.entries(data)){
     assert.ok(points.some(([x,y])=>Math.abs(x-290)<70&&Math.abs(y+392)<75),'follow target: '+key);
   }
   before=strokes;
-  draw(ctx,key,{x:95,y:-93,age:d.duration+2,contact:.43,hit:o});
+  draw(ctx,key,{x:95,y:-93,age:d.duration+d.aftermath+2,contact:.43,hit:o});
   assert.equal(strokes,before,'effect expires: '+key);
   assert.equal(depth,0,'canvas save/restore: '+key);
 }

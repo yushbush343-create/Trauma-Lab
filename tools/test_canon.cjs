@@ -86,7 +86,7 @@ test('native environment effects distinguish gravity, radial blasts, and horizon
  const left=p(-20,-100),right=p(20,-100),far=p(180,-100),s=q('spirit');
  assert.equal(apply(s,[left,right,far]),2);assert.ok(left.vx<0&&right.vx>0);assert.equal(far.vx,0);
  const v=right.vx;apply(s,[right]);assert.equal(right.vx,v);
- const lane=p(75,-100),outside=p(0,-160);assert.equal(apply(q('purple'),[lane,outside]),1);assert.ok(lane.vx>0);assert.equal(outside.vx,0);
+ const lane=p(75,-100),outside=p(0,-205);assert.equal(apply(q('purple'),[lane,outside]),1);assert.ok(lane.vx>0);assert.equal(outside.vx,0);
  const many=Array.from({length:35},(_,i)=>p(i-17,-100)),m=q('spirit');assert.equal(apply(m,many),35);assert.ok(m.worldMarks.length<=12);
 });
 test('environment-only impact does not require an anatomical target',()=>{
@@ -307,4 +307,13 @@ test('secondary callback fires once per accepted native body contact, not reject
   LIST.find(p=>p.id==='canon_gum_gum_gatling').cast(0,-110);for(let i=0;i<70;i++){FX[0].age+=.025;step(FX[0],.025);}
   assert.equal(calls.length,reject?0:1);
  }
+});
+
+
+test('large Hollow Purple keeps its physical core on both graphics quality modes and matches the world-space corridor',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});vm.runInNewContext(read('tools/blcanonfx.js'),{window});
+ const radii=[],gradient={addColorStop(){}};const ctx=new Proxy({}, {get(_,k){return (...args)=>{if(k==='ellipse')radii.push(args[2]);if(k==='createRadialGradient'||k==='createLinearGradient')return gradient;};},set(){return true;}});
+ for(const lite of [false,true]){radii.length=0;window.BL_CANON_FX.draw(ctx,{key:'hollow_purple',x:0,y:-100,age:.66,at:.66,dur:1.88,lite});assert.ok(Math.max(...radii)>=74);}
+ const p=(x,y)=>({x,y,R:8,vx:0,vy:0});const near=p(115,-155),above=p(0,-205),beyond=p(245,-100);window.BL_CANON_WORLD({op:'purple',x:0,y:-100,age:.66,r:76},[near,above,beyond]);assert.ok(near.vx>0);assert.equal(above.vx,0);assert.equal(beyond.vx,0);
+ const w=world();w.subjects[0].x=115;w.subjects[0].y=-155;w.subjects.push({bd:{},seg:{},x:0,y:-205});w.LIST.find(p=>p.id==='canon_hollow_purple').cast(0,-100);w.advance(60);assert.equal(w.actions.filter(a=>a[0]==='purple').length,1);
 });

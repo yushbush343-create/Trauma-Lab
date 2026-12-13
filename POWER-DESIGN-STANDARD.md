@@ -83,3 +83,7 @@ Fifteen Signature finishing operations now dispatch at authored later contact-re
 ## Native secondary consequences
 
 61 entries are explicitly classified. Active effects use nine bounded native response families: thermal sensitivity, fatigue, compression, guarding, balance, orientation, recoil, electrical coordination interruption and slipping. Consequences update existing vital state, selected Verlet points or temporary motor scaling; they do not create additional wound records. The same key/segment refreshes rather than stacking, the list is resettable and bounded at 48, and first accepted contacts alone dispatch. Existing 14-second sustained controls, utilities and dedicated corrosion/frost programs are not extended. Focused tests cover real simulated state changes and dispatch; actual Android device behavior is unverified.
+
+
+## Source-faithful scale acceptance (2026-12-14)
+Size powers relative to a full standing dummy, not the previous generic projectile. Large-form Hollow Purple uses a 76-unit radius and an authored swept corridor; preserve the core silhouette when optional particle optimization is enabled. Large-area abilities should dominate the room, while precision attacks, contact-only controls, and nearly invisible slashes should retain their source silhouettes. Tune each of the 61 powers independently. Compare wind-up, flight, impact and aftermath at phone resolution; verify the native footprint where practical, not just the glow. Do not mark an individual device visual audit complete without a real capture.

@@ -98,6 +98,12 @@ window.BL_CANON_PROP_DAMAGE = function canonPropDamage(p,op,strength=1){
   p.hp=hp-amount;
   return {material:material||'other',amount,hp:p.hp,broken:p.hp===0};
 };
+// Shared world-space dimensions for the directed, large-form Hollow Purple.
+window.BL_PURPLE_GEOMETRY=Object.freeze({start:-132,end:150,radius:76});
+window.BL_PURPLE_CONTAINS=(dx,dy,padding=0)=>{
+  const {start,end,radius}=window.BL_PURPLE_GEOMETRY;
+  return Math.hypot(dx-Math.max(start,Math.min(end,dx)),dy)<=radius+padding;
+};
 window.BL_CANON_WORLD = function canonWorld(q,props,damage){
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const op=q.op, gravity=op==='gravity', release=gravity&&q.age>=q.dur-.55;
@@ -127,8 +133,8 @@ window.BL_CANON_WORLD = function canonWorld(q,props,damage){
       const force=55+190*(1-d/reach);
       vx=ux*force;vy=uy*force*.65-72;spin=ux*1.1;strength=force/245;
     }else if(op==='purple'){
-      if(dx<-88||dx>112||Math.abs(dy)>24+Math.min(12,radius))continue;
-      vx=225;vy=-25+clamp(dy,-24,24)*1.6;spin=1.25;strength=1;
+      if(!window.BL_PURPLE_CONTAINS(dx,dy,Math.min(12,radius)))continue;
+      vx=225;vy=-25+clamp(dy,-76,76)*.95;spin=1.25;strength=1;
     }else continue;
     p.vx=clamp((Number.isFinite(p.vx)?p.vx:0)+vx,-320,320);
     p.vy=clamp((Number.isFinite(p.vy)?p.vy:0)+vy,-340,280);
@@ -250,7 +256,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     ['destructo_disc','Destructo Disc','Dragon Ball','A thin spinning energy disc slices through the target.',.55,1.60,22,9,'diskcut','M2 13c0-7 20-10 20-3s-20 10-20 3zm1 0h18'],
     ['special_beam_cannon','Special Beam Cannon','Dragon Ball','A spiraling beam pierces the target along a straight line.',.67,1.76,24,9,'beamshot','M3 6l18 12M3 12h18M3 18 21 6'],
     ['spirit_bomb','Spirit Bomb','Dragon Ball','A gathered sphere descends into a radial blast that scatters nearby props.',.98,2.27,82,9,'spirit','M12 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-8 18h16'],
-    ['hollow_purple','Hollow Purple','Jujutsu Kaisen','Red and Blue merge into Purple, sweeping through targets and movable props along its path.',.66,1.88,37,9,'purple','M5 5l14 14m0-14L5 19m7-16a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
+    ['hollow_purple','Hollow Purple','Jujutsu Kaisen','Red and Blue merge into Purple, sweeping through targets and movable props along its path.',.66,1.88,window.BL_PURPLE_GEOMETRY.radius,9,'purple','M5 5l14 14m0-14L5 19m7-16a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
     ['dismantle','Dismantle','Jujutsu Kaisen','A nearly invisible ranged cut lands without a visible projectile.',.24,.86,20,9,'dismantle','M3 20 20 3m-8 12 8-8'],
     ['malevolent_shrine','Malevolent Shrine','Jujutsu Kaisen','An open domain repeatedly cuts targets within its range for 14 seconds.',.51,CONTROL_SECONDS+.51,127,.36,'shrine','M2 8 12 3l10 5H2m3 4 7-4 7 4H5m2 0v8m10-8v8M8 16h8'],
     ['unlimited_void','Unlimited Void','Jujutsu Kaisen','The domain overloads targets, leaving them unable to move for 14 seconds.',.66,CONTROL_SECONDS+.66,100,.34,'void','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12h8m-4-4v8'],
@@ -386,9 +392,9 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
         if(impact){const rr=15+98*m;dot(c,x,y,rr,blue,a*(1-m)*.49,.71);rim(c,x,y,rr,.67,cyan,4.2,a*(1-m*.67));star(c,x,y,rr*.75,white,a*(1-m),9);}
         break;}
       case 'hollow_purple':{
-        const u=ease(t/.46),rr=35*(1-u),sx=x-95,px=sx+225*ease((t-.49)/.37);
+        const g=window.BL_PURPLE_GEOMETRY,u=ease(t/.46),rr=44*(1-u),sx=x+g.start,px=sx+(g.end-g.start)*ease((t-.49)/.58);
         if(t<.53){glow(c,sx-rr,y,11,blue,a);glow(c,sx+rr,y,11,red,a);arc(c,sx,y,rr+12,t,t+pi*.79,violet,1.5,a*.77);}
-        else{dot(c,px,y,17+15*m,royal,a*.45,1.11);dot(c,px,y,17+10*m,violet,a);dot(c,px+1,y-1,8.2+5*m,white,a*.83);
+        else{dot(c,px,y,g.radius*1.16,royal,a*.45,1.05);dot(c,px,y,g.radius,violet,a);dot(c,px+1,y-1,g.radius*.47,white,a*.83);
           for(let i=0;i<6;i++)line(c,[[px-26-i*8,y+(i-3)*7],[px+7,y+(i-3)*5]],violet,1.3+i%2,a*.72);if(impact)shards(c,ax,ay,23+45*m,royal,a*(1-m*.7),t);}
         break;}
       case 'dismantle':{
@@ -488,10 +494,11 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     const native=window.BL_CANON_NATIVE[q.key];
     q.next+=native.interval;
     const {op,x,y,r}=q, area=['gravity','spirit','shrine','void','purple'].includes(op);
-    let picked=q.locked.filter(o=>{const p=pose(o,false);return p&&(!area||Math.hypot(p.x-x,p.y-y)<=r);});
+    const inArea=p=>op==='purple'?window.BL_PURPLE_CONTAINS(p.x-x,p.y-y):Math.hypot(p.x-x,p.y-y)<=r;
+    let picked=q.locked.filter(o=>{const p=pose(o,false);return p&&(!area||inArea(p));});
     if(area||!q.landed||op==='acid'){
       const seen=new Set(picked.map(o=>o.bd||o.seg));
-      const ts=op==='acid'?(q.age<q.at+.31?targets(x,y,r,op):[]).concat(q.pool?targets(q.pool.x,q.pool.y,Math.min(46,15+31*ease((q.age-q.at)/.75)),op):[]):targets(x,y,r);
+      const ts=op==='acid'?(q.age<q.at+.31?targets(x,y,r,op):[]).concat(q.pool?targets(q.pool.x,q.pool.y,Math.min(46,15+31*ease((q.age-q.at)/.75)),op):[]):op==='purple'?targets(x+9,y,217).filter(o=>{const p=pose(o,false);return p&&inArea(p);}):targets(x,y,r);
       for(const o of ts){
         if(seen.has(o.bd||o.seg))continue;
         if(picked.length>=4)break;

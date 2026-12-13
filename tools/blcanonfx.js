@@ -292,15 +292,15 @@ window.BL_CANON_FX = (() => {
           for(let j=2;j>=0;j--)rot(c,px-j*4,py+j*1.2,t*21-j*.58,()=>{
             const opacity=b*(j?.26/j:1);
             for(let i=0;i<4;i++){const g=i*TAU/4;
-              const f0=pts(13,(v,j0)=>p(0,0,lerp(11,57,v),g+Math.sin(v*PI)*.32-v*.26));
-              const f1=pts(13,v=>p(0,0,lerp(57,11,v),g-.26+Math.sin(v*PI)*.33+v*.44));
+              const f0=pts(13,(v,j0)=>p(0,0,lerp(13,72,v),g+Math.sin(v*PI)*.32-v*.26));
+              const f1=pts(13,v=>p(0,0,lerp(72,13,v),g-.26+Math.sin(v*PI)*.33+v*.44));
               fill(c,[...f0,...f1],linear(c,-32,-21,30,12,[[0,m.dark],[.42,m.mid],[1,m.hot]]),opacity);
               ink(c,f0,m.hot,1.2,opacity*.9);
             }
           });
-          globe(c,px,py,12,m,t,b);
+          globe(c,px,py,15,m,t,b);
         }
-        if(impact){const r=12+67*u;light(c,hx,hy,r*1.25,m.mid,b*(1-u*.83),.85);
+        if(impact){const r=15+85*u;light(c,hx,hy,r*1.25,m.mid,b*(1-u*.83),.85);
           for(let i=0;i<(q.lite?7:12);i++)rim(c,hx,hy,r*(.36+i%4*.19),i%2?m.mid:m.hot,1.1+i%3,b*(1-elapsed/1.23),.76,i*.54+t*9,i*.54+t*9+.95);
           cluster(c,hx,hy,elapsed,r,m,b,'wind',q);}
         break;}
@@ -334,7 +334,7 @@ window.BL_CANON_FX = (() => {
         }
         if(impact&&elapsed<1.1)smoke(c,px,Math.min(bot,coat+12),33,t,m.mid,b*.31*(1-elapsed/1.1),7);break;}
       case 'planetary_devastation': {
-        const px=x,py=y-53, r=8+28*E(t/2.1)+15*u;
+        const px=x,py=y-53, r=12+51*E(t/2.1)+15*u;
         light(c,px,py,r*2.7,m.dark,b*.81,.9);
         for(let i=0;i<(q.lite?13:23);i++){const theta=i*TAU/23+t*(.85+.16*(i%3)),d=r+(91+pr(i+19)*43)*(1-E(t/2.5)),[xx,yy]=p(px,py,d,theta,.74);
           const sz=(3+pr(i+17)*11);
@@ -399,10 +399,10 @@ window.BL_CANON_FX = (() => {
         }
         break;}
       case 'destructo_disc': {
-        const a=S((t-.22)/.59),px=x-103+235*a,py=y-12+12*a,r=19+25*pre;
+        const a=S((t-.22)/.59),px=x-103+235*a,py=y-12+12*a,r=23+39*pre;
         light(c,px,py,r*1.75,m.mid,b*.61,.48);
         const pg=radial(c,px,py,r,[[0,m.hot],[.32,m.mid],[.61,m.hot],[.74,m.mid],[1,rgba(m.mid,0)]]);
-        oval(c,px,py,r*1.13,r*.30,pg,b*.95,-.09);ovalBand(c,px,py,r,m.hot,1.8,b*.88,-t*5,.25);
+        oval(c,px,py,r*1.13,r*.22,pg,b*.95,-.09);ovalBand(c,px,py,r,m.hot,1.8,b*.88,-t*5,.19);
         for(let i=0;i<12;i++){const g=t*24+i*TAU/12,[xx,yy]=p(px,py,r,g,.28);ink(c,[[xx-15,yy+Math.sin(g)*5],[xx,yy]],i%2?m.mid:m.hot,1.2,b*.87);}
         if(impact){slash(c,hx,hy,54+37*u,13,m,b*(1-u));cluster(c,hx,hy,elapsed,36,m,b,'glass',q);}
         break;}
@@ -411,16 +411,16 @@ window.BL_CANON_FX = (() => {
         if(dx<.56){globe(c,sx,y,5+10*pre,m,t,b);rim(c,sx,y,12+17*pre,m.mid,1.4,b*.75,.71,t*6,t*6+5.1);}
         if(dx>.01){
           light(c,lerp(sx,ex,.60),y,65,m.mid,b*.38,.38);
-          streak(c,sx,y,ex,y,8.1,m,b,2);ink(c,[[sx,y],[ex,y]],'#fffdd8',2.9,b);
+          streak(c,sx,y,ex,y,13.5,m,b,2);ink(c,[[sx,y],[ex,y]],'#fffdd8',4.5,b);
           for(const phase of [0,PI]){
-            const z=pts(42,i=>[lerp(sx,ex,i),y+Math.sin(i*20-t*23+phase)*(9+7*i)*Math.sin(i*PI)]);
+            const z=pts(42,i=>[lerp(sx,ex,i),y+Math.sin(i*20-t*23+phase)*(13+10*i)*Math.sin(i*PI)]);
             ink(c,z,m.mid,3.4,b*.83);ink(c,z,m.hot,1.07,b*.91);
           }
         }
         if(impact){star(c,hx,hy,12+35*u,m.hot,b*(1-u),t,7);cluster(c,hx+5,hy,elapsed,39,m,b,'pierce',q);}
         break;}
       case 'spirit_bomb': {
-        const py=Math.max(-190,y-96)+96*S((t-.61)/.38),r=10+30*pre;
+        const py=lerp(Math.max(-210,y-132),y,S((t-.61)/.38)),r=15+52*pre;
         if(!impact||elapsed<.20){globe(c,x,py,r,m,t,b*(1-u*.68));
           for(let j=0;j<(q.lite?10:18);j++){
             const g=j*TAU/18+t*.75,rr=r*(1.2+pr(j+8)*.84),q0=p(x,py,rr,g,.86),q1=p(x,py,r*.92,g+t*.7,.91);
@@ -439,23 +439,41 @@ window.BL_CANON_FX = (() => {
           }
         }break;}
       case 'hollow_purple': {
-        const k=S(t/.46),sx=x-96, d=36*(1-k),px=sx+235*S((t-.45)/.46);
-        if(t<.52){
-          const blue={hot:'#e5ffff',mid:'#1e7bff',dark:'#2941a9'}, red={hot:'#fff0ec',mid:'#ed4c62',dark:'#772051'};
-          globe(c,sx-d,y-3*Math.sin(k*PI),10+k*4,blue,t,b);
-          globe(c,sx+d,y+3*Math.sin(k*PI),10+k*4,red,-t,b);
-          for(let j=0;j<3;j++)rim(c,sx,y,11+d+j*3,j%2?blue.mid:red.mid,1.5,b*.67,.71,j+t*7,j+t*7+2.2);
+        const g=window.BL_PURPLE_GEOMETRY||{start:-132,end:150,radius:76};
+        const k=S(t/.46),sx=x+g.start,d=48*(1-k),travel=S((t-.46)/.61),px=lerp(sx,x+g.end,travel);
+        const blue={hot:'#e5ffff',mid:'#1e7bff',dark:'#2941a9'},red={hot:'#fff0ec',mid:'#ed4c62',dark:'#772051'};
+        if(t<.46){
+          globe(c,sx-d,y-8*Math.sin(k*PI),13+k*8,blue,t,b);
+          globe(c,sx+d,y+8*Math.sin(k*PI),13+k*8,red,-t,b);
+          for(let j=0;j<3;j++)rim(c,sx,y,18+d+j*7,j%2?blue.mid:red.mid,2,b*.85,.84,j+t*7,j+t*7+2.2);
+          if(k>.45)light(c,sx,y,46*k,m.mid,b*k,.95);
         }else{
-          const r=17+16*u;
-          for(let j=1;j<=6;j++)oval(c,px-j*9,y+Math.sin(t*6+j)*j*1.3,r*(1-j*.12),r*(1-j*.12)*.58,j%2?m.dark:m.mid,b*.18*(1-j*.13));
-          globe(c,px,y,r,m,t,b);
-          for(let j=0;j<6;j++)streak(c,px-22-j*12,y+(j-2.5)*9,px+7,y+(j-2.5)*7,2.4,m,b*.83,j);
+          // Expanding white-violet core, bounded pressure wake and counter-rotating filaments.
+          const r=g.radius,fade=1-S((t-1.14)/.7),alpha=b*fade;
+          const tail=Math.min(156,Math.max(0,px-sx));
+          const ribbon=pts(18,v=>[px-tail*v,y-r*(.89-.68*v)*Math.sin(v*PI*.81+.65)]);
+          const lower=pts(18,v=>[px-tail*(1-v),y+r*(.89-.68*(1-v))*Math.sin((1-v)*PI*.81+.65)]);
+          fill(c,[...ribbon,...lower],linear(c,px-tail,y,px,y,[[0,rgba(m.dark,0)],[.48,'#41207f'],[1,'#d58dff']]),alpha*.77);
+          light(c,px,y,r*1.63,'#9445ff',alpha*.8,1);
+          const core=radial(c,px, y,r,[[0,'#ffffff'],[.24,'#fff2ff'],[.48,'#e6a2ff'],[.73,'#a347f4'],[.91,'#552081'],[1,'#230b3b']],-r*.13,-r*.15);
+          oval(c,px,y,r,r,core,alpha);
+          rim(c,px,y,r*.98,'#d6a1ff',2.3,alpha*.95);
+          for(let j=0;j<(q.lite?4:8);j++){
+            const phase=t*(j%2?7:-8)+j*TAU/8,rr=r*(.83+j%3*.11);
+            const filament=pts(16,(v,i)=>p(px,y,rr*(1+.06*Math.sin(i*1.7+t*18+j)),phase+v*PI*.9,.86+j%2*.18));
+            ink(c,filament,j%2?'#bd63ff':'#f0d0ff',j%3===0?2.7:1.2,alpha*.87);
+          }
+          for(let j=0;j<(q.lite?3:6);j++){
+            const yy=y+(j-(q.lite?1:2.5))*r*.28;
+            const pp=pts(12,v=>[px-tail*(1-v),yy+Math.sin(v*PI*2+t*10+j)*r*.11]);
+            ink(c,pp,j%2?'#f2c6ff':'#873bf3',j%2?1.5:3.1,alpha*.78);
+          }
         }
-        if(impact){light(c,hx,hy,85*u+17,m.mid,b*(1-u)*.92,.65);cluster(c,hx,hy,elapsed,77,m,b,'blast',q);slash(c,hx,hy,57+34*u,31,m,b*(1-u));}
+        if(impact){light(c,hx,hy,110*u+25,m.mid,b*(1-u)*.92,.85);cluster(c,hx,hy,elapsed,94,m,b,'blast',q);}
         for(const z of (q.worldMarks||[]).slice(0,q.lite?6:12)){
           const f=C(1-(t-z.t)*1.7);
-          slash(c,z.x,z.y,z.r+15*(1-f),6,m,b*f);
-          streak(c,z.x-12,z.y,z.x+18+22*(1-f),z.y,1.7,m,b*f,3);
+          slash(c,z.x,z.y,z.r+22*(1-f),6,m,b*f);
+          streak(c,z.x-12,z.y,z.x+28+22*(1-f),z.y,2.2,m,b*f,3);
         }
         break;}
       case 'dismantle': {

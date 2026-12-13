@@ -29,6 +29,8 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   // ---------- particles ----------
   function puff(x, y, col, cnt, spd, life, r, g) {
     for (let i = 0; i < cnt; i++) { const a = Math.random() * TAU, s = spd * (0.3 + Math.random()); PF.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: life * (0.6 + Math.random() * 0.7), r: r * (0.6 + Math.random() * 0.8), col, g: g || 0 }); }
+    // Preserve the original puff-only safety ceiling when optimization is off.
+    if (PF.length > 900) PF.splice(0, PF.length - 900);
     trimParticles();
   }
   const spark = (x, y, col, n) => puff(x, y, col, n || 8, 240, 0.35, 1.2, 380);
@@ -100,8 +102,8 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   }
   // Only cosmetic shared particles are capped; gameplay effect records are untouched.
   function trimParticles() {
-    const lite = typeof OPT !== 'undefined' && OPT && (OPT.quality === 'low' || OPT.perf === 'weak');
-    const limit = lite ? 300 : 900;
+    if (typeof OPT === 'undefined' || !OPT || OPT.powerParticleOpt !== true) return;
+    const limit = 300;
     if (PF.length > limit) PF.splice(0, PF.length - limit);
   }
   // an effect list: step(q, dt) returns true to remove it; draw(c, q) paints it

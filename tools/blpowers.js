@@ -765,6 +765,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     cast() { BLOOM.push({ f: [], seen: new Set(), tk: 0, dur: 9 }); emitSound('whoosh', 0.3); } });
 
   // @@END4
+  let canonShared=null;
   if (typeof window.BL_INSTALL_POWERS2 === 'function') {
     // Pack 2 applies bounded velocity to the actual Verlet rig. Keep the subject at its
     // simulated position; spread a hit through the skeleton without teleporting it.
@@ -919,6 +920,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         return true;
       });
     }
+    canonShared={damage:signatureDamage};
     window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
@@ -991,6 +993,153 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     window.BL_INSTALL_AFFLICTIONS({LIST,mkFx,
       targets:(x,y,r)=>segsNear(x,y,r), rig:affRig, damage:affDamage,
       report:s=>say(s,'info'), sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}}
+    });
+  }
+  if (typeof window.BL_INSTALL_CANON === 'function' && canonShared) {
+    const {damage:sig}=canonShared;
+    const live=(o,corpse=false)=>o&&o.bd&&!o.bd.caged&&segs.includes(o.seg)&&!o.seg.gone&&(corpse||o.seg.connected&&!V.dead)&&!OPT.god;
+    const poseCanon=(o,detailed=true)=>{
+      if(!o)return null;
+      if(o.prop)return PROPS.includes(o.prop)?{x:o.prop.x,y:o.prop.y}:null;
+      return inBody(o.bd,()=>{
+        if(!live(o,true))return null;
+        const s=o.seg,a=P[s.a],b=P[s.b],c=P[SEG.chest.a],d=P[SEG.abd.b],t=clampv(o.t??.5,0,1);
+        if(!detailed)return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+        let top=0,bottom=TOP,width=5;
+        const bones=[],js=[];
+        for(const l of segs){if(l.gone||!l.connected||l.side==='far'&&bones.length>19)continue;
+          const aa=P[l.a],bb=P[l.b];if(!aa||!bb)continue;
+          top=Math.min(top,aa.y,bb.y);bottom=Math.max(bottom,aa.y,bb.y);
+          width=Math.max(width,Math.min(17,(l.ra+l.rb)*.52||4));
+          bones.push([aa.x,aa.y,bb.x,bb.y,Math.max(3,Math.min(22,(l.ra+l.rb)*.94))]);
+          if(l.kind==='hand'||l.kind==='foot'||l.kind==='head')js.push([bb.x,bb.y]);
+        }
+        return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,top,bottom,width,bodyX:(c.x+d.x)*.5,bones,joints:js};
+      });
+    };
+    const canonPoint=(o,fn,corpse)=>inBody(o.bd,()=>{
+      if(!live(o,corpse))return false;
+      const s=o.seg,a=P[s.a],b=P[s.b];
+      const t=clampv(o.t??.5,.08,.92),dx=a.x+(b.x-a.x)*t,dy=a.y+(b.y-a.y)*t;
+      return fn({...o,x:dx,y:dy},s,t*s.len);
+    });
+    const applyCanon=(o,op,tick,q)=>canonPoint(o,(hit0,s,bonePos)=>{
+      const origin={x:q.x,y:q.y,dir:Math.sign(hit0.x-q.x)||1,key:q.key,name:q.name};
+      const side=zOf(s);
+      const puncture=(len,energy=1)=>{
+        const rr=Math.max(.22,len*.32);
+        addWound(s,{type:'hole',s:bonePos,w:0,r:rr,len,bleed:.62*energy,ds:0,dw:1,z:side});
+        return true;
+      };
+      switch(op){
+        case 'blackfire':
+          burnHit(s,bonePos,0,tick?2.2:8.0,side,false);
+          if(!tick)V.flinch=Math.max(V.flinch||0,.37);
+          break;
+        case 'windcut':
+          for(const d of [-1,1])cut({...hit0,x:hit0.x+d*.9,y:hit0.y+((tick%3)-1)*2},d*.49+tick*.16,.65+tick*.04,.23);
+          hurt(s,bonePos,0,2.1); if(tick===0)hitPush(s,.5,.64,-.24,37);break;
+        case 'chidori':
+          puncture(3.1,1.55);driveStun(s,bonePos,0,side,'Chidori');hitPush(s,.5,1,-.32,103);break;
+        case 'sand':
+          return sig(hit0,'hold',3.58,origin);
+        case 'gravity':{
+          const px=q.x,py=q.y-51;
+          const dd=Math.hypot(px-hit0.x,py-hit0.y);
+          if(dd>4){
+            const h=hPrev||1/360;
+            for(const d of P){d.px-=(px-hit0.x)/dd*h*57;d.py-=(py-hit0.y)/dd*h*210;}
+            V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.45);
+            if(dd<48&&tick%3===1)sig(hit0,'crush',12,origin);
+          }
+          break;}
+        case 'gatling':
+          addWound(s,{type:'bruise',s:clampv(bonePos+(tick%4-1.5)*1.4,0,s.len),w:0,r:3.2,ang:tick*.42,z:side});
+          hurt(s,bonePos,0,3.7);hitPush(s,.5,1,-.06,26);break;
+        case 'stone':
+          return sig(hit0,'hold',2.96,origin);
+        case 'diskcut':
+          cut(hit0,.06,10,1.53);
+          if(!s.pros&&['uarm','farm','thigh','shin'].includes(s.kind))cutLimbAt(s,bonePos,[]);
+          else hurt(s,bonePos,0,23);
+          break;
+        case 'beamshot':
+          puncture(5.6,1.75);
+          addWound(s,{type:'hole',s:bonePos,w:-.5,r:1.45,bleed:1.12,dw:-1,ds:0,z:-side,exit:true});
+          if(s.kind==='chest'||s.kind==='abd')for(const n of s.organs||[])if(n.hp>0)n.hp=Math.max(0,n.hp-6.4);
+          hurt(s,bonePos,0,22);break;
+        case 'spirit':
+          sig(hit0,'detonate',52,{...origin,dir:Math.sign(hit0.x-q.x)||1});
+          sig(hit0,'lift',142,origin);break;
+        case 'purple':
+          cut(hit0,.52,8,1.2);sig(hit0,'detonate',36,origin);
+          if(s.kind==='uarm'||s.kind==='farm'||s.kind==='thigh'||s.kind==='shin')cutLimbAt(s,bonePos,[]);
+          break;
+        case 'dismantle':
+          cut(hit0,.69,8.2,1.16);hurt(s,bonePos,0,17);break;
+        case 'shrine':{
+          const locations=[SEG.chest,SEG.nearShin,SEG.farUpperArm,SEG.abd,SEG.nearForearm,SEG.farThigh,SEG.neck].filter(k=>k&&k.connected&&!k.gone);
+          const hitSeg=locations[tick%locations.length]||s, p0=P[hitSeg.a], p1=P[hitSeg.b], u=.32+(tick%4)*.11;
+          cut({...hit0,seg:hitSeg,x:p0.x+(p1.x-p0.x)*u,y:p0.y+(p1.y-p0.y)*u},(tick%2?-.68:.54)+(tick%3-1)*.12,3+tick%3*.4,.63);
+          hurt(hitSeg,hitSeg.len*u,0,3.2);break;}
+        case 'void':
+          V.fear=Math.min(1,Math.max(V.fear||0,.42));
+          return sig(hit0,'hold',2.70,origin);
+        case 'finger':
+          puncture(2.6,1.34);hurt(s,bonePos,0,18);hitPush(s,.5,1,0,48);break;
+        case 'emerald':
+          puncture(.9+tick%3*.20,.29);hurt(s,bonePos,0,4);hitPush(s,.5,.75,-.06,21);break;
+        case 'ice':
+          return sig(hit0,'hold',2.8,origin);
+        case 'blood':{
+          V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.35);
+          for(const id of ['head','nearHand','farHand','nearFoot','farFoot','chest','abd']){
+            const l=SEG[id];if(!l||!l.connected||l.gone)continue;
+            const p=P[l.b],d=hPrev||1/360,u=tick*.61+(l.side==='far'?1.72:0);
+            const dy=id.endsWith('Hand')?-91:id.endsWith('Foot')?-34:id==='head'?-40:-45;
+            p.px=p.x-Math.sin(u)*d*54;p.py=p.y-(dy+24*Math.cos(u))*d;
+          }break;}
+        case 'lightning':
+          if(tick%2===0)driveStun(s,bonePos,0,side,'Force Lightning');
+          else burnHit(s,bonePos,0,2,side,false);
+          hitPush(s,.5,1,-.11,21);break;
+        default:return false;
+      }
+      return true;
+    },op==='blackfire');
+    const findCanonPick=(x,y)=>{
+      const body=segsNear(x,y,15).find(o=>o.seg.connected), props=PROPS.filter(p=>p.type!=='pool'&&!p.fixed&&Math.hypot(p.x-x,p.y-y)<=Math.max(20,Math.min(37,p.R||20)));
+      props.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+      const p=props[0];if(p&&(!body||Math.hypot(p.x-x,p.y-y)+4<body.d))return {prop:p,x:p.x,y:p.y};
+      return body||null;
+    };
+    const swapCanon=(a,b)=>{
+      if(!a||!b||a.prop&&a.prop===b.prop||a.bd&&a.bd===b.bd)return false;
+      const aa=poseCanon(a),bb=poseCanon(b);
+      if(!aa||!bb)return false;
+      const place=(ob,src, dst)=>{
+        if(ob.prop){ob.prop.x=clampv(dst.x,-ROOM+12,ROOM-12);ob.prop.y=clampv(dst.y,TOP+12,-4);return;}
+        inBody(ob.bd,()=>{
+          const dx=clampv(dst.x-src.x,-ROOM+9-Math.min(...P.map(p=>p.x)),ROOM-9-Math.max(...P.map(p=>p.x)));
+          const dy=clampv(dst.y-src.y,TOP+1-src.top,-src.bottom);
+          for(const p of P){p.x+=dx;p.px+=dx;p.y+=dy;p.py+=dy;}
+        });
+      };
+      place(a,aa,bb);place(b,bb,aa);return true;
+    };
+    window.BL_INSTALL_CANON({
+      LIST,mkFx,targets:(x,y,r)=>segsNear(x,y,r).filter(o=>o.seg.connected),
+      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,
+      gravity:q=>{
+        for(const p of PROPS){
+          if(p.fixed||p.type==='pool')continue;
+          const dx=q.x-p.x,dy=q.y-51-p.y,d=Math.hypot(dx,dy);
+          if(d<4||d>165)continue;
+          p.vx=clampv((p.vx||0)+dx/d*29,-180,180);p.vy=clampv((p.vy||0)+dy/d*170,-260,190);
+          if(Number.isFinite(p.av))p.av=clampv(p.av+.14,-8,8);
+        }
+      },
+      report:s=>say(s,'info'),sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}},floor:()=>0
     });
   }
   window.BL_POWERS = { sweep, LIST, REG, TM, PF, LISTS, nearest, segsNear, hit, hurtAt, cut, push, mkFx, puff, spark, flare, later };

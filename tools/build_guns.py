@@ -6,7 +6,7 @@ import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 html = root / 'app/src/main/assets/index.html'
 text = html.read_bytes().decode('utf8')
-for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js')):
+for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js')):
     f = root / 'tools' / name
     if not f.exists():
         continue

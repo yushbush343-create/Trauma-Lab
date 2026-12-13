@@ -160,3 +160,22 @@ test('Elementals submenu includes only explicitly classified power IDs, no dupli
  assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x584ad9)'));
  assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x597664)'));
 });
+
+function sharedLoopFixture(){
+ const start=original.indexOf('  function stepAll(dt) {'),end=original.indexOf('  // an effect list:',start);
+ assert.ok(start>=0&&end>start);
+ let steps=0,errors=0,depth=0,observed;
+ const sandbox={STEPS:[()=>steps++],DRAWS:[c=>{c.globalCompositeOperation='screen';throw Error('fixture');},c=>{observed=c.globalCompositeOperation;}],TM:[{t:0,f:()=>steps++}],PF:[],gravStep(){},fails:0,err:()=>errors++};
+ const stack=[],c={globalCompositeOperation:'source-over',save(){depth++;stack.push(this.globalCompositeOperation)},restore(){depth--;this.globalCompositeOperation=stack.pop()}};
+ vm.createContext(sandbox);vm.runInContext(original.slice(start,end),sandbox);
+ return {sandbox,c,stats:()=>({steps,errors,depth,observed})};
+}
+test('shared power loop does not advance callbacks or timers while paused or on invalid delta',()=>{
+ const f=sharedLoopFixture();for(const dt of [0,0,-1,NaN])f.sandbox.stepAll(dt);
+ assert.equal(f.stats().steps,0);assert.equal(f.sandbox.TM.length,1);
+ f.sandbox.stepAll(.016);assert.equal(f.stats().steps,2);assert.equal(f.sandbox.TM.length,0);
+});
+test('throwing power renderer does not leak the wrapper canvas state to later effects',()=>{
+ const f=sharedLoopFixture();f.sandbox.drawAll(f.c);assert.equal(f.stats().errors,1);
+ assert.equal(f.stats().observed,'source-over');assert.equal(f.stats().depth,0);assert.equal(f.c.globalCompositeOperation,'source-over');
+});

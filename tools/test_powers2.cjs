@@ -141,3 +141,22 @@ test('signature secondary callback is emitted only after accepted body contact',
   assert.equal(calls.length,reject?0:1);
  }
 });
+
+test('Elementals submenu includes only explicitly classified power IDs, no duplicate tools',()=>{
+ const window={};vm.runInNewContext(original.slice(0,original.indexOf('// Bloody Lab powers pack:')),{window});
+ const e=window.BL_ELEMENTALS;assert.ok(e);
+ assert.equal(e.sections()[0][0],'All Powers');assert.equal(e.sections()[1][0],'Elementals');
+ assert.equal(e.isTab('power','Elementals'),true);assert.equal(e.isTab('med','Elementals'),false);
+ const ids=["fireball","geyser","firewhip","p2_ember_forms","p2_foxfire_parade","canon_amaterasu","tidal","hail","icewall","freeze","p2_bell_of_tides","p2_glass_dragon","canon_ice_ball","windcutter","whirl","suffocate","p2_ornithopter_wake","canon_rasenshuriken","sandstorm","stalagmite","boulder","p2_transmute_grid","canon_sand_coffin","canon_slave_arrow","lightning","p2_thunder_caption","canon_chidori","canon_force_lightning","vines","thornburst","spores","bloom","solar","p2_meteor_palm","p2_kaiju_crown","p2_magnet_yoke","canon_acid_spit","acid"],toolMap=Object.fromEntries(ids.map(id=>[id,{id,cat:'power'}]));
+ for(const id of ['p2_silent_decree','p2_savepoint','canon_shambles','canon_unlimited_void','timestop','anvil'])toolMap[id]={id,cat:'power'};
+ toolMap.knife={id:'knife',cat:'melee'};
+ const result=e.collect(toolMap).flatMap(v=>v[1]);assert.equal(result.length,ids.length);assert.equal(new Set(result).size,ids.length);
+ for(const id of ids)assert.ok(e.contains(toolMap[id]),id);
+ for(const id of ['p2_silent_decree','p2_savepoint','canon_shambles','canon_unlimited_void','timestop','anvil','knife'])assert.ok(!e.contains(toolMap[id]),id);
+ assert.equal(e.contains({id:'lightning',cat:'med'}),false);
+ delete toolMap.lightning;assert.ok(!e.collect(toolMap).flatMap(v=>v[1]).includes('lightning'));
+ assert.ok(bundled.includes('SECS.power=window.BL_ELEMENTALS.sections()'));
+ assert.ok(bundled.includes('_0x464f96=window.BL_ELEMENTALS.collect(TOOL);return;'));
+ assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x584ad9)'));
+ assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x597664)'));
+});

@@ -20,4 +20,36 @@ for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods
     else:
         text = text.rstrip('\r\n') + '\n' + block
     print('injected', len(src), 'bytes of', name)
+# Elementals reuses the native Powers submenu. Patch the shipped menu implementation
+# without reclassifying tools or changing game permissions. Fail loudly if the base UI changes.
+elemental_patches = [
+  [
+    "const _0x501c8e=new Set(_0x464f96",
+    "if(window.BL_ELEMENTALS?.isTab(_0x1069dd,SECNOW[_0x1069dd])){_0x464f96=window.BL_ELEMENTALS.collect(TOOL);return;}const _0x501c8e=new Set(_0x464f96"
+  ],
+  [
+    "_0x584ad9=>_0x367d81(_0x584ad9)<0x9&&",
+    "_0x584ad9=>(!window.BL_ELEMENTALS?.isTab(_0x1069dd,SECNOW[_0x1069dd])||window.BL_ELEMENTALS.contains(_0x584ad9))&&_0x367d81(_0x584ad9)<0x9&&"
+  ],
+  [
+    "_0x25073a=_0xa7ce10[_0x47d472(0x54e)](_0x597664[_0x47d472(0x242)]);",
+    "_0x25073a=_0xa7ce10[_0x47d472(0x54e)](_0x597664[_0x47d472(0x242)])&&(!window.BL_ELEMENTALS?.isTab(_0x1069dd,SECNOW[_0x1069dd])||window.BL_ELEMENTALS.contains(_0x597664));"
+  ],
+  [
+    "_0xaa0796[_0x47d472(0x54e)](TOOL[tool][_0x47d472(0x242)])&&_0x3a03ae!==SECNOW[_0x1069dd]",
+    "_0xaa0796[_0x47d472(0x54e)](TOOL[tool][_0x47d472(0x242)])&&(!window.BL_ELEMENTALS?.isTab(_0x1069dd,_0x3a03ae)||window.BL_ELEMENTALS.contains(TOOL[tool]))&&_0x3a03ae!==SECNOW[_0x1069dd]"
+  ],
+  [
+    "_0x22ac6f[_0x47d472(0x54e)](TOOL[tool]['cat'])&&_0x3d5782!==SECNOW[_0x1069dd]",
+    "_0x22ac6f[_0x47d472(0x54e)](TOOL[tool]['cat'])&&(!window.BL_ELEMENTALS?.isTab(_0x1069dd,_0x3d5782)||window.BL_ELEMENTALS.contains(TOOL[tool]))&&_0x3d5782!==SECNOW[_0x1069dd]"
+  ]
+]
+for old, new in elemental_patches:
+    if new in text:
+        if text.count(new) != 1:
+            sys.exit('Duplicate Elementals menu patch')
+        continue
+    if text.count(old) != 1:
+        sys.exit('Elementals menu anchor changed: ' + old[:80])
+    text = text.replace(old, new, 1)
 html.write_bytes(text.encode('utf8'))

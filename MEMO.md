@@ -67,8 +67,12 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Shared rigid blink translation near ceiling; no per-point vertical distortion.~~
 - [x] ~~Focused simulation tests and both real installer callback checks passed.~~
 
+- [x] ~~Secondary consequences commit acc97a3 passed Actions run 49132776062.~~
+- [x] ~~Elementals native Powers submenu: 38 explicit existing elemental moves across 9 groups; original IDs and cast logic unchanged.~~
+- [x] ~~Scoped elemental search and selected-item preview; guarded idempotent Android bundle patch and classification regression.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the secondary consequences commit.
+- [ ] Full Actions regression suite and APK build for the Elementals tab commit.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -556,3 +560,5 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~bloodbending~~ | Preserve dedicated mechanic; no arbitrary extra status |
 | ~~force_lightning~~ | shock; 3.2s; pulse 0.38s |
 | ~~acid_spit~~ | Preserve dedicated mechanic; no arbitrary extra status |
+
+- 2026-12-14: Added Powers > All Powers / Elementals. Existing elemental attacks are curated by their actual element, including base, Signature and Canon entries. All Powers remains the complete catalog. No new power mechanics in this UI-only pass. Source checks passed; Android build and device UI testing pending.

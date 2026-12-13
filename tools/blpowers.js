@@ -765,7 +765,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     cast() { BLOOM.push({ f: [], seen: new Set(), tk: 0, dur: 9 }); emitSound('whoosh', 0.3); } });
 
   // @@END4
-  let canonShared=null;
+  let canonShared=null,environmentCast=null;
   if (typeof window.BL_INSTALL_POWERS2 === 'function') {
     // Pack 2 applies bounded velocity to the actual Verlet rig. Keep the subject at its
     // simulated position; spread a hit through the skeleton without teleporting it.
@@ -1040,7 +1040,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       });
     }
     canonShared={damage:signatureDamage,element};
-    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose });
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:q=>environmentCast?.(q)||0 });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
     const motor = new WeakMap();
@@ -1243,6 +1243,43 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       if(!V.dead){hurt(s,data.sp,0,data.depth===1?8:2.7);if(data.depth===1)canonRecoil(s,26,-32,0);}
       return {x:hit0.x,y:hit0.y};
     }
+    // Resettable list: native prop coatings follow actual objects and disappear on destruction/reset.
+    const propSurfaces=mkFx((q,dt)=>{
+      if(!PROPS.includes(q.prop))return true;
+      return window.BL_POWER_SURFACE_STEP(q,dt,damageWorldProp);
+    },(c,q)=>{
+      const p=q.prop;if(!p||p.dead||p.hidden||!PROPS.includes(p)||q.age>=q.dur)return;
+      const a=clampv((q.dur-q.age)*2,0,1),r=clampv(p.R||12,5,32),lite=OPT.quality==='low'||OPT.perf==='weak';
+      c.save();c.translate(p.x,p.y);c.rotate(p.ang||0);c.lineCap='round';c.lineJoin='round';
+      const n=lite?3:6;
+      for(let i=0;i<n;i++){
+        const g=i*TAU/n,z=(q.age*.8+i/n)%1,xx=Math.cos(g)*r*.62,yy=Math.sin(g)*r*.40;
+        if(q.kind==='hot'){
+          c.globalAlpha=a*(1-z)*.68;c.strokeStyle=i%2?'#f2b476':'#ad6742';c.lineWidth=1.4;
+          c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+Math.sin(z*4+i)*3,yy-7-z*8);c.stroke();
+        }else if(q.kind==='frozen'){
+          c.globalAlpha=a*.72;c.strokeStyle='#b7e9fb';c.lineWidth=1;
+          c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+Math.cos(g)*6,yy+Math.sin(g)*6);c.lineTo(xx+Math.cos(g+.9)*3,yy+Math.sin(g+.9)*4);c.stroke();
+        }else if(q.kind==='wet'){
+          c.globalAlpha=a*(1-z)*.72;c.fillStyle='#9bd8e8';c.beginPath();c.ellipse(xx,yy+z*9,.9,2,0,0,TAU);c.fill();
+        }else if(q.kind==='charged'){
+          c.globalAlpha=a*(1-z)*.85;c.strokeStyle='#c3c9ff';c.lineWidth=1.1;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+3,yy-4);c.lineTo(xx-2,yy-7);c.stroke();
+        }else if(q.kind==='magnet'){
+          c.globalAlpha=a*.68;c.strokeStyle='#ddc5ef';c.lineWidth=1.3;c.beginPath();c.moveTo(xx,yy-4);c.lineTo(xx,yy+4);c.lineTo(xx-Math.cos(g)*4,yy+4);c.stroke();
+        }
+      }
+      c.restore();
+    });
+    const addSurface=q=>{
+      // Water/heat and heat/frost cancel opposed coatings rather than accumulating indefinitely.
+      const opposed=q.kind==='hot'?['wet','frozen']:q.kind==='wet'||q.kind==='frozen'?['hot']:[];
+      for(let i=propSurfaces.length-1;i>=0;i--)if(propSurfaces[i].prop===q.prop&&opposed.includes(propSurfaces[i].kind))propSurfaces.splice(i,1);
+      const active=propSurfaces.find(s=>s.prop===q.prop&&s.kind===q.kind);
+      if(active){active.dur=Math.max(active.dur,active.age+q.dur);active.x=q.x;active.y=q.y;return;}
+      if(propSurfaces.length>=64)propSurfaces.shift();
+      propSurfaces.push(q);
+    };
+    environmentCast=q=>window.BL_POWER_WORLD(q,PROPS,damageWorldProp,addSurface);
     const corrodeWorld=q=>{
       const x=q.pool?.x??q.x,y=q.pool?.y??0;
       let contact=false;
@@ -1410,7 +1447,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(op==='acid')out.sort((a,b)=>(a.d-(['chest','abd'].includes(a.seg.kind)?1.7:0))-(b.d-(['chest','abd'].includes(b.seg.kind)?1.7:0)));
         return out;
       },
-      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, lite:()=>OPT.quality==='low'||OPT.perf==='weak',
+      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, environment:environmentCast, lite:()=>OPT.quality==='low'||OPT.perf==='weak',
       gravity:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       worldImpact:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       report:s=>say(s,'info'),sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}},floor:()=>0

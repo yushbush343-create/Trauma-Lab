@@ -158,3 +158,38 @@ test('all canon moves have explicit native cadence and per-target budgets; area 
   const acts=w.actions.filter(a=>a[2]===p.id.slice(6));assert.equal(acts.length,2,name);assert.ok(acts.every(a=>a[1]===0),name);
  }
 });
+
+test('whole-catalog environmental policies are explicit and apply differentiated native prop effects',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const P=window.BL_POWER_WORLD_POLICIES,apply=window.BL_POWER_WORLD,step=window.BL_POWER_SURFACE_STEP;
+ assert.equal(Object.keys(P).length,61);
+ const prop=(type,x=12,y=-80)=>({type,x,y,R:8,hp:100,vx:0,vy:0,av:0});
+ const cast=key=>({key,x:0,y:-80,age:1,at:.5,dur:15});
+ const damage=(q,p,s)=>window.BL_CANON_PROP_DAMAGE(p,q.op,s);
+ for(const key of Object.keys(P)){
+  const q=cast(key),p=prop('crate'),fixed={...prop('cabinet'),fixed:true},far=prop('crate',600,-80),hidden={...prop('crate'),hidden:true};
+  let surfaces=0;const hit=apply(q,[p,fixed,far,hidden],damage,()=>surfaces++);
+  assert.equal(fixed.hp,100,key);assert.equal(fixed.vx,0,key);assert.equal(far.hp,100,key);assert.equal(far.vx,0,key);assert.equal(hidden.hp,100,key);
+  if(!Array.isArray(P[key])){assert.equal(hit,0,key);assert.equal(p.hp,100,key);assert.equal(surfaces,0,key);}
+  const before=p.hp;assert.equal(apply(q,[p],damage,()=>{}),0,key+' repeat');assert.equal(p.hp,before,key);
+ }
+ const wood=prop('crate'),steel=prop('cabinet'),glass=prop('beaker'),records=[];
+ apply(cast('meteor_palm'),[wood,steel,glass],damage,r=>records.push(r));
+ assert.ok(wood.hp<steel.hp);assert.equal(records.length,3);
+ const a=prop('cabinet',48,-80),b=prop('crate',48,-80),mag=[];
+ assert.equal(apply(cast('magnet_yoke'),[a,b],damage,r=>mag.push(r)),1);assert.ok(a.vx<0);assert.equal(b.vx,0);assert.equal(mag[0].dur,14);
+ const ice=prop('crate'),r=[];apply(cast('glass_dragon'),[ice],damage,s=>r.push(s));ice.vx=100;ice.vy=80;
+ assert.equal(step(r[0],.1),false);assert.ok(ice.vx<100&&ice.vy<80);r[0].age=14;assert.equal(step(r[0],.1),true);
+ const wet=prop('crate'),w=[];apply(cast('bell_of_tides'),[wet],damage,s=>w.push(s));assert.equal(wet.hp,100);assert.equal(w[0].kind,'wet');
+ const dead=prop('crate');dead.dead=true;assert.equal(step({...w[0],prop:dead},.1),true);
+});
+
+test('native environmental callback runs once per canonical cast independent of a body',()=>{
+ const window={},LIST=[],FX=[];let step,count=0;
+ vm.runInNewContext(read('tools/blcanon.js'),{window});
+ window.BL_INSTALL_CANON({LIST,mkFx(s){step=s;return FX},targets:()=>[],pose:o=>o,action:()=>false,gravity(){},
+ environment(q){count++;return window.BL_POWER_WORLD(q,[{type:'crate',x:10,y:-100,R:8,vx:0,vy:0}]);},report(){},sound(){},floor:()=>0});
+ LIST.find(p=>p.id==='canon_chidori').cast(0,-100);
+ for(let i=0;i<40;i++){const q=FX[0];q.age+=.025;step(q,.025);}
+ assert.equal(count,1);assert.ok(FX[0].environmentContact);assert.ok(!FX[0].landed);
+});

@@ -35,8 +35,13 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~21 Canon moves reviewed; explicit per-move cadence and per-body budgets, improved individual native responses where appropriate.~~
 - [x] ~~Focused native-profile and per-target budget tests passed in JS isolate.~~
 
+- [x] ~~Native tuning commit 9df7cde passed Actions run 49130008459.~~
+- [x] ~~All 61 environmental policies reviewed; 38 active new prop response profiles, target-only and existing special cases explicitly classified.~~
+- [x] ~~Native prop heat, frost, water, magnetic restraint and charge coatings; bounded resettable state and material-specific structural damage.~~
+- [x] ~~Focused source and real installer dispatch checks passed.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the gameplay tuning commit.
+- [ ] Full Actions regression suite and APK build for the environmental pass.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -182,3 +187,71 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~bloodbending~~ | duration-bound; 0.105s cadence |
 | ~~force_lightning~~ | duration-bound; 0.21s cadence |
 | ~~acid_spit~~ | duration-bound; 0.29s cadence; existing corrosion unchanged |
+
+- 2026-12-13: Environmental expansion adds directional and material-specific prop behavior without requiring a dummy hit. Coatings are resettable and bounded; target-only powers are explicitly excluded. New native code checks and real controller callback checks pass in isolated JS, not a full Android run.
+
+## Environmental response ledger
+
+| Power ID | Native world policy |
+| --- | --- |
+| ~~meteor_palm~~ | lane footprint; heat; hot 4.4s |
+| ~~eight_gates~~ | up footprint; impact |
+| ~~folding_sky~~ | in footprint; impact |
+| ~~shadow_relay~~ | out footprint; impact |
+| ~~ember_forms~~ | lane footprint; heat; hot 5.8s |
+| ~~panel_break~~ | lane footprint; shear |
+| ~~roulette_mark~~ | out footprint; impact; hot 2.7s |
+| ~~transmute_grid~~ | down footprint; impact |
+| ~~orbit_fist~~ | out footprint; impact |
+| ~~silent_decree~~ | Target-only; no arbitrary environmental damage |
+| ~~force_brake~~ | Target-only; no arbitrary environmental damage |
+| ~~mirror_hall~~ | Target-only; no arbitrary environmental damage |
+| ~~kaiju_crown~~ | down footprint; heat; hot 6.2s |
+| ~~wizard_return~~ | lane footprint; shock; charged 0.9s |
+| ~~inversion_lane~~ | Target-only; no arbitrary environmental damage |
+| ~~painted_tunnel~~ | Target-only; no arbitrary environmental damage |
+| ~~rubber_receipt~~ | lane footprint; motion only |
+| ~~pocket_piano~~ | down footprint; impact |
+| ~~kitchen_comet~~ | lane footprint; impact |
+| ~~comic_mute~~ | Target-only; no arbitrary environmental damage |
+| ~~portal_pinch~~ | Target-only; no arbitrary environmental damage |
+| ~~savepoint~~ | Target-only; no arbitrary environmental damage |
+| ~~rail_dash~~ | lane footprint; impact |
+| ~~hex_notes~~ | out footprint; impact |
+| ~~pixel_stack~~ | down footprint; impact |
+| ~~redline_vault~~ | up footprint; motion only |
+| ~~prism_construct~~ | lane footprint; impact |
+| ~~magnet_yoke~~ | in footprint; motion only; magnet 14s |
+| ~~elastic_rebound~~ | lane footprint; impact |
+| ~~thunder_caption~~ | down footprint; shock; charged 1.7s |
+| ~~ornithopter_wake~~ | up footprint; motion only |
+| ~~borrowed_name~~ | Target-only; no arbitrary environmental damage |
+| ~~clockwork_hour~~ | Target-only; no arbitrary environmental damage |
+| ~~farshore_gate~~ | Target-only; no arbitrary environmental damage |
+| ~~paper_constellation~~ | lane footprint; motion only |
+| ~~foxfire_parade~~ | out footprint; heat; hot 6.5s |
+| ~~moon_rabbit~~ | down footprint; impact |
+| ~~bell_of_tides~~ | lane footprint; motion only; wet 5.5s |
+| ~~bargain_thread~~ | Target-only; no arbitrary environmental damage |
+| ~~glass_dragon~~ | lane footprint; cold; frozen 14s |
+| ~~amaterasu~~ | Target-only; no arbitrary environmental damage |
+| ~~rasenshuriken~~ | out footprint; shear |
+| ~~chidori~~ | lane footprint; shock; charged 0.85s |
+| ~~sand_coffin~~ | Target-only; no arbitrary environmental damage |
+| ~~planetary_devastation~~ | Retain existing dedicated mechanic |
+| ~~gum_gum_gatling~~ | lane footprint; impact |
+| ~~shambles~~ | Retain existing dedicated mechanic |
+| ~~slave_arrow~~ | Target-only; no arbitrary environmental damage |
+| ~~destructo_disc~~ | lane footprint; shear |
+| ~~special_beam_cannon~~ | lane footprint; shear |
+| ~~spirit_bomb~~ | Retain existing dedicated mechanic |
+| ~~hollow_purple~~ | Retain existing dedicated mechanic |
+| ~~dismantle~~ | lane footprint; shear |
+| ~~malevolent_shrine~~ | out footprint; shear |
+| ~~unlimited_void~~ | Target-only; no arbitrary environmental damage |
+| ~~star_finger~~ | Target-only; no arbitrary environmental damage |
+| ~~emerald_splash~~ | lane footprint; impact |
+| ~~ice_ball~~ | out footprint; cold; frozen 14s |
+| ~~bloodbending~~ | Target-only; no arbitrary environmental damage |
+| ~~force_lightning~~ | lane footprint; shock; charged 2.2s |
+| ~~acid_spit~~ | Retain existing dedicated mechanic |

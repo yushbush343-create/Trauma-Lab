@@ -120,3 +120,12 @@ test('a centered pull still grabs the dummy; a checkpoint relieves pain',()=>{
   for(let n=0;n<40;n++)m.tick(.02);
   assert.equal(m.stats().relief[0],18);
 });
+
+test('signature native world contact is wired into controller, once per cast even without a dummy',()=>{
+ const window={BL_MELEE:{E:{pain(){},ignite(){},fear(){}}}},LIST=[],FX=[];let step,count=0;
+ vm.runInNewContext(read('tools/blsignatures.js'),{window});vm.runInNewContext(src,{window,emitSound(){}});
+ window.BL_INSTALL_POWERS2({LIST,mkFx(s){step=s;return FX;},sweep:()=>[],segsNear:()=>[],signatureDamage:()=>false,environment:k=>{count++;assert.equal(k.key,'meteor_palm');return 1;},report(){},locate:o=>o});
+ LIST.find(p=>p.id==='p2_meteor_palm').cast(0,-80);
+ const q=FX.find(q=>q.controller);for(let i=0;i<55;i++){q.age+=.025;step(q,.025);}
+ assert.equal(count,1);assert.equal(q.spec.castState.environmentContact,1);assert.equal(q.spec.castState.confirmed.size,0);
+});

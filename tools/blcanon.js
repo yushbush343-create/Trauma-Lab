@@ -1,10 +1,58 @@
+// Environmental policies for the complete 40 + 21 catalog. null means target-only;
+ // "existing" delegates to the original native world handler (or two-target swap).
+window.BL_POWER_WORLD_POLICIES=Object.freeze({"meteor_palm":["lane",125,20,150,"heat","hot",4.4],"eight_gates":["up",43,65,104,"impact"],"folding_sky":["in",59,45,115,"impact"],"shadow_relay":["out",43,37,65,"impact"],"ember_forms":["lane",85,37,38,"heat","hot",5.8],"panel_break":["lane",73,47,55,"shear"],"roulette_mark":["out",57,57,155,"impact","hot",2.7],"transmute_grid":["down",59,47,82,"impact"],"orbit_fist":["out",38,33,93,"impact"],"silent_decree":null,"force_brake":null,"mirror_hall":null,"kaiju_crown":["down",43,112,142,"heat","hot",6.2],"wizard_return":["lane",64,24,25,"shock","charged",0.9],"inversion_lane":null,"painted_tunnel":null,"rubber_receipt":["lane",36,27,75,null],"pocket_piano":["down",36,48,166,"impact"],"kitchen_comet":["lane",65,32,99,"impact"],"comic_mute":null,"portal_pinch":null,"savepoint":null,"rail_dash":["lane",93,29,135,"impact"],"hex_notes":["out",45,36,76,"impact"],"pixel_stack":["down",56,52,116,"impact"],"redline_vault":["up",64,38,88,null],"prism_construct":["lane",48,37,116,"impact"],"magnet_yoke":["in",94,70,115,null,"magnet",14],"elastic_rebound":["lane",68,25,112,"impact"],"thunder_caption":["down",37,95,62,"shock","charged",1.7],"ornithopter_wake":["up",113,48,136,null],"borrowed_name":null,"clockwork_hour":null,"farshore_gate":null,"paper_constellation":["lane",73,31,18,null],"foxfire_parade":["out",45,39,10,"heat","hot",6.5],"moon_rabbit":["down",52,42,128,"impact"],"bell_of_tides":["lane",100,46,98,null,"wet",5.5],"bargain_thread":null,"glass_dragon":["lane",90,40,46,"cold","frozen",14],"amaterasu":null,"rasenshuriken":["out",42,42,98,"shear"],"chidori":["lane",39,20,44,"shock","charged",0.85],"sand_coffin":null,"planetary_devastation":"existing","gum_gum_gatling":["lane",48,33,103,"impact"],"shambles":"existing","slave_arrow":null,"destructo_disc":["lane",95,17,41,"shear"],"special_beam_cannon":["lane",105,19,80,"shear"],"spirit_bomb":"existing","hollow_purple":"existing","dismantle":["lane",36,23,15,"shear"],"malevolent_shrine":["out",127,127,0,"shear"],"unlimited_void":null,"star_finger":null,"emerald_splash":["lane",55,29,40,"impact"],"ice_ball":["out",29,29,10,"cold","frozen",14],"bloodbending":null,"force_lightning":["lane",76,37,25,"shock","charged",2.2],"acid_spit":"existing"});
+window.BL_POWER_PROP_MATERIAL=p=>p.type==='beaker'?'glass':['crate','table','chair'].includes(p.type)?'wood':['lowbox','cabinet','gurney','stretcher','slab','bunk'].includes(p.type)?'metal':null;
+window.BL_POWER_WORLD=function(q,props,damage,surface){
+  const spec=window.BL_POWER_WORLD_POLICIES[q.key];
+  if(q.environmentDone||!Array.isArray(spec)||!Number.isFinite(q.x)||!Number.isFinite(q.y))return 0;
+  q.environmentDone=true;
+  const [shape,rx,ry,force,op,kind,dur]=spec,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let count=0;
+  for(const p of props){
+    if(!p||p.fixed||p.dead||p.hidden||p.type==='pool'||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+    if(kind==='magnet'&&window.BL_POWER_PROP_MATERIAL(p)!=='metal')continue;
+    const dx=p.x-q.x,dy=p.y-q.y,r=clamp(p.R||8,4,14),dist=Math.hypot(dx/(rx+r),dy/(ry+r));
+    if(dist>1)continue;
+    const fall=.35+.65*(1-dist),d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+    let vx=0,vy=0;
+    if(shape==='lane'){vx=force*fall;vy=-force*.12*fall;}
+    if(shape==='out'){vx=ux*force*fall;vy=(uy*.7-.35)*force*fall;}
+    if(shape==='in'){vx=-ux*force*fall;vy=-uy*force*fall;}
+    if(shape==='up'){vx=ux*force*.36*fall;vy=-force*fall;}
+    if(shape==='down'){vx=ux*force*.18*fall;vy=force*fall;}
+    p.vx=clamp((Number.isFinite(p.vx)?p.vx:0)+vx,-320,320);
+    p.vy=clamp((Number.isFinite(p.vy)?p.vy:0)+vy,-340,280);
+    if(op)damage?.({...q,op},p,fall);
+    if(kind&&!p.dead)surface?.({prop:p,kind,dur,age:0,next:.8,x:q.x,y:q.y,name:q.name});
+    count++;
+  }
+  return count;
+};
+// Prop surfaces are separate from body ailments. Bounds and dt scaling keep behavior stable on mobile.
+window.BL_POWER_SURFACE_STEP=function(q,dt,damage){
+  const p=q.prop;if(!p||p.dead||p.fixed||p.hidden||q.age>=q.dur)return true;
+  if(!(dt>0))return false;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const vx=Number.isFinite(p.vx)?p.vx:0,vy=Number.isFinite(p.vy)?p.vy:0;
+  if(q.kind==='frozen'){const f=Math.exp(-dt*4.8);p.vx=vx*f;p.vy=vy*f;if(Number.isFinite(p.av))p.av*=f;}
+  else if(q.kind==='wet'){if(p.y+(p.R||8)>-12)p.vx=clamp(vx*Math.exp(dt*.45),-220,220);}
+  else if(q.kind==='magnet'){
+    const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,f=Math.exp(-dt*3.4);
+    p.vx=clamp(vx*f+dx/d*Math.min(100,d*3)*dt,-220,220);
+    p.vy=clamp(vy*f+dy/d*Math.min(105,d*3)*dt,-220,220);
+  }else if(q.kind==='hot'&&q.age>=q.next){
+    q.next+=.8;
+    damage?.({...q,op:'heat',x:p.x,y:p.y},p,.22);
+  }
+  return !!p.dead;
+};
 // Native movable-prop response. Coordinates and strengths are fictional sandbox units.
 // These are game balance values, not real-world material properties.
 window.BL_CANON_PROP_DAMAGE = function canonPropDamage(p,op,strength=1){
   if(!p||p.dead||p.fixed||p.type==='pool')return null;
-  const material=p.type==='beaker'?'glass':['crate','table','chair'].includes(p.type)?'wood':['lowbox','cabinet','gurney','stretcher','slab','bunk'].includes(p.type)?'metal':null;
+  const material=window.BL_POWER_PROP_MATERIAL(p);
   if(!material&&op!=='acid')return null;
-  const base=op==='acid'?11:({spirit:{glass:140,wood:70,metal:34},purple:{glass:155,wood:112,metal:64},gravity:{glass:100,wood:44,metal:22}})[op]?.[material];
+  const base=op==='acid'?11:({spirit:{glass:140,wood:70,metal:34},purple:{glass:155,wood:112,metal:64},gravity:{glass:100,wood:44,metal:22},heat:{glass:22,wood:34,metal:7},cold:{glass:35,wood:12,metal:8},impact:{glass:64,wood:38,metal:15},shear:{glass:80,wood:32,metal:19},shock:{glass:8,wood:10,metal:5}})[op]?.[material];
   if(!base)return null;
   const hp=Math.max(0,Number.isFinite(p.hp)?p.hp:100);
   if(hp<=0)return null;
@@ -59,7 +107,7 @@ window.BL_CANON_WORLD = function canonWorld(q,props,damage){
 window.BL_CANON_NATIVE=Object.freeze({"amaterasu":{"limit":null,"interval":0.52},"rasenshuriken":{"limit":11,"interval":0.105},"chidori":{"limit":1,"interval":0.12},"sand_coffin":{"limit":1,"interval":0.1},"planetary_devastation":{"limit":null,"interval":0.18},"gum_gum_gatling":{"limit":12,"interval":0.097},"shambles":{"limit":1,"interval":9},"slave_arrow":{"limit":1,"interval":0.1},"destructo_disc":{"limit":1,"interval":0.12},"special_beam_cannon":{"limit":1,"interval":0.12},"spirit_bomb":{"limit":1,"interval":0.12},"hollow_purple":{"limit":1,"interval":0.12},"dismantle":{"limit":1,"interval":0.1},"malevolent_shrine":{"limit":null,"interval":0.34},"unlimited_void":{"limit":null,"interval":0.3},"star_finger":{"limit":1,"interval":0.1},"emerald_splash":{"limit":8,"interval":0.14},"ice_ball":{"limit":1,"interval":0.1},"bloodbending":{"limit":null,"interval":0.105},"force_lightning":{"limit":null,"interval":0.21},"acid_spit":{"limit":null,"interval":0.29}});
 // Unrenamed fictional moves, adapted to Bloody Lab's tap controls.
 // Original vector drawings and native simulation; no imported show/game assets.
-window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,report,sound,floor,lite}) => {
+window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,environment,report,sound,floor,lite}) => {
   const CONTROL_SECONDS=window.BL_SIGNATURES?.EXTENDED_CONTROL_SECONDS??14;
   const directControl=new Set(['sand','stone','ice','blood']),domainControl=new Set(['shrine','void']);
   const raw=[
@@ -301,10 +349,11 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       q.pool=q.pool||{x:q.x,y:q.floorY-.8};
       if(q.age>=q.next){const amt=corrodeWorld?.(q);if(amt&&!q.landed){q.landed=true;q.firstHit=q.age;q.hit={x:q.x,y:q.y};report('Acid Spit · surface corrosion');}}
     }
+    if(q.age>=q.at&&!q.environmentAttempt){q.environmentAttempt=true;const n=environment?.(q)||0;if(n)q.environmentContact=true;}
     if(q.age<q.next)return;
     const miss=()=>{
       if(!q.landed&&q.age>q.at+.24&&!q.miss){
-        q.miss=true;report(q.name+' · no target');
+        q.miss=true;report(q.name+(q.environmentContact?' · environment affected':' · no target'));
         if(['blackfire','sand','stone','ice','blood'].includes(q.op))q.dur=Math.min(q.dur,q.age+.20);
       }
     };

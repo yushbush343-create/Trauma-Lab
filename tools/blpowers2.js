@@ -1,7 +1,7 @@
 // Original fiction-inspired powers. Art is drawn natively; no borrowed assets.
 window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   'use strict';
-  const { LIST, mkFx, sweep, segsNear, cut, react, locate, report, relieve, hurtAt, signatureDamage, sigPose } = api;
+  const { LIST, mkFx, sweep, segsNear, cut, react, locate, report, relieve, hurtAt, signatureDamage, sigPose, environment } = api;
   const signatures = signatureDamage ? window.BL_SIGNATURES : null;
   const E = window.BL_MELEE.E, TAU = Math.PI * 2;
   const palettes = [[103,226,255],[255,174,75],[216,138,255],[120,249,155],[255,109,143],[255,224,121],[148,166,255],[227,248,255]];
@@ -366,6 +366,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     }
     if(q.controller){
       const k=q.spec.castState;
+      if(signatures&&q.age>=q.contact&&!k.environmentAttempt){k.environmentAttempt=true;k.environmentContact=environment?.(k)||0;}
       if(k.aim && !k.direct && q.age>=q.contact){
         k.direct=true;
         const live=locate?(locate(k.aim)||null):k.aim;
@@ -385,7 +386,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
         for(const v of k.signatureContacts?.values()||[])end=Math.max(end,v.hit.age+d.duration+d.aftermath+.06);
         q.dur=end;
       }
-      if(!q.summary&&q.age>=(q.resolveEnd??q.dur)-.05){q.summary=true;if(!k.confirmed.size)report(q.spec.name+' · no contact');}
+      if(!q.summary&&q.age>=(q.resolveEnd??q.dur)-.05){q.summary=true;if(!k.confirmed.size)report(q.spec.name+(k.environmentContact?' · environment affected':' · no contact'));}
       return;
     }
     const t=q.age-q.delay;

@@ -30,11 +30,16 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~All 40 Signature and 21 Canon moves received an individually authored contact-art refinement.~~
 - [x] ~~All 61 extra renderer geometry checks passed in isolated JS, including deterministic output, bounds and no miss art.~~
 
+- [x] ~~61-power visual commit 8c17e26 passed Actions run 49129659525.~~
+- [x] ~~40 Signature native profiles reviewed and individually adjusted: operation values or source-specific controls.~~
+- [x] ~~21 Canon moves reviewed; explicit per-move cadence and per-body budgets, improved individual native responses where appropriate.~~
+- [x] ~~Focused native-profile and per-target budget tests passed in JS isolate.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the 61-power contact-art commit.
+- [ ] Full Actions regression suite and APK build for the gameplay tuning commit.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
-- [ ] Next: full-catalog native gameplay audit and individual secondary effects where source-appropriate. Confirm native outcome before marking a mechanic complete.
+- [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
 - [ ] Assess prop damage and additional elemental interactions where appropriate, without blanket damage multipliers.
 
 ## Log
@@ -109,3 +114,71 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~bloodbending~~ | Non-injuring joint tension |
 | ~~force_lightning~~ | Forked electrical wake |
 | ~~acid_spit~~ | Viscous descending droplets |
+
+- 2026-12-13: Full-catalog native tuning pass. Existing 14-second controls and utility roles preserved; signature hits, cadence, directional mechanics and native control variants adjusted; canon per-target hit limits and one-shot area handling added. Acid keeps existing corrosion timing and is explicitly reviewed, not given a new damage mechanic. No new fictional source research or device proof claimed. New tests cover configuration and simulated dispatch, not full anatomy.
+
+## Native tuning ledger
+
+| Power ID | Reviewed/adjusted native behavior |
+| --- | --- |
+| ~~meteor_palm~~ | burn, release |
+| ~~eight_gates~~ | barrage, lift; beats |
+| ~~folding_sky~~ | pull, crush |
+| ~~shadow_relay~~ | barrage, crush; beats |
+| ~~ember_forms~~ | slice, scorch; heat |
+| ~~panel_break~~ | crosscut, release |
+| ~~roulette_mark~~ | detonate, burn |
+| ~~transmute_grid~~ | crush |
+| ~~orbit_fist~~ | barrage, release; beats |
+| ~~silent_decree~~ | non-injuring control model; holdMode |
+| ~~force_brake~~ | release; holdMode |
+| ~~mirror_hall~~ | reverse, bruise |
+| ~~kaiju_crown~~ | scorch, release; heat |
+| ~~wizard_return~~ | shock, scorch; heat |
+| ~~inversion_lane~~ | reverse, slice |
+| ~~painted_tunnel~~ | blink, crush; transportLift |
+| ~~rubber_receipt~~ | rebound, bruise; return |
+| ~~pocket_piano~~ | crush |
+| ~~kitchen_comet~~ | barrage, release; beats |
+| ~~comic_mute~~ | hold, relief; holdMode |
+| ~~portal_pinch~~ | blink, release; transportLift |
+| ~~savepoint~~ | relief, seal; reliefFear |
+| ~~rail_dash~~ | bruise, release |
+| ~~hex_notes~~ | beat, release; beats |
+| ~~pixel_stack~~ | crush, release |
+| ~~redline_vault~~ | shock, bruise, lift |
+| ~~prism_construct~~ | crush, release; holdMode |
+| ~~magnet_yoke~~ | pull, bruise; bind |
+| ~~elastic_rebound~~ | rebound, bruise; return |
+| ~~thunder_caption~~ | shock, burn |
+| ~~ornithopter_wake~~ | lift, airSlam; slam |
+| ~~borrowed_name~~ | non-injuring control model; holdMode |
+| ~~clockwork_hour~~ | rewind; echo |
+| ~~farshore_gate~~ | blink, lock; transportLift |
+| ~~paper_constellation~~ | crosscut, slice |
+| ~~foxfire_parade~~ | scorch; heat |
+| ~~moon_rabbit~~ | crush, lift |
+| ~~bell_of_tides~~ | crush, rebound, drenched; slip |
+| ~~bargain_thread~~ | pull; bind |
+| ~~glass_dragon~~ | shardWounds; coldMotor |
+| ~~amaterasu~~ | duration-bound; 0.52s cadence |
+| ~~rasenshuriken~~ | 11 hit(s) per target; 0.105s cadence |
+| ~~chidori~~ | 1 hit(s) per target; 0.12s cadence |
+| ~~sand_coffin~~ | 1 hit(s) per target; 0.1s cadence |
+| ~~planetary_devastation~~ | duration-bound; 0.18s cadence |
+| ~~gum_gum_gatling~~ | 12 hit(s) per target; 0.097s cadence |
+| ~~shambles~~ | 1 hit(s) per target; 9s cadence; dead prop exclusion |
+| ~~slave_arrow~~ | 1 hit(s) per target; 0.1s cadence |
+| ~~destructo_disc~~ | 1 hit(s) per target; 0.12s cadence |
+| ~~special_beam_cannon~~ | 1 hit(s) per target; 0.12s cadence |
+| ~~spirit_bomb~~ | 1 hit(s) per target; 0.12s cadence |
+| ~~hollow_purple~~ | 1 hit(s) per target; 0.12s cadence |
+| ~~dismantle~~ | 1 hit(s) per target; 0.1s cadence |
+| ~~malevolent_shrine~~ | duration-bound; 0.34s cadence |
+| ~~unlimited_void~~ | duration-bound; 0.3s cadence |
+| ~~star_finger~~ | 1 hit(s) per target; 0.1s cadence |
+| ~~emerald_splash~~ | 8 hit(s) per target; 0.14s cadence |
+| ~~ice_ball~~ | 1 hit(s) per target; 0.1s cadence |
+| ~~bloodbending~~ | duration-bound; 0.105s cadence |
+| ~~force_lightning~~ | duration-bound; 0.21s cadence |
+| ~~acid_spit~~ | duration-bound; 0.29s cadence; existing corrosion unchanged |

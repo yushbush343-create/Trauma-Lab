@@ -147,3 +147,14 @@ test('domain contact visuals track all confirmed occupants every frame and never
   assert.equal(rejected.FX[0].domainContacts.length,0,name+' rejected contacts');
  }
 });
+
+test('all canon moves have explicit native cadence and per-target budgets; area one-shots do not repeat on the same body',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const profiles=window.BL_CANON_NATIVE;assert.equal(Object.keys(profiles).length,21);
+ for(const p of Object.values(profiles)){assert.ok(p.interval>0);assert.ok(p.limit===null||Number.isInteger(p.limit)&&p.limit>0);}
+ for(const name of ['Spirit Bomb','Hollow Purple']){
+  const w=world(),p=w.LIST.find(p=>p.n===name);p.cast(0,-110);w.advance(46);
+  const second={bd:{},seg:{kind:'chest'},x:10,y:-110};w.subjects.push(second);w.advance(50);
+  const acts=w.actions.filter(a=>a[2]===p.id.slice(6));assert.equal(acts.length,2,name);assert.ok(acts.every(a=>a[1]===0),name);
+ }
+});

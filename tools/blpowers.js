@@ -806,6 +806,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       V.pain=Math.max(0,(V.pain||0)-amount);
       V.fear=Math.max(0,(V.fear||0)-0.24);
     });
+    const nativeProfile=key=>window.BL_SIGNATURES?.nativeProfiles?.[key]||{};
     const SIGFX=mkFx((q,dt)=>{
       if(dt<=0)return;
       return inBody(q.o.bd,()=>{
@@ -824,23 +825,31 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(q.kind==='drenched'){
           if(q.age<q.next)return;
           q.next+=.22;
+          const slip=nativeProfile(q.key).slip||1.08;
           V.rise=Math.min(V.rise||0,.40);V.riseCD=Math.max(V.riseCD||0,T+.25);
           for(const l of segs)if(l.connected&&!l.gone&&l.kind==='foot')for(const i of [l.a,l.b]){
-            const p=P[i];if(p&&p.y>-9)p.px=p.x+(p.px-p.x)*1.08;
+            const p=P[i];if(p&&p.y>-9)p.px=p.x+(p.px-p.x)*slip;
           }
           return;
         }
         if(q.kind==='hold'||q.kind==='slow'){
           if(q.kind==='hold'){
-            for(let i=0;i<q.pose.length&&i<P.length;i++){
+            const mode=q.holdMode||'stasis';
+            // Commands and name bindings stop motion in place, rather than teleporting the body back after external movement.
+            if(mode==='command'||mode==='name'){
+              for(const p of P){p.px=p.x;p.py=p.y;}
+              for(const l of segs)if(l.connected&&!l.gone)motorSignature.set(l,Math.max(motorSignature.get(l)||0,T+.06));
+              if(mode==='name')V.rise=Math.min(V.rise||0,.1);
+            }else for(let i=0;i<q.pose.length&&i<P.length;i++){
               const b=q.pose[i],p=P[i];p.x=p.px=b[0];p.y=p.py=b[1];
             }
             V.riseCD=Math.max(V.riseCD||0,T+.10);
-          }else for(const p of P){p.px=p.x+(p.px-p.x)*.62;p.py=p.y+(p.py-p.y)*.62;}
+          }else for(const p of P){const drag=nativeProfile(q.key).coldMotor||.62;p.px=p.x+(p.px-p.x)*drag;p.py=p.y+(p.py-p.y)*drag;}
           return;
         }
         if(q.kind==='timeEcho'){
-          const freeze=q.age%(.95)<.35, k=freeze?.13:.78;
+          const [period,still,low,high]=nativeProfile(q.key).echo||[.95,.35,.13,.78];
+          const freeze=q.age%period<still, k=freeze?low:high;
           for(const p of P){p.px=p.x+(p.px-p.x)*k;p.py=p.y+(p.py-p.y)*k;}
           return;
         }
@@ -853,21 +862,26 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           for(const into of [s.a,s.b]){
             const p=P[into],dt=clampv(hPrev||1/360,1/800,1/90);
             let dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1;
-            const strain=q.kind==='metalClamp'?clampv((d-13)*1.6,0,53):clampv((d-18)*1.32,0,38);
+            const [rest,gain,cap]=nativeProfile(q.key).bind||(q.kind==='metalClamp'?[13,1.6,53]:[18,1.32,38]);
+            const strain=clampv((d-rest)*gain,0,cap);
             if(d<88){p.px=p.x+(p.px-p.x)*.76-dx/d*dt*strain;p.py=p.y+(p.py-p.y)*.79-dy/d*dt*strain;}
           }
           return;
         }
         if(q.age<q.next)return;
-        if(q.kind==='airSlam'){react(q.o,q.dir*.24,1,158,'drop');signatureBruise(q.o,q.n,.76);return true;}
+        if(q.kind==='airSlam'){react(q.o,q.dir*.24,1,nativeProfile(q.key).slam?.[1]||158,'drop');signatureBruise(q.o,q.n,.76);return true;}
         if(q.kind==='release'){react(q.o,q.dir,-.24,Math.max(147,q.n),'push');return true;}
-        if(q.kind==='rebound'){react(q.o,-q.dir,-.19,q.n*.94,'spin');return true;}
+        if(q.kind==='rebound'){react(q.o,-q.dir,-.19,q.n*(nativeProfile(q.key).return?.[1]||.94),'spin');return true;}
         if(q.kind==='scorch'){
           const s=q.o.seg;
           burnHit(s,clampv(q.sp??(q.o.t??.5)*s.len,0,s.len),0,q.n,zOf(s),false);
-        }else signatureBruise(q.o,q.n, q.kind==='beat'?.64:.44, q.tick);
+        }else {
+          const target=locate(q.o);if(!target)return true;
+          signatureBruise(target,q.n,q.kind==='beat'?.64:.44,q.tick);
+          if(q.kind==='beat'||q.kind==='barrage')react(target,q.dir||1,-.06,Math.min(46,q.n*1.6),'push');
+        }
         q.tick++;
-        q.next+=q.interval;
+        q.next+=q.beats?.[q.tick]??q.interval;
         if(q.tick>=q.count)return true;
       });
     },(c,q)=>{
@@ -919,7 +933,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       return inBody(o.bd,()=>{
         if(!sigAlive(o))return false;
         const s=o.seg,l=toLocal(s,o.x,o.y),sp=clampv(l.s,0,s.len),w=clampv(l.w,-s.ra,s.ra);
-        const dir=k.dir||1;
+        const dir=k.dir||1,profile=nativeProfile(k.key);
         if(mode==='bruise'||mode==='crush'||mode==='detonate'){
           signatureBruise(o,n,mode==='crush'?.82:.61);
           if(mode==='crush'||mode==='detonate')react(o,mode==='crush'?dir*.12:dir,mode==='crush'?1:-.29,Math.min(241,n*(mode==='crush'?5.8:5.0)),mode==='crush'?'drop':'push');
@@ -930,11 +944,14 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         }else if(mode==='burn'||mode==='scorch'){
           if(['meteor_palm','ember_forms','roulette_mark','kaiju_crown','wizard_return','foxfire_parade'].includes(k.key))element(o,'heat');
           burnHit(s,sp,w,n,zOf(s),false);
-          if(mode==='scorch'){const long=['ember_forms','kaiju_crown','foxfire_parade'].includes(k.key);limitRecord({o,sp,kind:mode,n:n*(long?.33:.62),next:.31,interval:long?.72:.32,count:long?8:4,dur:long?6.2:1.5});}
+          if(mode==='scorch'){
+            const [next,interval,count,scale]=profile.heat||[.31,.32,4,.62];
+            limitRecord({o,sp,key:k.key,kind:mode,n:n*scale,next,interval,count,dur:next+interval*(count-1)+.16});
+          }
         }else if(mode==='barrage'||mode==='beat'){
           const count=mode==='beat'?3:k.key==='eight_gates'?8:k.key==='shadow_relay'||k.key==='kitchen_comet'?3:6;
           signatureBruise(o,n*.40,.68);
-          limitRecord({o,kind:mode,n:n/(mode==='beat'?2.3:3.6),count:count-1,next:.09,interval:mode==='beat'?.18:.085,dur:1.20});
+          const beats=profile.beats;limitRecord({o,key:k.key,dir,kind:mode,n:n/(mode==='beat'?2.3:3.6),count:count-1,next:beats?.[0]??.09,beats,interval:mode==='beat'?.18:.085,dur:1.40});
           react(o,k.key==='eight_gates'?.17:dir,-.32,n*2.3,'push');
         }else if(mode==='frostbite'||mode==='drenched'){
           const active=SIGFX.find(q=>q.kind===mode&&q.o.bd===o.bd&&q.age<q.dur&&(mode==='drenched'||q.o.seg===s));
@@ -942,7 +959,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           if(active){
             active.dur=Math.max(active.dur,active.age+n);
             if(mode==='frostbite')active.coldGain=Math.max(active.coldGain||1,coldGain);
-          }else limitRecord({o,kind:mode,sp,dur:n,next:mode==='frostbite'?2.5:.22,level:0,coldGain});
+          }else limitRecord({o,key:k.key,kind:mode,sp,dur:n,next:mode==='frostbite'?2.5:.22,level:0,coldGain});
         }else if(mode==='lock'||mode==='freeze'){
           const isArm=['uarm','farm','hand'].includes(s.kind),isLeg=['thigh','shin','foot'].includes(s.kind);
           for(const sg of segs){
@@ -958,7 +975,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
             hitBone(bone,Math.max(110,bone.hp+1),[],{s:clampv(sp,lo+.2*(hi-lo),hi-.2*(hi-lo)),w:0,z:zOf(s)});
           }else signatureBruise(o,23,.67);
         }else if(mode==='hold'||mode==='slow'){
-          controlRecord(o,mode,n,k,{pose:mode==='hold'?P.map(p=>[p.x,p.y]):null});
+          controlRecord(o,mode,n,k,{holdMode:profile.holdMode,pose:mode==='hold'?P.map(p=>[p.x,p.y]):null});
           k.hold=n;
         }else if(mode==='release'){
           if(k.hold)controlRecord(o,mode,k.hold+.12,k,{n,dir:k.key==='force_brake'?-dir:dir,next:k.hold+.04});
@@ -970,7 +987,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           react(o,d>6?(k.x-o.x)/d:-dir,d>6?(k.y-o.y)/d:-.22,n,'pull');
         }else if(mode==='rebound'){
           react(o,dir,-.20,n,'spin');
-          limitRecord({o,kind:mode,n,dir,next:.24,dur:.31});
+          const next=profile.return?.[0]??.24;limitRecord({o,key:k.key,kind:mode,n,dir,next,dur:next+.10});
         }else if(mode==='reverse'){
           for(const p of P){p.px=p.x+(p.x-p.px)*n;p.py=p.y+(p.y-p.py)*n;}
           react(o,-dir,-.20,82,'push');
@@ -985,7 +1002,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
             for(let i=0;i<P.length;i++){const p=P[i],pre=k.sigPose[i],dx=clampv(pre[0]-p.x,-48,48),dy=clampv(pre[1]-p.y,-37,37);
               p.x=p.px=p.x+dx+kickback;p.y=p.py=Math.min(0,p.y+dy);}
             react(o,-dir,-.12,64,'push');
-          }else for(const p of P){p.x+=move;p.px+=move;}
+          }else for(const p of P){p.x+=move;p.px+=move;if(mode==='blink'&&profile.transportLift){const dy=Math.max(TOP+3-p.y,-profile.transportLift);p.y+=dy;p.py+=dy;}}
         }else if(mode==='cauterize'){
           for(const open of s.wounds||[])if(open.type==='cut'&&open.bleed>0&&open.bleed<1.05)open.bleed*=n;
         }else if(mode==='shardWounds'){
@@ -1006,9 +1023,10 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           controlRecord(o,mode,n,k);
         }else if(mode==='airSlam'){
           react(o,dir*.76,-.77,172,'lift');
-          limitRecord({o,kind:mode,n,dir,next:.52,dur:.58});
+          const next=profile.slam?.[0]??.52;limitRecord({o,key:k.key,kind:mode,n,dir,next,dur:next+.10});
         }else if(mode==='relief'){
           V.pain=Math.max(0,(V.pain||0)-n);
+          if(profile.reliefFear)V.fear=Math.max(0,(V.fear||0)-profile.reliefFear);
         }else if(mode==='seal'){
           for(const sg of segs)for(const w0 of sg.wounds||[])if(w0.type==='cut'&&w0.bleed>0&&w0.bleed<1.4)w0.bleed*=n;
         }else if(mode==='shock'){
@@ -1101,7 +1119,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     const live=(o,corpse=false)=>o&&o.bd&&!o.bd.caged&&segs.includes(o.seg)&&!o.seg.gone&&(corpse||o.seg.connected&&!V.dead)&&!OPT.god;
     const poseCanon=(o,detailed=true)=>{
       if(!o)return null;
-      if(o.prop)return PROPS.includes(o.prop)?{x:o.prop.x,y:o.prop.y}:null;
+      if(o.prop)return PROPS.includes(o.prop)&&!o.prop.dead&&!o.prop.fixed?{x:o.prop.x,y:o.prop.y}:null;
       return inBody(o.bd,()=>{
         if(!live(o,true))return null;
         const s=o.seg,a=P[s.a],b=P[s.b],c=P[SEG.chest.a],d=P[SEG.abd.b],t=clampv(o.t??.5,0,1);
@@ -1253,38 +1271,40 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       const hold=q.op==='void'?Math.max(0,q.dur-q.age):q.controlSeconds||Math.max(.10,q.dur-q.age-.06);
       switch(op){
         case 'blackfire':
-          burnHit(s,bonePos,0,tick?4.8:24,side,true);
+          burnHit(s,bonePos,0,tick?5.3:26,side,true);
           if(!tick){hurt(s,bonePos,0,19);canonRecoil(s,52,-70,.35);canonImpactCue(.19);}
           break;
         case 'windcut':
           for(const d of [-1,1])cut({...hit0,x:hit0.x+d*1.7,y:hit0.y+((tick%3)-1)*3},d*.49+tick*.16,1.27+tick*.065,.36);
-          hurt(s,bonePos,0,3.6);
+          hurt(s,bonePos,0,4.1);
           if(tick===0){sig(hit0,'lock',1.12,origin);canonRecoil(s,180,-92,.72);canonImpactCue(.31);}
           break;
         case 'chidori':{
           const gain=element(hit0,'shock').gain;
-          puncture(4.4,2.45);driveStun(s,bonePos,0,side,'Chidori');hurt(s,bonePos,0,8*gain);
+          puncture(4.4,2.45);driveStun(s,bonePos,0,side,'Chidori');hurt(s,bonePos,0,10*gain);
           addWound(s,{type:'hole',s:bonePos,w:-.6,r:1.03,bleed:.90,ds:0,dw:-1,z:-side,exit:true});
           canonRecoil(s,223,-110,.86);canonImpactCue(.32);break;}
         case 'sand':
+          V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.3);
           return sig(hit0,'hold',hold,origin);
         case 'gravity':{
           const px=q.x,py=q.y-56;
           const dd=Math.hypot(px-hit0.x,py-hit0.y);
           if(dd>3){const dt=hPrev||1/360;for(const d of P){d.px-=(px-hit0.x)/dd*dt*88;d.py-=(py-hit0.y)/dd*dt*245;}}
           V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.64);
-          if(dd<58&&tick%3===1){sig(hit0,'crush',19,origin);if(tick===4)canonImpactCue(.30);}
+          if(dd<58&&tick%3===1){sig(hit0,'crush',23,origin);if(tick===4)canonImpactCue(.30);}
           break;}
         case 'gatling':
           addWound(s,{type:'bruise',s:clampv(bonePos+(tick%4-1.5)*2.2,0,s.len),w:0,r:4.6,ang:tick*.42,z:side});
-          hurt(s,bonePos,0,5.6);
+          hurt(s,bonePos,0,6.4);
           if(tick===0||tick===5||tick===11){canonRecoil(s,tick>=11?205:99,-24-tick*3,.38);canonImpactCue(.16+tick*.012);}
           else hitPush(s,.5,1,-.06,36);
           break;
         case 'stone':
+          V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.3);
           return sig(hit0,'hold',hold,origin);
         case 'diskcut':
-          cut(hit0,.06,12,1.98);
+          cut(hit0,.06,13,2.10);
           if(!s.pros&&['uarm','farm','thigh','shin'].includes(s.kind))cutLimbAt(s,bonePos,[]);
           else {hurt(s,bonePos,0,35);canonRecoil(s,87,-41,.21);}
           canonImpactCue(.23);break;
@@ -1295,21 +1315,22 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
             let n=0;
             for(const organ of s.organs||[])if(organ.hp>0&&n++<2){organ.hp=Math.max(0,organ.hp-18);organ.pierced=true;}
           }
-          hurt(s,bonePos,0,34);canonRecoil(s,139,-61,.66);canonImpactCue(.29);break;
+          hurt(s,bonePos,0,39);canonRecoil(s,149,-61,.66);canonImpactCue(.29);break;
         case 'spirit':{
           const d=hit0.x-q.x,sgn=Math.sign(d)||1;
-          sig(hit0,'crush',60,origin);
+          const falloff=1-.38*clampv(Math.hypot(hit0.x-q.x,hit0.y-q.y)/(q.r||82),0,1);
+          sig(hit0,'crush',67*falloff,origin);
           if(Math.abs(d)<35&&['thigh','shin','uarm','farm'].includes(s.kind))sig(hit0,'break',1,origin);
-          canonRecoil(s,sgn*235,-219,1.4);canonImpactCue(.39);break;}
+          canonRecoil(s,sgn*235*falloff,-219*falloff,1.4);canonImpactCue(.39);break;}
         case 'purple':
           cut(hit0,.52,12,2.2);
-          sig(hit0,'crush',52,origin);
+          sig(hit0,'crush',59,origin);
           if(['uarm','farm','thigh','shin'].includes(s.kind))cutLimbAt(s,bonePos,[]);
           else if(s.kind==='chest'||s.kind==='abd'){let n=0;for(const organ of s.organs||[])if(organ.hp>0&&n++<2)organ.hp=Math.max(0,organ.hp-13);}
           canonRecoil(s,295,-126,1.64);canonImpactCue(.38);
           break;
         case 'dismantle':
-          cut(hit0,.69,12,2.15);hurt(s,bonePos,0,30);
+          cut(hit0,.69,13,2.15);hurt(s,bonePos,0,33);
           if(!s.pros&&['uarm','farm','thigh','shin'].includes(s.kind)){
             const frac=s.bones.find(z=>z.limb&&!z.minor&&!z.broken&&z.pts);
             if(frac)hitBone(frac,48,[],{s:bonePos,w:0,z:side});
@@ -1320,28 +1341,29 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           const h0=locations[tick%locations.length]||s,p0=P[h0.a],p1=P[h0.b],u=.29+(tick%4)*.12;
           const cutSite={...hit0,seg:h0,x:p0.x+(p1.x-p0.x)*u,y:p0.y+(p1.y-p0.y)*u};
           if(tick<22||tick%3===1)cut(cutSite,(tick%2?-.68:.54)+(tick%3-1)*.12,4.6+tick%3*.6,.92);
-          hurt(h0,h0.len*u,0,5.5);
+          hurt(h0,h0.len*u,0,6.0);
           if(tick===0||tick%9===0)canonImpactCue(.23);
           return {x:cutSite.x,y:cutSite.y};}
         case 'void':
           origin.domain=q;
-          V.fear=Math.min(1,Math.max(V.fear||0,.42));
+          V.fear=Math.min(1,Math.max(V.fear||0,.55));
           return sig(hit0,'hold',hold,origin);
         case 'finger':
-          puncture(4.2,2);hurt(s,bonePos,0,28);canonRecoil(s,148,-32,.57);canonImpactCue(.19);break;
+          puncture(4.6,2);hurt(s,bonePos,0,31);canonRecoil(s,148,-32,.57);canonImpactCue(.19);break;
         case 'emerald':
-          puncture(1.36+tick%3*.31,.55);hurt(s,bonePos,0,5.5);
+          puncture(1.48+tick%3*.31,.55);hurt(s,bonePos,0,6.2);
           if(tick===0||tick===5)canonRecoil(s,tick===5?177:94,-35,.38);
           else hitPush(s,.5,.54,-.09,23);break;
         case 'ice':
           origin.wetCold=element(hit0,'cold').gain;
+          V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.3);
           for(const l of segs.filter(z=>z.connected&&!z.gone&&['hand','foot'].includes(z.kind)&&!z.pros)){
             const a=P[l.a],b=P[l.b];if(!a||!b)continue;
             sig({...hit0,seg:l,t:.5,x:(a.x+b.x)/2,y:(a.y+b.y)/2},'frostbite',hold,origin);
           }
           return sig(hit0,'hold',hold,origin);
         case 'blood':{
-          V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.45);
+          V.rise=0;V.riseCD=Math.max(V.riseCD||0,T+.55);
           for(const id of ['head','nearHand','farHand','nearFoot','farFoot','chest','abd']){
             const l=SEG[id];if(!l||!l.connected||l.gone)continue;
             const d=hPrev||1/360,u=tick*.69+(l.side==='far'?1.72:0);
@@ -1353,7 +1375,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         case 'lightning':{
           const gain=element(hit0,'shock').gain;
           if(tick%2===0)driveStun(s,bonePos,0,side,'Force Lightning');
-          burnHit(s,bonePos,0,(tick?2.8:11)*gain,side,true);
+          burnHit(s,bonePos,0,(tick?3.0:12)*gain,side,true);
           if(tick===0||tick%4===0){canonRecoil(s,129+6*(tick%3),-42,.47);canonImpactCue(.22);}
           break;}
         case 'acid':
@@ -1363,7 +1385,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       return {x:hit0.x,y:hit0.y};
     },op==='blackfire'||op==='acid');
     const findCanonPick=(x,y)=>{
-      const body=segsNear(x,y,15).find(o=>o.seg.connected), props=PROPS.filter(p=>p.type!=='pool'&&!p.fixed&&Math.hypot(p.x-x,p.y-y)<=Math.max(20,Math.min(37,p.R||20)));
+      const body=segsNear(x,y,15).find(o=>o.seg.connected), props=PROPS.filter(p=>p.type!=='pool'&&!p.fixed&&!p.dead&&Math.hypot(p.x-x,p.y-y)<=Math.max(20,Math.min(37,p.R||20)));
       props.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
       const p=props[0];if(p&&(!body||Math.hypot(p.x-x,p.y-y)+4<body.d))return {prop:p,x:p.x,y:p.y};
       return body||null;

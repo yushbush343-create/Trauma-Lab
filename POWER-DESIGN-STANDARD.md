@@ -55,3 +55,7 @@ Malevolent Shrine and Unlimited Void show the actual circular gameplay radius. C
 ## 61-power individual contact-art pass
 
 Every Signature and Canon move has its own hand-authored, deterministic geometry in the confirmed-contact phase, with a bounded 1.45s/1.35s extra visual layer (domain cues use live occupancy). Existing cast, native damage, material aftermath and 14-second controls remain in place. Utility moves use non-injury geometry. Acid contact art requires an actual body contact, domain art requires current occupants, and Shambles uses both endpoints. This is a full-catalog visual pass, not 61 new native mechanics. The geometry checks cover all 61 and miss gating; final device visuals and frame pacing are unverified.
+
+## Full-catalog native tuning pass
+
+40 Signature entries receive individual operation values or distinct control behavior; delayed bruises resolve against live targets, rhythm and heat records use authored cadences, water slip, time echo, binding and transport use move-specific tuning. 21 Canon entries have explicit per-move native cadence and confirmed per-body hit budgets; one-shot area attacks avoid repeat damage on a single target. Spirit Bomb has radial falloff, Shambles excludes dead props, and Acid Spit retains its established corrosion and pool clock. This is balance and native behavior refinement, not 61 new mechanics. Controls remain 14 seconds and utility moves remain non-injuring. Source-level regression and syntax checks do not replace on-device validation.

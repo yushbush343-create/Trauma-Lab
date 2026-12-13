@@ -123,3 +123,13 @@ function testAllSignatureDetails(fx,assert){
  assert.equal(new Set(captures).size,40,'distinct geometry, not color swaps');
 }
 testAllSignatureDetails(signatures,assert);
+
+{
+ const s=signatures.nativeProfiles;
+ assert.equal(s.silent_decree.holdMode,'command');assert.equal(s.borrowed_name.holdMode,'name');
+ assert.equal(s.eight_gates.beats.length,7);assert.equal(s.hex_notes.beats.length,2);
+ assert.ok(s.kaiju_crown.heat[1]<s.foxfire_parade.heat[1]);
+ assert.ok(data.bell_of_tides.ops.some(([k,n])=>k==='drenched'&&n===5.5));
+ assert.ok(data.savepoint.ops.some(([k,n])=>k==='seal'&&n===.24));
+ for(const k of ['silent_decree','borrowed_name'])assert.deepEqual(Array.from(data[k].ops,([op,n])=>[op,n]),[['hold',14]]);
+}

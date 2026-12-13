@@ -55,6 +55,8 @@ window.BL_CANON_WORLD = function canonWorld(q,props,damage){
   if(n)q.worldContact=true;
   return n;
 };
+// Per-move cadence and per-body hit budget. null is duration-bound, not an unbounded effect list.
+window.BL_CANON_NATIVE=Object.freeze({"amaterasu":{"limit":null,"interval":0.52},"rasenshuriken":{"limit":11,"interval":0.105},"chidori":{"limit":1,"interval":0.12},"sand_coffin":{"limit":1,"interval":0.1},"planetary_devastation":{"limit":null,"interval":0.18},"gum_gum_gatling":{"limit":12,"interval":0.097},"shambles":{"limit":1,"interval":9},"slave_arrow":{"limit":1,"interval":0.1},"destructo_disc":{"limit":1,"interval":0.12},"special_beam_cannon":{"limit":1,"interval":0.12},"spirit_bomb":{"limit":1,"interval":0.12},"hollow_purple":{"limit":1,"interval":0.12},"dismantle":{"limit":1,"interval":0.1},"malevolent_shrine":{"limit":null,"interval":0.34},"unlimited_void":{"limit":null,"interval":0.3},"star_finger":{"limit":1,"interval":0.1},"emerald_splash":{"limit":8,"interval":0.14},"ice_ball":{"limit":1,"interval":0.1},"bloodbending":{"limit":null,"interval":0.105},"force_lightning":{"limit":null,"interval":0.21},"acid_spit":{"limit":null,"interval":0.29}});
 // Unrenamed fictional moves, adapted to Bloody Lab's tap controls.
 // Original vector drawings and native simulation; no imported show/game assets.
 window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,report,sound,floor,lite}) => {
@@ -306,7 +308,8 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
         if(['blackfire','sand','stone','ice','blood'].includes(q.op))q.dur=Math.min(q.dur,q.age+.20);
       }
     };
-    q.next+=q.interval;
+    const native=window.BL_CANON_NATIVE[q.key];
+    q.next+=native.interval;
     const {op,x,y,r}=q, area=['gravity','spirit','shrine','void','purple'].includes(op);
     let picked=q.locked.filter(o=>{const p=pose(o,false);return p&&(!area||Math.hypot(p.x-x,p.y-y)<=r);});
     if(area||!q.landed||op==='acid'){
@@ -335,6 +338,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       if(op==='void'&&q.controlled?.has(o.bd||o.seg))continue;
       q.perBody??=new Map();
       const body=o.bd||o.seg,count=q.perBody.get(body)||0;
+      if(native.limit!==null&&count>=native.limit)continue;
       const effect=action(o,op,count,q);
       if(effect){
         q.perBody.set(body,count+1);hits++;
@@ -361,7 +365,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     q.landed=q.landed||hits>0;q.hits+=hits;
     if(domainControl.has(op))updateDomainContacts(q);
     if(hits&&['sand','stone','ice'].includes(op))q.next=Infinity;
-    if(['gatling','windcut','emerald'].includes(op)&&(q.hits>=(op==='gatling'?12:op==='windcut'?11:8)))q.next=Infinity;
+    if(native.limit!==null&&!area&&op!=='acid'&&q.locked.length&&q.locked.every(o=>(q.perBody?.get(o.bd||o.seg)||0)>=native.limit))q.next=Infinity;
   },render);
   function add(q){
     if(FX.length>=40){

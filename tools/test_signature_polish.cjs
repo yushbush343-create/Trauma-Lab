@@ -1,0 +1,59 @@
+// Unit contract for Pack 2 effects. Native anatomy/build checks are separate.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const window = {};
+vm.runInNewContext(fs.readFileSync(__dirname+'/blsignatures.js','utf8'),{window});
+const signatures=window.BL_SIGNATURES, {data,draw,hit}=signatures;
+assert.equal(Object.keys(data).length,40);
+assert.equal(new Set(Object.values(data).map(d=>d.material)).size,40);
+const expected={
+  atomic:['scorch','cauterize','release'],metal:['pull','metalClamp','bruise'],
+  wing:['lift','airSlam'],brass:['rewind','timeEcho'],thread:['pull','threadBind'],
+  frost:['shardWounds','break','freeze']
+};
+const sustained={transmute_grid:32,silent_decree:32,force_brake:34,magnet_yoke:36,borrowed_name:35,clockwork_hour:34,bargain_thread:33,glass_dragon:32};
+let strokes=0,depth=0;
+const points=[],gradient={addColorStop(){}};
+const ctx={
+  save(){depth++},restore(){depth--},createLinearGradient(...nums){check(nums);return gradient;},
+  beginPath(){},closePath(){},stroke(){strokes++},fill(){strokes++},
+  moveTo(...nums){check(nums);points.push(nums)},lineTo(...nums){check(nums)},
+  ellipse(...nums){check(nums)},fillRect(...nums){check(nums);strokes++},
+  fillText(str,...nums){check(nums);strokes++},translate(...nums){check(nums)},rotate(...nums){check(nums)}
+};
+function check(nums){assert.ok(nums.every(Number.isFinite));}
+for(const [key,d] of Object.entries(data)){
+  const body={},seg={},o={bd:body,seg,x:111,y:-113};
+  const k={}, ops=[];
+  assert.equal(d.duration,sustained[key]||0,key);
+  assert.ok(d.ref.includes(':')&&d.effect.length>20,key);
+  if(expected[d.material])assert.deepEqual(Array.from(d.ops,([mode])=>mode),expected[d.material],key);
+  assert.equal(hit({damage(){return false}},key,k,o),false,key);
+  assert.equal(k.hit,undefined,'failed hits cannot draw wounds');
+  assert.ok(hit({damage(target,mode,value,state){assert.equal(target,o);assert.equal(state,k);assert.ok(value>0);ops.push(mode);return true}},key,k,o));
+  assert.equal(k.signatureTarget,o);
+  assert.equal(ops.length,d.ops.length);
+  assert.equal(hit({damage(){assert.fail('duplicate hit')}} ,key,k,{bd:body,seg:{},x:0,y:0}),false);
+  assert.ok(hit({damage(){return true}},key,k,{bd:{},seg,x:0,y:0}));
+  let before=strokes;
+  draw(ctx,key,{x:95,y:-93,age:.39,contact:.43});
+  assert.ok(strokes>before,'authored windup: '+key);
+  before=strokes;
+  draw(ctx,key,{x:95,y:-93,age:.58,contact:.43,hit:o,target:o});
+  assert.ok(strokes>before,'contact frame: '+key);
+  before=strokes;
+  draw(ctx,key,{x:95,y:-93,age:5,contact:.43});
+  assert.equal(strokes,before,'no status visuals on a whiff: '+key);
+  if(d.duration){
+    before=strokes;points.length=0;
+    draw(ctx,key,{x:95,y:-93,age:d.duration-.10,contact:.43,hit:o,target:{x:290,y:-392}});
+    assert.ok(strokes>before,'status still visible after 30 sec: '+key);
+    assert.ok(points.some(([x,y])=>Math.abs(x-290)<70&&Math.abs(y+392)<75),'follow target: '+key);
+  }
+  before=strokes;
+  draw(ctx,key,{x:95,y:-93,age:d.duration+2,contact:.43,hit:o});
+  assert.equal(strokes,before,'effect expires: '+key);
+  assert.equal(depth,0,'canvas save/restore: '+key);
+}
+console.log('40 Pack 2 moves: unique materials, confirmed contact, finite Canvas, 8 sustained states, 6 native-op contracts');

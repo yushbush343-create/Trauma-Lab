@@ -2,48 +2,51 @@
 window.BL_SIGNATURES = (() => {
   'use strict';
   const records=[
-    ['meteor_palm','Dragon Ball: Kamehameha','Launches and scorches the body',[['burn',5],['release',165]]],
-    ['eight_gates','Naruto: Eight Inner Gates','Eight-hit launch with blunt trauma',[['barrage',36],['lift',96]]],
-    ['folding_sky','Jujutsu Kaisen: Thin Ice Breaker','Folds the target inward and bruises on impact',[['pull',78],['bruise',18]]],
-    ['shadow_relay','Naruto: Shadow Clone assault','Three impacts rattle the struck limb',[['barrage',30],['lock',.49]]],
-    ['ember_forms','Demon Slayer: Rengoku’s Flame Tiger','Tiger-shaped flame slash leaves a deep burn',[['burn',12],['slice',2.5]]],
-    ['panel_break','Bleach: black Getsuga Tenshō','Twin cuts open on the panel break',[['crosscut',5.4]]],
-    ['roulette_mark','JoJo: Killer Queen’s coin trap','A delayed contact blast bruises and knocks down',[['detonate',32]]],
-    ['transmute_grid','Fullmetal Alchemist: stone transmutation','Stone pillars pin and crush the target',[['lock',1.2],['crush',26]]],
-    ['orbit_fist','JoJo: Star Platinum’s punch barrage','Rapid fists build up concentrated blunt damage',[['barrage',46]]],
-    ['silent_decree','Jujutsu Kaisen: Inumaki’s “Don’t Move”','Stops movement briefly without cutting the target',[['hold',1.25]]],
-    ['force_brake','Star Wars: Kylo Ren’s Force stasis','Suspends the body, then releases it backward',[['hold',.77],['release',145]]],
-    ['mirror_hall','Doctor Strange: Mirror Dimension','Refraction flips momentum and staggers the body',[['reverse',1],['lock',.49]]],
-    ['kaiju_crown','Godzilla: atomic breath','Sustained beam deals heavy localized burns',[['burn',16],['crush',19]]],
-    ['wizard_return','Harry Potter: Priori Incantatem','Linked spell pulses jolt and singe on contact',[['shock',.65],['burn',5.5]]],
-    ['inversion_lane','Tenet: inverted bullet return','Reverses velocity toward the moment of contact',[['reverse',1.65],['rewind',1]]],
-    ['painted_tunnel','Looney Tunes: Wile E. Coyote’s painted tunnel','Drops the body at the exit and bruises it',[['blink',92],['bruise',14]]],
-    ['rubber_receipt','The Mask: rubber-hose deformation','Elastic recoil rebounds the dummy twice',[['rebound',105]]],
-    ['pocket_piano','Looney Tunes: falling piano gag','The piano crushes and can fracture the struck limb',[['crush',42],['break',1]]],
-    ['kitchen_comet','Tom and Jerry: frying-pan ricochet','Bouncing pan lands multiple blunt strikes',[['barrage',41],['lock',.32]]],
-    ['comic_mute','Looney Tunes: Wile E. Coyote’s placard gag','The deadpan beat silences the target’s movement',[['hold',.82],['relief',3]]],
-    ['portal_pinch','Portal: linked blue and orange portals','Warps the dummy and redirects its momentum',[['blink',122],['release',172]]],
-    ['savepoint','Undertale: golden SAVE point','Eases pain and slows minor existing bleeding',[['relief',25],['seal',.46]]],
-    ['rail_dash','Mega Man X: dash afterimage','A high-speed pass launches the body along the rail',[['release',165],['bruise',11]]],
-    ['hex_notes','Hi-Fi Rush: rhythm hit','Three beat hits make the limbs stutter in sequence',[['beat',23],['lock',.55]]],
-    ['pixel_stack','Tetris: Tetrimino line clear','Stacked blocks crush, then sweep along the floor',[['crush',30],['release',96]]],
-    ['redline_vault','The Flash: Speed Force sprint','Lightning passes knock the target off its feet',[['lift',145],['shock',.50]]],
-    ['prism_construct','Green Lantern: hard-light fist and cage','A solid construct traps the dummy before the punch',[['hold',.75],['release',112]]],
-    ['magnet_yoke','X-Men: Magneto’s metal restraint','Pulls and briefly immobilizes the struck limb',[['pull',118],['lock',.85]]],
-    ['elastic_rebound','Fantastic Four: Mister Fantastic’s stretch punch','The elastic fist hits on its way out and back',[['rebound',130],['bruise',13]]],
-    ['thunder_caption','Shazam!: magic lightning','A lightning strike causes electrical stun and burns',[['shock',1.75],['burn',7]]],
-    ['ornithopter_wake','Dune: dragonfly-wing ornithopter','The wing wake lifts and shoves the dummy sideways',[['lift',106],['release',87]]],
-    ['borrowed_name','Earthsea: true-name magic','Binds the named body in place for a beat',[['hold',1.54],['relief',6]]],
-    ['clockwork_hour','The Time Machine: brass-dial time travel','Stutters movement and pulls the dummy back a step',[['slow',1.48],['rewind',.74]]],
-    ['farshore_gate','Earthsea: the Dry Land’s stone boundary','Moves the target beyond the wall with a brief stagger',[['blink',105],['lock',.74]]],
-    ['paper_constellation','The Paper Magician: animated paper folds','Paper flock leaves a fan of shallow cuts',[['crosscut',2.4],['slice',2.1]]],
-    ['foxfire_parade','Kitsune folklore: floating foxfire','Blue foxfire sticks and causes small repeated burns',[['scorch',7.5]]],
-    ['moon_rabbit','Moon Rabbit folklore: lunar pestle and mortar','The pestle sends the dummy upward with a bruise',[['lift',178],['bruise',16]]],
-    ['bell_of_tides','Ryūjin folklore: the tide jewels','Two opposing surges sweep and roll the dummy',[['rebound',144],['crush',13]]],
-    ['bargain_thread','Rumpelstiltskin: straw spun into gold','Gold wraps and binds the struck limb',[['lock',1.60],['pull',84]]],
-    ['glass_dragon','Warcraft: Sindragosa’s frost breath','Crystal shards lock and fracture exposed limbs',[['freeze',1.3],['break',1],['slice',3.6]]]
+    ['meteor_palm','Dragon Ball: Kamehameha','Searing beam launches the body and leaves a thermal burn',[['burn',13],['release',207]],'plasma',13],
+    ['eight_gates','Naruto: Eight Inner Gates','Eight escalating blows bruise the target before the final launch',[['barrage',54],['lift',122]],'gates',17],
+    ['folding_sky','Jujutsu Kaisen: Thin Ice Breaker','A collapsing distortion yanks the body inward and crushes the contact point',[['pull',98],['crush',32]],'shards',13],
+    ['shadow_relay','Naruto: Shadow Clone assault','Three clone strikes pile up blunt trauma, then throw the dummy down',[['barrage',42],['crush',15]],'clones',13],
+    ['ember_forms','Demon Slayer: Rengoku’s Flame Tiger','The flame tiger bites through in a sweeping slash and leaves a lingering burn',[['slice',4.2],['scorch',12]],'flame',15],
+    ['panel_break','Bleach: black Getsuga Tenshō','The black crescent opens two crossing cuts with a forceful follow-through',[['crosscut',7.4],['release',104]],'slash',17],
+    ['roulette_mark','JoJo: Killer Queen’s coin trap','A marked contact point detonates into burns and heavy localized blunt trauma',[['detonate',48],['burn',7]],'blast',18],
+    ['transmute_grid','Fullmetal Alchemist: stone transmutation','Stone jaws pin the struck limb for 32 seconds; the initial closing strike can fracture it',[['lock',32],['crush',37],['break',1]],'stone',24],
+    ['orbit_fist','JoJo: Star Platinum’s punch barrage','A tight barrage bruises and batters the limb in place before the last punch throws it',[['barrage',58],['lock',.65],['release',93]],'fists',16],
+    ['silent_decree','Jujutsu Kaisen: Inumaki’s “Don’t Move”','Don’t Move holds the body for 32 seconds without adding wounds',[['hold',32]],'command',15],
+    ['force_brake','Star Wars: Kylo Ren’s Force stasis','Force stasis suspends the body for 34 seconds, then releases it backward',[['hold',34],['release',175]],'stasis',19],
+    ['mirror_hall','Doctor Strange: Mirror Dimension','Mirror folds reverse momentum and slam the dummy off its old path',[['reverse',1.28],['bruise',16],['lock',.72]],'mirror',22],
+    ['kaiju_crown','Godzilla: atomic breath','Atomic breath sears in repeated ticks, cauterizes shallow cuts where it touches, and drives the body backward',[['scorch',17],['cauterize',.25],['release',187]],'atomic',21],
+    ['wizard_return','Harry Potter: Priori Incantatem','Linked spell echoes arc into a painful jolt and short-lived burning embers',[['shock',.86],['scorch',5.5]],'echo',15],
+    ['inversion_lane','Tenet: inverted bullet return','An inverted shot retraces its impact: the cut lands as the body snaps backward',[['rewind',1],['reverse',1.35],['slice',3.1]],'inverted',13],
+    ['painted_tunnel','Looney Tunes: Wile E. Coyote’s painted tunnel','The painted opening spills the dummy from the exit and leaves a landing bruise',[['blink',109],['crush',19]],'paint',19],
+    ['rubber_receipt','The Mask: rubber-hose deformation','A stretched body snaps back twice, leaving a blunt impact bruise on contact',[['rebound',132],['bruise',16]],'rubber',19],
+    ['pocket_piano','Looney Tunes: falling piano gag','The falling cabinet hits down hard enough to fracture a struck limb',[['crush',52],['break',1]],'piano',23],
+    ['kitchen_comet','Tom and Jerry: frying-pan ricochet','Three noisy pan strikes bruise the dummy before a final sideways shove',[['barrage',49],['release',89]],'pan',16],
+    ['comic_mute','Looney Tunes: Wile E. Coyote’s placard gag','The gag briefly pauses the dummy without an injury',[['hold',1.42],['relief',4]],'placard',17],
+    ['portal_pinch','Portal: linked blue and orange portals','Linked portals carry the body across the room and spit it out with redirected momentum',[['blink',136],['release',188]],'portal',20],
+    ['savepoint','Undertale: golden SAVE point','The SAVE point eases pain and slows minor existing bleeding without harming the dummy',[['relief',34],['seal',.30]],'save',16],
+    ['rail_dash','Mega Man X: dash afterimage','Armored dash makes a broad blunt impact and launches the victim sideways',[['bruise',25],['release',179]],'rail',15],
+    ['hex_notes','Hi-Fi Rush: rhythm hit','Three syncopated strikes bruise the target, then the finisher sweeps the limb',[['beat',36],['lock',.86],['release',102]],'beat',17],
+    ['pixel_stack','Tetris: Tetrimino line clear','Stacked blocks crush the contact point before the line clear sweeps it sideways',[['crush',40],['release',127]],'blocks',21],
+    ['redline_vault','The Flash: Speed Force sprint','A Speed Force pass jolts the dummy, bruises the contact point and launches it upward',[['shock',.78],['bruise',19],['lift',172]],'speed',17],
+    ['prism_construct','Green Lantern: hard-light fist and cage','Hard-light walls trap the body before a heavy fist strike knocks it out of the cage',[['crush',32],['hold',1.30],['release',153]],'prism',22],
+    ['magnet_yoke','X-Men: Magneto’s metal restraint','Metal yanks the dummy inward and immobilizes the trapped limb for 36 seconds',[['pull',146],['metalClamp',36],['bruise',18]],'metal',19],
+    ['elastic_rebound','Fantastic Four: Mister Fantastic’s stretch punch','The elastic fist leaves bruising on contact and rebounds in two directions',[['rebound',162],['bruise',24]],'stretch',19],
+    ['thunder_caption','Shazam!: magic lightning','Magic lightning stuns, sears and launches the dummy',[['shock',2],['burn',12]],'lightning',20],
+    ['ornithopter_wake','Dune: dragonfly-wing ornithopter','The crosswash lifts the dummy, then slams it downward with a second pressure front',[['lift',124],['airSlam',24]],'wing',23],
+    ['borrowed_name','Earthsea: true-name magic','True-name magic binds the named body for 35 seconds without injury',[['hold',35]],'runes',17],
+    ['clockwork_hour','The Time Machine: brass-dial time travel','Brass-dial rewind pulls the dummy to its earlier pose and interrupts motion in repeated echoes for 34 seconds',[['rewind',1],['timeEcho',34]],'brass',23],
+    ['farshore_gate','Earthsea: the Dry Land’s stone boundary','The stone boundary displaces the body, then staggers the limb at the far side',[['blink',120],['lock',1.05]],'wall',19],
+    ['paper_constellation','The Paper Magician: animated paper folds','A fan of folded paper opens multiple shallow cuts without a heavy impact',[['crosscut',3.6],['slice',2.8],['slice',2.2]],'paper',18],
+    ['foxfire_parade','Kitsune folklore: floating foxfire','Cold-looking foxfire clings and deals distinct successive burns',[['scorch',12.5]],'foxfire',18],
+    ['moon_rabbit','Moon Rabbit folklore: lunar pestle and mortar','The pestle bruises hard and launches the dummy above the mortar',[['crush',27],['lift',199]],'mortar',22],
+    ['bell_of_tides','Ryūjin folklore: the tide jewels','The first tide crushes the contact point and the return current rolls the body back',[['crush',24],['rebound',163]],'water',23],
+    ['bargain_thread','Rumpelstiltskin: straw spun into gold','Braided gold pulls the target in and keeps the struck limb bound for 33 seconds',[['pull',107],['threadBind',33]],'thread',18],
+    ['glass_dragon','Warcraft: Sindragosa’s frost breath','Frost shards cut the contact point, fracture exposed limbs and hold them for 32 seconds',[['shardWounds',4.8],['break',1],['freeze',32]],'frost',22]
   ];
-  const data=Object.freeze(Object.fromEntries(records.map(([key,ref,effect,ops])=>[key,{ref,effect,ops}])));
+  const data=Object.freeze(Object.fromEntries(records.map(([key,ref,effect,ops,material,radius])=>{
+    const duration=ops.reduce((max,[mode,n])=>/^(hold|lock|slow|freeze|metalClamp|threadBind|timeEcho)$/.test(mode)?Math.max(max,n):max,0);
+    return [key,Object.freeze({ref,effect,ops,material,radius,duration:duration>=30?duration:0})];
+  })));
   const tau=Math.PI*2, pi=Math.PI, max=Math.max, min=Math.min;
   const clamp=(x,a=0,b=1)=>max(a,min(x,b)), lerp=(l,r,t)=>l+(r-l)*t, smooth=x=>clamp(x)**2*(3-2*clamp(x));
   const ink='#17141e', ivory='#fff3d6', white='#f6fbff', pale='#bac5da';
@@ -101,8 +104,184 @@ window.BL_SIGNATURES = (() => {
   function noise(c,x,y,r,k,a,t,n=9){for(let i=0;i<n;i++){const th=i*tau/n+rnd(i)*.19, d=r*(.46+rnd(i+3)*.55);const p=pc(x,y,d,th);disk(c,...p,1+rnd(i+3)*2,k,a*(.42+rnd(i)*.47),.6,th+t);}}
   function swirl(c,x,y,r,k,w,a,t,turn=1){line(c,curve(27,u=>pc(x,y,r*(.23+.77*u),u*tau*turn+t)),k,w,a);}
   function wave(c,x,y,w,h,k,a,t,lw=2){line(c,curve(30,u=>[x+(u*2-1)*w,y+Math.sin(u*tau+t)*h]),k,lw,a);}
+  // Hand-inked contact materials. These are drawn on the confirmed target, not
+  // at the tap point; missed casts keep their authored windup but have no wound cue.
+  const palettes={
+    plasma:['#16359d','#49c7ff','#eefeff'],gates:['#831721','#ff5231','#ffd9a1'],shards:['#32334c','#8aade1','#f1ffff'],
+    clones:['#485358','#aab4bc','#edf0ea'],flame:['#911018','#ff6524','#ffeb92'],slash:['#230d29','#842133','#ff9c91'],
+    blast:['#462246','#d66781','#ffefad'],stone:['#332e31','#827477','#ddd0be'],fists:['#3c2454','#9660ce','#eeccfa'],
+    command:['#231f38','#765584','#dbb0e9'],stasis:['#26334a','#5599d8','#b8ecf7'],mirror:['#343351','#7891bd','#dceaff'],
+    atomic:['#192444','#136cde','#d0fbff'],echo:['#6b2922','#de9143','#fffac8'],inverted:['#483e3d','#a8a3a1','#fff1da'],
+    paint:['#2c201c','#9d774f','#f4d4a5'],rubber:['#2d6021','#8ec742','#fbf6ab'],piano:['#281715','#7e3529','#fbe5bc'],
+    pan:['#292d3b','#808caa','#f0d3a7'],placard:['#2f2925','#947454','#fbebbc'],portal:['#2c265a','#4581e0','#ffbe8d'],
+    save:['#804c16','#e6a62d','#fffab8'],rail:['#28426a','#649eef','#e7f5ff'],beat:['#55309b','#fd4e8a','#ffee78'],
+    blocks:['#212845','#557bd3','#c1eff3'],speed:['#782416','#f17c1e','#fff5a6'],prism:['#15403a','#46c66e','#d5ffbe'],
+    metal:['#463456','#8c568f','#ddd1f8'],stretch:['#57241d','#c9714d','#ffd1ac'],lightning:['#713119','#fac047','#fffae0'],
+    wing:['#3d464e','#938785','#ece3c2'],runes:['#3f2958','#7557a3','#f4cbff'],brass:['#4f301d','#ba8351','#ffe3a3'],
+    wall:['#303b48','#637186','#cee0dd'],paper:['#4a644b','#a3bb8f','#fff6d2'],foxfire:['#233d68','#658ceb','#e1ffff'],
+    mortar:['#58485a','#a28cae','#f9ddec'],water:['#163554','#458a9f','#b5fff2'],thread:['#644315','#d79733','#ffef97'],
+    frost:['#16456d','#58b3e2','#e6fbff']
+  };
+  function shaded(c,x,y,dx,dy,colors){
+    const g=c.createLinearGradient?.(x,y,x+dx,y+dy);
+    if(!g?.addColorStop)return colors[1];
+    g.addColorStop(0,colors[2]);g.addColorStop(.29,colors[1]);g.addColorStop(1,colors[0]);
+    return g;
+  }
+  function facet(c,x,y,r,angle,colors,a,lean=.17){
+    const tip=pc(x,y,r,angle), left=pc(x,y,r*.36,angle+1.2), right=pc(x,y,r*.54,angle-1.31), fold=pc(x,y,r*lean,angle-.26);
+    shape(c,[[x,y],left,tip,right],colors[0],a*.92);
+    shape(c,[left,tip,fold],shaded(c,...tip,x-tip[0],y-tip[1],colors),a);
+    shape(c,[tip,right,fold],colors[1],a*.86);
+    line(c,[left,tip,fold],colors[2],.65,a*.91);
+  }
+  function layeredWrap(c,x,y,r,t,p,a,material){
+    const cy=y+Math.sin(t*1.1)*1.4;
+    const [d,m,h]=p;
+    if(material==='stone'||material==='frost'||material==='metal'){
+      const sides=material==='metal'?4:material==='stone'?6:7;
+      for(let i=0;i<sides;i++){
+        const g=2*pi*i/sides+t*.09,px=x+r*.56*Math.cos(g),py=cy+r*.65*Math.sin(g);
+        const f=i%2? .78:1;facet(c,px,py,r*f,g-.24,p,a*.89);
+        if(material==='metal'){
+          const tx=x+r*.82*Math.cos(g),ty=cy+r*Math.sin(g);
+          line(c,[[px,py],[tx,ty],[tx+4*Math.sin(g),ty-3*Math.cos(g)]],h,1,a);
+          disk(c,tx,ty,1.4,d,a); disk(c,tx,ty,1,h,a*.85);
+        }
+      }
+      return;
+    }
+    if(material==='brass'){
+      for(let i=0;i<2;i++)rim(c,x,cy,r-i*3,i?h:d,i?1.2:3.1,a,.83,t*.15);
+      markers(c,x,cy,r,h,a*.8);
+      line(c,[[x,cy],pc(x,cy,r*.84,-t*1.15) ],m,1.8,a);
+      line(c,[[x,cy],pc(x,cy,r*.53,-t*.58) ],h,.92,a);
+      return;
+    }
+    if(material==='thread'){
+      for(let i=0;i<6;i++){
+        const cy2=cy+(i-2.5)*2.9;
+        line(c,curve(14,u=>[x+(u*2-1)*r*.78,cy2+Math.cos(u*pi*2+t*.23+i*.67)*3.2]),d,2.7,a);
+        line(c,curve(14,u=>[x+(u*2-1)*r*.78,cy2-.55+Math.cos(u*pi*2+t*.23+i*.67)*3.2]),i%2?m:h,.91,a);
+      }
+      facet(c,x+r*.47,cy+4,r*.45,t*.15,p,a*.9);
+      return;
+    }
+    const w=r*(material==='stasis'?.92:.78);
+    for(let i=0;i<3;i++){
+      const g=(i-1)*6,flat=material==='command'?.51:.68;
+      rim(c,x,cy+g,w+Math.sin(t*2+i)*1.5,d,3.45,a*.8,flat);
+      rim(c,x,cy+g,w+Math.sin(t*2+i)*1.5,i===1?h:m,1.25,a,flat);
+    }
+    if(material!=='stasis')for(let i=0;i<4;i++){
+      const g=i*pi*.5+t*.10, [u,v]=pc(x,cy,w+3,g);
+      from(c,u,v,g,()=>{line(c,[[-3,-3],[0,1],[3,-3]],h,.9,a);line(c,[[0,0],[0,4]],m,1.15,a);});
+    }
+  }
+  function contactArt(c,d,x,y,t,a){
+    const r=d.radius*(.65+Math.min(.73,t)*.62),p=palettes[d.material], [d0,m,h]=p;
+    switch(d.material){
+      case 'plasma':case 'atomic':case 'rail':case 'speed': {
+        const angle=d.material==='atomic'?.11:d.material==='speed'?-.57:d.material==='rail'?.27:.02;
+        from(c,x,y,angle,()=>{
+          const n=d.material==='atomic'?7:5;
+          for(let i=0;i<n;i++){
+            const yy=(i-(n-1)/2)*2.5;
+            shape(c,[[-r*.82,yy],[-r*.19,yy-2],[r*(.46+rnd(i)*.57),yy+t*i*.83],[r*.2,yy+1.5]],shaded(c,r*.55,yy,-r,0,p),a*(.76-i*.045));
+          }
+          line(c,[[-r*.46,0],[r*.94,0]],h,1.1,a);
+        });break;}
+      case 'flame':case 'foxfire':case 'echo': {
+        const count=d.material==='flame'?7:d.material==='foxfire'?4:5;
+        for(let i=0;i<count;i++){
+          const dx=(i-(count-1)/2)*r*.23, hh=r*(.40+.6*rnd(i+18))*Math.sin(.9+t*3+i*.1), yy=y+3.2*Math.sin(i*2);
+          const tongue=curve(13,u=>[x+dx+Math.sin(t*9+u*pi*2+i)*u*hh*.23,yy-u*hh]);
+          shape(c,[[x+dx-3,yy+1],...tongue,[x+dx+3,yy]],shaded(c,x+dx,yy,1,-Math.max(1,hh),p),a*.83);
+          line(c,tongue.slice(0,8),h,1,a*.82);
+        }break;}
+      case 'slash':case 'paper':case 'inverted':{
+        const count=d.material==='paper'?6:d.material==='slash'?3:2;
+        for(let i=0;i<count;i++){
+          const g=i*(d.material==='slash'?.95:.32)+(d.material==='inverted'?-.08:-.65);
+          from(c,x,y,g,()=>{
+            shape(c,[[-r,1],[-r*.28,-3],[r*.98,-1],[r*.64,1],[-r*.25,2.1]],d0,a*.9);
+            line(c,[[-r*.81,.65],[-r*.28,-1.8],[r*.86,-1]],i%2?m:h,.9,a);
+            if(d.material==='paper')facet(c,r*.55,-1.9,r*.37,.39,p,a*.74);
+          });
+        }break;}
+      case 'shards':case 'mirror':case 'stone':case 'wall':case 'frost':case 'blocks':{
+        const n=d.material==='frost'?9:d.material==='blocks'?5:6;
+        for(let i=0;i<n;i++){
+          const g=i*tau/n+rnd(i+5)*.48+Math.min(1,t)*.22, [u,v]=pc(x,y,r*(.22+t*.59),g);
+          if(d.material==='blocks'){
+            const k=3.7+rnd(i)*3;block(c,u,v,k,i%2?h:m,a);
+          }else facet(c,u,v,r*(.43+rnd(i)*.25),g,p,a*(.84+.14*rnd(i+9)));
+        }
+        if(d.material==='stone'||d.material==='wall')line(c,[[x-r*.7,y-1],[x-5,y+4],[x+3,y-3],[x+r*.75,y+2]],d0,2.1,a*.91);
+        break;}
+      case 'gates':case 'clones':case 'fists':case 'piano':case 'pan':case 'mortar':case 'rubber':case 'stretch':{
+        const n=d.material==='gates'?8:d.material==='clones'||d.material==='pan'?3:d.material==='fists'?6:2;
+        const vertical=d.material==='piano'||d.material==='mortar';
+        for(let i=0;i<n;i++){
+          const g=(i-(n-1)/2)*.44+(vertical?-pi*.5:d.material==='stretch'?.12:pi),[u,v]=pc(x,y,r*(.41+i%3*.12+t*.37),g);
+          const rr=r*(.38+i%3*.065);
+          from(c,u,v,g,()=>{
+            line(c,curve(13,f=>[rr*Math.sin((f-.5)*pi),rr*Math.cos((f-.5)*pi)*.61]),i%2?m:d0,2.4,a);
+            line(c,[[rr*.22,0],[rr*.74,-1.4],[rr*1.22,-.27]],h,.91,a*.89);
+          });
+        }
+        if(vertical)line(c,[[x-r*.84,y+r*.23],[x-r*.24,y+r*.19],[x,y+r*.41],[x+r*.35,y+r*.22],[x+r*.89,y+r*.23]],h,1.7,a);
+        break;}
+      case 'blast':case 'lightning':case 'beat': {
+        const n=d.material==='lightning'?6:d.material==='beat'?3:8;
+        for(let i=0;i<n;i++){
+          const g=i*tau/n+rnd(i+8)*.3,[u,v]=pc(x,y,r*(.65+rnd(i+3)*.55),g);
+          const back=pc(x,y,r*.39,g+.23);
+          line(c,[[x,y],back,[u,v]],m,2.3,a);
+          line(c,[back,[u,v]],h,1,a);
+        }
+        if(d.material==='beat')txt(c,'BEAT',x-r*.75,y-r*.65-t*4,h,7.3,a);
+        else star(c,x,y,r*.38,h,a*.91,d.material==='blast'?6:4,t);
+        break;}
+      case 'paint':case 'portal':case 'wing':case 'water': {
+        const n=d.material==='water'?6:4;
+        for(let i=0;i<n;i++){
+          const k=i%2?m:h, rr=r*(.61+i*.11), sign=i%2?1:-1;
+          const pts=curve(17,f=>[x+sign*(f*2-1)*rr,y+(i-(n-1)/2)*2.1+Math.sin(f*pi*1.6+t*7+i*.47)*rr*.28]);
+          line(c,pts,k,1.1+i%3*.5,a*(.67+i*.04));
+        }
+        if(d.material==='portal'){
+          rim(c,x-r*.53,y,r*.38,m,1.7,a,1.4,t);rim(c,x+r*.53,y,r*.38,h,1.7,a,1.4,-t);
+        }break;}
+      case 'save': case 'placard': case 'prism': {
+        if(d.material==='save'){
+          star(c,x,y,r*.75,h,a,4,t*.22);star(c,x,y,r*.32,m,a,4,t*.22);
+        }else if(d.material==='placard'){
+          from(c,x,y-r*.57,-.08,()=>{box(c,-r*.64,-5,r*1.28,10,d0,a);box(c,-r*.60,-4,r*1.20,8,h,a);txt(c,'…',-2,2,d0,7,a);});
+        }else for(let i=0;i<4;i++)facet(c,x,y,r,i*pi*.5+.75,p,a,.5);
+        break;}
+      default:layeredWrap(c,x,y,r,t,p,a,d.material);
+    }
+  }
   const draw=(c,key,q)=>{
-    const {x,y,age:t}=q,d=data[key];if(!d||t<0||t>1.68)return;const h=q.hit;
+    const {x,y,age:t}=q,d=data[key];if(!d||t<0)return;const h=q.hit;
+    const tHit=h?.age ?? q.contact;
+    const locked=h && d.duration && t>=tHit && t<=tHit+d.duration;
+    if(t>1.68){
+      if(locked){
+        const pt=q.target||h;
+        c.save();c.lineJoin='round';c.lineCap='round';
+        const a=.86*clamp((tHit+d.duration-t)*4);
+        layeredWrap(c,pt.x,pt.y,d.radius,t,palettes[d.material],a,d.material);
+        c.restore();
+      }else if(h&&key==='force_brake'&&t>tHit+d.duration&&t<tHit+d.duration+.52){
+        const q1=(t-tHit-d.duration)/.52, a=clamp(1-q1), pt=q.target||h;
+        c.save();c.lineCap='round';
+        for(let i=0;i<3;i++)line(c,curve(13,p=>[pt.x+q1*p*52,pt.y+(i-1)*6+p*5*Math.sin(p*pi)]),i===1?pale:blue,2.3-i*.6,a);
+        c.restore();
+      }
+      return;
+    }
     const I=clamp((t-q.contact)*2.45),pre=smooth(t/max(.15,q.contact)), env=clamp(t*13)*clamp((1.68-t)*2.75);
     const hx=h?h.x:x,hy=h?h.y:y, a=env, after=I, p=pre;
     c.save();c.lineJoin='round';c.lineCap='round';
@@ -110,7 +289,8 @@ window.BL_SIGNATURES = (() => {
       case 'meteor_palm': {
         const sx=x-105,b=headProgress(t,q.contact),ex=lerp(sx,x+110,b),r=5+17*p;
         orb(c,sx,y,r,cyan,a*(1-after*.81));markers(c,sx,y,r*2.15,white,a*.59,t*.9);
-        if(b>.04){const end=ex-sx,w=24*(1-after*.53);shape(c,[[sx,y-9],[sx+end*.3,y-w],[ex,y-w*.5],[ex+17,y],[ex,y+w*.5],[sx+end*.3,y+w],[sx,y+9]],blue,a*.78);
+        if(b>.04){const end=ex-sx,w=24*(1-after*.53);shape(c,[[sx,y-9],[sx+end*.3,y-w],[ex,y-w*.5],[ex+17,y],[ex,y+w*.5],[sx+end*.3,y+w],[sx,y+9]],shaded(c,ex,y-8,sx-ex,w,palettes.plasma),a*.91);
+          for(let i=0;i<5;i++){const u=(t*3+i*.2)%1, k=lerp(sx,ex,u);line(c,curve(12,f=>[k+f*37,y+Math.sin(f*pi*2+u*tau)*(6+(1-u)*10)]),i%2?cyan:white,1.3,a*(1-u)*.69);}
           shape(c,[[sx,y-4],[sx+end*.38,y-w*.57],[ex+8,y],[sx+end*.38,y+w*.57],[sx,y+4]],cyan,a);
           line(c,[[sx,y],[ex+12,y]],white,8*(1-after*.55),a);for(let i=-3;i<=3;i++)line(c,[[sx+13+i*2,y+i*7],[ex-i*i*3,y+i*4]],white,1,a*.56);}
         break;}
@@ -140,7 +320,9 @@ window.BL_SIGNATURES = (() => {
           const v=(j-4),u=j/8,z=curve(16,k=>[vx-k*(50+j*3),vy+v*2.5+Math.sin(k*pi)*(j-3)*6]);
           shape(c,[[vx+10,vy],[vx-5,vy+v*5],...z,[vx-21,vy+v*1.6]],j%3===0?red:j%3===1?orange:warm,a*(.81-u*.24));
         }
-        shape(c,[[vx-8,vy-16],[vx+1,vy-11],[vx+7,vy-23],[vx+15,vy-9],[vx+29,vy-4],[vx+20,vy+7],[vx-5,vy+10]],warm,a*.9);
+        shape(c,[[vx-8,vy-16],[vx+1,vy-11],[vx+7,vy-23],[vx+15,vy-9],[vx+29,vy-4],[vx+18,vy+4],[vx+24,vy+6],[vx+18,vy+12],[vx-5,vy+10]],shaded(c,vx+20,vy-7,-29,17,palettes.flame),a*.95);
+        for(let i=0;i<4;i++){const xx=vx+13+i*2.9;shape(c,[[xx,vy+2],[xx+2,vy+5],[xx+2.8,vy+1]],ivory,a*.87);}
+        for(let i=0;i<3;i++)line(c,[[vx-6+i*3,vy-10],[vx+1+i*2,vy-6],[vx-3+i*3,vy-2]],red,1.8,a);
         shape(c,[[vx+11,vy-5],[vx+19,vy-6],[vx+16,vy-2]],white,a);
         claws(c,vx+16,vy,12,red,a,t*2);break;}
       case 'panel_break': {
@@ -159,7 +341,8 @@ window.BL_SIGNATURES = (() => {
         rim(c,x,y+47,61,cyan,1.6,a*.89,.26);rim(c,x,y+47,45,white,1,a*.77,.23);markers(c,x,y+41,54,cyan,a*.52,t*.08);
         for(let i=-2;i<=2;i++){
           const v=smooth((t-(i+2)*.066)/.46),cx=x+i*24,h0=v*(30+(i%2===0?24:0)),b=min(0,y+54);
-          shape(c,[[cx-10,b],[cx-10,b-h0],[cx+3,b-h0-7],[cx+13,b-h0],[cx+13,b]],rust,a*.95);
+          shape(c,[[cx-10,b],[cx-10,b-h0],[cx+3,b-h0-7],[cx+13,b-h0],[cx+13,b]],shaded(c,cx-9,b-h0,22,h0+4,palettes.stone),a*.98);
+          if(h0>9)for(let j=0;j<4;j++){const yy=b-h0+rnd(j+i+19)*h0;line(c,[[cx-9,yy],[cx-2,yy+rnd(j)*3],[cx+3,yy-2]],j%2?ink:rust,.85,a*.75);}
           shape(c,[[cx+2,b],[cx+3,b-h0-7],[cx+13,b-h0],[cx+13,b]],ink,a*.72);
           line(c,[[cx-9,b-h0],[cx+3,b-h0-7],[cx+12,b-h0]],gold,1.6,a*.88);
           if(v>.45)bolt(c,cx-8,b-3,cx+10,b-h0,cyan,.9,a*.43,i);
@@ -178,7 +361,7 @@ window.BL_SIGNATURES = (() => {
         if(h){for(const n of [-1,1])line(c,[[hx+n*16,hy-24],[hx+n*10,hy-24],[hx+n*10,hy+18],[hx+n*16,hy+18]],white,2,a*.88);}
         break;}
       case 'force_brake': {
-        const q0=smooth((t-q.contact-.77)/.34),px=x-69+46*p+112*q0;
+        const q0=smooth((t-q.contact-data.force_brake.duration)/.34),px=x-69+46*p+112*q0;
         bolt(c,px-42,y,px,y,rose,2.9,a,2);narrowBubble(c,x,y,25+19*p,pale,a);
         for(let i=0;i<11;i++){const g=i*tau/11+after*2;const z=pc(x,y,(24+26*after)*(.9+rnd(i)*.37),g);disk(c,...z,1.4,steel,a*.76);}
         if(after)line(c,curve(12,u=>[hx-41*after*u,hy+Math.sin(u*pi)*9]),white,1.5,a*.86);break;}
@@ -370,6 +553,11 @@ window.BL_SIGNATURES = (() => {
         shape(c,[[px-9,py-8],[px+9,py-11],[px+19,py-4],[px+6,py-1]],cyan,a);disk(c,px+10,py-6,2.2,white,a);
         if(after)noise(c,hx,hy,19+56*after,white,a*(1-after),t,18);break;}
     }
+    if(h && t>=tHit){
+      const pt=q.target||h;
+      if(locked)layeredWrap(c,pt.x,pt.y,d.radius,t,palettes[d.material],a*.81,d.material);
+      else contactArt(c,d,pt.x,pt.y,t-tHit,a*clamp((.96-(t-tHit))*3.5));
+    }
     c.restore();
   };
   function headProgress(t,contact){return smooth((t-contact*.48)/(.35+contact*.48));}
@@ -384,9 +572,10 @@ window.BL_SIGNATURES = (() => {
     if(!k.signatureHits)k.signatureHits=new Set();
     if(k.signatureHits.has(body))return false;
     k.signatureHits.add(body);
-    k.hit={x:o.x,y:o.y};
     let applied=false;
     for(const [mode,value] of d.ops)if(api.damage(o,mode,value,k))applied=true;
+    if(applied){k.hit={x:o.x,y:o.y};k.signatureTarget=o;}
+    else k.signatureHits.delete(body);
     return applied;
   }
   return Object.freeze({data,draw,hit});

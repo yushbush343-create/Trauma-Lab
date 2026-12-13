@@ -1,0 +1,8 @@
+# Signature 40: second pass
+The existing Pack 2 names, power IDs and fiction notes stay in place. The 20 newer Canon entries are separate. All art here is hand-authored vector art, not extracted frames or assets.
+
+- A source-specific motion study plays on cast; confirmed impact adds a second, distinct material animation at the moving body segment. A whiff never creates the material overlay. Damage appears in the native anatomy simulation.
+- Windup and active aftermath are separate. Transmutation stone (32 s), Cursed Speech (32 s), Force stasis (34 s), metal clamp (36 s), true-name binding (35 s), time echoes (34 s), gold thread (33 s) and frost (32 s) retain a tracked status visual without repeatedly drawing the full windup. Force stasis ends with a delayed push and a directional release cue.
+- Six moves now exercise new native responses: Kaiju Crown cauterizes small cuts at the beam contact; Ornithopter Wake creates a second timed air-pressure slam; Magnet Yoke tugs near its anchor while the limb is motor-clamped; Bargain Thread restrains through a separate localized tether; Clockwork Hour interrupts motion periodically after the initial rewind; Glass Dragon leaves a fan of separate shard wounds.
+- Savepoint and non-injuring gags/binds are not given arbitrary damage. Timing and power are Sandbox tuning, not exact in-universe measurements.
+- Unit contract: `node tools/test_signature_polish.cjs` covers the 40 profiles, positive hit/miss behavior, body hit de-duplication, finite geometry, release/expiry, and the named native-op contract. This test does not substitute for running the bundled game or checking the Android build.

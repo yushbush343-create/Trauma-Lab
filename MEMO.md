@@ -44,8 +44,14 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Apply existing elemental reactions consistently to all Signature heat/shock operations and Amaterasu.~~
 - [x] ~~Focused status capacity and recast regression tests passed.~~
 
+- [x] ~~Environmental and lifecycle commits passed Actions runs 49130409378 and 49130508694.~~
+- [x] ~~All 61 powers have explicit environmental timing policies; 30 have new multi-stage sequences, 8 single-impact sequences and 23 target-only/dedicated exceptions.~~
+- [x] ~~Steam, thaw, flash rime and wet electrical discharge reactions; material-local records and original procedural cues.~~
+- [x] ~~Acid world contact limited to projectile arrival and expanding floor pool instead of a persistent airborne tap radius.~~
+- [x] ~~Focused stage/reaction regression tests passed in JS isolate.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for environmental + lifecycle commits.
+- [ ] Full Actions regression suite and APK build for the stage/reaction commit.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -261,3 +267,71 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~acid_spit~~ | Retain existing dedicated mechanic |
 
 - 2026-12-13: Native status lifecycle pass: capacity 64, expired/cancelled records removed first, cosmetic entries cannot evict gameplay controls, recast records refresh pose/anchor and release clocks, scratch reset per contacted body. Heat/shock operations use existing elemental reactions consistently. Focused source checks pass; full Actions and device checks pending.
+
+- 2026-12-13: Stage schedules recheck real prop positions each pulse; total impulse fractions sum to one per move. Malevolent Shrine now affects props throughout the active domain. Body damage programs and 14-second controls preserved. Four surface combinations introduced; electrical discharge is one bounded bonus tick. Source tests and syntax checks passed; full build and device validation pending.
+
+## Stage timing ledger
+
+| Power ID | Contact-relative environmental pulses |
+| --- | --- |
+| ~~meteor_palm~~ | 0.000s (55%); 0.180s (30%); 0.360s (15%) |
+| ~~eight_gates~~ | 0.000s (10%); 0.075s (10%); 0.155s (11%); 0.240s (11%); 0.330s (12%); 0.430s (13%); 0.545s (14%); 0.685s (19%) |
+| ~~folding_sky~~ | 0.000s (56%); 0.200s (44%, in) |
+| ~~shadow_relay~~ | 0.000s (34%); 0.115s (33%); 0.375s (33%) |
+| ~~ember_forms~~ | 0.000s (60%); 0.450s (40%) |
+| ~~panel_break~~ | 0.000s (55%); 0.160s (45%) |
+| ~~roulette_mark~~ | 0.000s (100%) |
+| ~~transmute_grid~~ | 0.000s (58%); 0.200s (42%) |
+| ~~orbit_fist~~ | 0.000s (19%); 0.065s (15%); 0.135s (15%); 0.210s (15%); 0.295s (16%); 0.405s (20%) |
+| ~~silent_decree~~ | Target-only or existing dedicated mechanic |
+| ~~force_brake~~ | Target-only or existing dedicated mechanic |
+| ~~mirror_hall~~ | Target-only or existing dedicated mechanic |
+| ~~kaiju_crown~~ | 0.000s (40%); 0.220s (25%); 0.440s (20%); 0.660s (15%) |
+| ~~wizard_return~~ | 0.000s (55%); 0.260s (45%) |
+| ~~inversion_lane~~ | Target-only or existing dedicated mechanic |
+| ~~painted_tunnel~~ | Target-only or existing dedicated mechanic |
+| ~~rubber_receipt~~ | 0.000s (62%); 0.290s (38%, back) |
+| ~~pocket_piano~~ | 0.000s (100%) |
+| ~~kitchen_comet~~ | 0.000s (34%); 0.140s (30%); 0.380s (36%) |
+| ~~comic_mute~~ | Target-only or existing dedicated mechanic |
+| ~~portal_pinch~~ | Target-only or existing dedicated mechanic |
+| ~~savepoint~~ | Target-only or existing dedicated mechanic |
+| ~~rail_dash~~ | 0.000s (100%) |
+| ~~hex_notes~~ | 0.000s (30%); 0.180s (32%); 0.540s (38%) |
+| ~~pixel_stack~~ | 0.000s (64%); 0.240s (36%, lane) |
+| ~~redline_vault~~ | 0.000s (70%); 0.160s (30%) |
+| ~~prism_construct~~ | 0.000s (42%); 1.300s (58%) |
+| ~~magnet_yoke~~ | 0.000s (100%) |
+| ~~elastic_rebound~~ | 0.000s (60%); 0.190s (40%, back) |
+| ~~thunder_caption~~ | 0.000s (76%); 0.260s (24%) |
+| ~~ornithopter_wake~~ | 0.000s (55%); 0.460s (45%, down) |
+| ~~borrowed_name~~ | Target-only or existing dedicated mechanic |
+| ~~clockwork_hour~~ | Target-only or existing dedicated mechanic |
+| ~~farshore_gate~~ | Target-only or existing dedicated mechanic |
+| ~~paper_constellation~~ | 0.000s (50%); 0.190s (30%); 0.380s (20%) |
+| ~~foxfire_parade~~ | 0.000s (55%); 0.350s (25%); 1.180s (20%) |
+| ~~moon_rabbit~~ | 0.000s (70%); 0.170s (30%, up) |
+| ~~bell_of_tides~~ | 0.000s (56%); 0.240s (44%, back) |
+| ~~bargain_thread~~ | Target-only or existing dedicated mechanic |
+| ~~glass_dragon~~ | 0.000s (55%); 0.200s (30%); 0.400s (15%) |
+| ~~amaterasu~~ | Target-only or existing dedicated mechanic |
+| ~~rasenshuriken~~ | 0.000s (35%); 0.210s (35%); 0.420s (30%) |
+| ~~chidori~~ | 0.000s (100%) |
+| ~~sand_coffin~~ | Target-only or existing dedicated mechanic |
+| ~~planetary_devastation~~ | Target-only or existing dedicated mechanic |
+| ~~gum_gum_gatling~~ | 0.000s (19%); 0.194s (18%); 0.388s (18%); 0.582s (18%); 0.776s (15%); 1.067s (12%) |
+| ~~shambles~~ | Target-only or existing dedicated mechanic |
+| ~~slave_arrow~~ | Target-only or existing dedicated mechanic |
+| ~~destructo_disc~~ | 0.000s (100%) |
+| ~~special_beam_cannon~~ | 0.000s (65%); 0.150s (35%) |
+| ~~spirit_bomb~~ | Target-only or existing dedicated mechanic |
+| ~~hollow_purple~~ | Target-only or existing dedicated mechanic |
+| ~~dismantle~~ | 0.000s (100%) |
+| ~~malevolent_shrine~~ | 0.000s (7%); 1.000s (7%); 2.000s (7%); 3.000s (7%); 4.000s (7%); 5.000s (7%); 6.000s (7%); 7.000s (7%); 8.000s (7%); 9.000s (7%); 10.000s (7%); 11.000s (7%); 12.000s (7%); 13.000s (7%) |
+| ~~unlimited_void~~ | Target-only or existing dedicated mechanic |
+| ~~star_finger~~ | Target-only or existing dedicated mechanic |
+| ~~emerald_splash~~ | 0.000s (34%); 0.280s (33%); 0.560s (33%) |
+| ~~ice_ball~~ | 0.000s (100%) |
+| ~~bloodbending~~ | Target-only or existing dedicated mechanic |
+| ~~force_lightning~~ | 0.000s (38%); 0.420s (25%); 0.840s (20%); 1.260s (17%) |
+| ~~acid_spit~~ | Target-only or existing dedicated mechanic |

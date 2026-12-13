@@ -1,12 +1,15 @@
 // Environmental policies for the complete 40 + 21 catalog. null means target-only;
  // "existing" delegates to the original native world handler (or two-target swap).
 window.BL_POWER_WORLD_POLICIES=Object.freeze({"meteor_palm":["lane",125,20,150,"heat","hot",4.4],"eight_gates":["up",43,65,104,"impact"],"folding_sky":["in",59,45,115,"impact"],"shadow_relay":["out",43,37,65,"impact"],"ember_forms":["lane",85,37,38,"heat","hot",5.8],"panel_break":["lane",73,47,55,"shear"],"roulette_mark":["out",57,57,155,"impact","hot",2.7],"transmute_grid":["down",59,47,82,"impact"],"orbit_fist":["out",38,33,93,"impact"],"silent_decree":null,"force_brake":null,"mirror_hall":null,"kaiju_crown":["down",43,112,142,"heat","hot",6.2],"wizard_return":["lane",64,24,25,"shock","charged",0.9],"inversion_lane":null,"painted_tunnel":null,"rubber_receipt":["lane",36,27,75,null],"pocket_piano":["down",36,48,166,"impact"],"kitchen_comet":["lane",65,32,99,"impact"],"comic_mute":null,"portal_pinch":null,"savepoint":null,"rail_dash":["lane",93,29,135,"impact"],"hex_notes":["out",45,36,76,"impact"],"pixel_stack":["down",56,52,116,"impact"],"redline_vault":["up",64,38,88,null],"prism_construct":["lane",48,37,116,"impact"],"magnet_yoke":["in",94,70,115,null,"magnet",14],"elastic_rebound":["lane",68,25,112,"impact"],"thunder_caption":["down",37,95,62,"shock","charged",1.7],"ornithopter_wake":["up",113,48,136,null],"borrowed_name":null,"clockwork_hour":null,"farshore_gate":null,"paper_constellation":["lane",73,31,18,null],"foxfire_parade":["out",45,39,10,"heat","hot",6.5],"moon_rabbit":["down",52,42,128,"impact"],"bell_of_tides":["lane",100,46,98,null,"wet",5.5],"bargain_thread":null,"glass_dragon":["lane",90,40,46,"cold","frozen",14],"amaterasu":null,"rasenshuriken":["out",42,42,98,"shear"],"chidori":["lane",39,20,44,"shock","charged",0.85],"sand_coffin":null,"planetary_devastation":"existing","gum_gum_gatling":["lane",48,33,103,"impact"],"shambles":"existing","slave_arrow":null,"destructo_disc":["lane",95,17,41,"shear"],"special_beam_cannon":["lane",105,19,80,"shear"],"spirit_bomb":"existing","hollow_purple":"existing","dismantle":["lane",36,23,15,"shear"],"malevolent_shrine":["out",127,127,0,"shear"],"unlimited_void":null,"star_finger":null,"emerald_splash":["lane",55,29,40,"impact"],"ice_ball":["out",29,29,10,"cold","frozen",14],"bloodbending":null,"force_lightning":["lane",76,37,25,"shock","charged",2.2],"acid_spit":"existing"});
+// Authored contact-relative stages. Fractions conserve the original total impulse budget.
+window.BL_POWER_STAGES=Object.freeze({"meteor_palm":[[0,0.55],[0.18,0.3],[0.36,0.15]],"eight_gates":[[0,0.1],[0.075,0.1],[0.155,0.11],[0.24,0.11],[0.33,0.12],[0.43,0.13],[0.545,0.14],[0.685,0.19]],"folding_sky":[[0,0.56],[0.2,0.44,"in"]],"shadow_relay":[[0,0.34],[0.115,0.33],[0.375,0.33]],"ember_forms":[[0,0.6],[0.45,0.4]],"panel_break":[[0,0.55],[0.16,0.45]],"roulette_mark":[[0,1]],"transmute_grid":[[0,0.58],[0.2,0.42]],"orbit_fist":[[0,0.19],[0.065,0.15],[0.135,0.15],[0.21,0.15],[0.295,0.16],[0.405,0.2]],"silent_decree":[],"force_brake":[],"mirror_hall":[],"kaiju_crown":[[0,0.4],[0.22,0.25],[0.44,0.2],[0.66,0.15]],"wizard_return":[[0,0.55],[0.26,0.45]],"inversion_lane":[],"painted_tunnel":[],"rubber_receipt":[[0,0.62],[0.29,0.38,"back"]],"pocket_piano":[[0,1]],"kitchen_comet":[[0,0.34],[0.14,0.3],[0.38,0.36]],"comic_mute":[],"portal_pinch":[],"savepoint":[],"rail_dash":[[0,1]],"hex_notes":[[0,0.3],[0.18,0.32],[0.54,0.38]],"pixel_stack":[[0,0.64],[0.24,0.36,"lane"]],"redline_vault":[[0,0.7],[0.16,0.3]],"prism_construct":[[0,0.42],[1.3,0.58]],"magnet_yoke":[[0,1]],"elastic_rebound":[[0,0.6],[0.19,0.4,"back"]],"thunder_caption":[[0,0.76],[0.26,0.24]],"ornithopter_wake":[[0,0.55],[0.46,0.45,"down"]],"borrowed_name":[],"clockwork_hour":[],"farshore_gate":[],"paper_constellation":[[0,0.5],[0.19,0.3],[0.38,0.2]],"foxfire_parade":[[0,0.55],[0.35,0.25],[1.18,0.2]],"moon_rabbit":[[0,0.7],[0.17,0.3,"up"]],"bell_of_tides":[[0,0.56],[0.24,0.44,"back"]],"bargain_thread":[],"glass_dragon":[[0,0.55],[0.2,0.3],[0.4,0.15]],"amaterasu":[],"rasenshuriken":[[0,0.35],[0.21,0.35],[0.42,0.3]],"chidori":[[0,1]],"sand_coffin":[],"planetary_devastation":[],"gum_gum_gatling":[[0,0.19],[0.194,0.18],[0.388,0.18],[0.582,0.18],[0.776,0.15],[1.067,0.12]],"shambles":[],"slave_arrow":[],"destructo_disc":[[0,1]],"special_beam_cannon":[[0,0.65],[0.15,0.35]],"spirit_bomb":[],"hollow_purple":[],"dismantle":[[0,1]],"malevolent_shrine":[[0,0.07142857142857142],[1,0.07142857142857142],[2,0.07142857142857142],[3,0.07142857142857142],[4,0.07142857142857142],[5,0.07142857142857142],[6,0.07142857142857142],[7,0.07142857142857142],[8,0.07142857142857142],[9,0.07142857142857142],[10,0.07142857142857142],[11,0.07142857142857142],[12,0.07142857142857142],[13,0.07142857142857142]],"unlimited_void":[],"star_finger":[],"emerald_splash":[[0,0.34],[0.28,0.33],[0.56,0.33]],"ice_ball":[[0,1]],"bloodbending":[],"force_lightning":[[0,0.38],[0.42,0.25],[0.84,0.2],[1.26,0.17]],"acid_spit":[]});
 window.BL_POWER_PROP_MATERIAL=p=>p.type==='beaker'?'glass':['crate','table','chair'].includes(p.type)?'wood':['lowbox','cabinet','gurney','stretcher','slab','bunk'].includes(p.type)?'metal':null;
 window.BL_POWER_WORLD=function(q,props,damage,surface){
   const spec=window.BL_POWER_WORLD_POLICIES[q.key];
   if(q.environmentDone||!Array.isArray(spec)||!Number.isFinite(q.x)||!Number.isFinite(q.y))return 0;
   q.environmentDone=true;
-  const [shape,rx,ry,force,op,kind,dur]=spec,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const [baseShape,rx,ry,baseForce,op,kind,dur]=spec,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const fraction=q.stageFraction??1,shape=q.stageShape||baseShape,force=baseForce*fraction;
   let count=0;
   for(const p of props){
     if(!p||p.fixed||p.dead||p.hidden||p.type==='pool'||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
@@ -16,17 +19,50 @@ window.BL_POWER_WORLD=function(q,props,damage,surface){
     const fall=.35+.65*(1-dist),d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
     let vx=0,vy=0;
     if(shape==='lane'){vx=force*fall;vy=-force*.12*fall;}
+    if(shape==='back'){vx=-force*fall;vy=-force*.12*fall;}
     if(shape==='out'){vx=ux*force*fall;vy=(uy*.7-.35)*force*fall;}
     if(shape==='in'){vx=-ux*force*fall;vy=-uy*force*fall;}
     if(shape==='up'){vx=ux*force*.36*fall;vy=-force*fall;}
     if(shape==='down'){vx=ux*force*.18*fall;vy=force*fall;}
     p.vx=clamp((Number.isFinite(p.vx)?p.vx:0)+vx,-320,320);
     p.vy=clamp((Number.isFinite(p.vy)?p.vy:0)+vy,-340,280);
-    if(op)damage?.({...q,op},p,fall);
-    if(kind&&!p.dead)surface?.({prop:p,kind,dur,age:0,next:.8,x:q.x,y:q.y,name:q.name});
+    if(op)damage?.({...q,op},p,fall*fraction);
+    if(kind&&!p.dead&&!q.stageNoSurface)surface?.({prop:p,kind,dur,age:0,next:.8,x:q.x,y:q.y,name:q.name});
     count++;
   }
   return count;
+};
+// Advance the authored stages once each. Each pulse rechecks real prop positions.
+window.BL_POWER_WORLD_ADVANCE=function(q,elapsed,props,damage,surface){
+  const stages=window.BL_POWER_STAGES[q.key]||[];
+  if(!Number.isFinite(elapsed)||elapsed<0||q.cancelled||q.superseded)return 0;
+  let cursor=q.environmentStage||0,count=0;
+  while(cursor<stages.length&&elapsed+1e-8>=stages[cursor][0]){
+    const [offset,fraction,shape]=stages[cursor];
+    count+=window.BL_POWER_WORLD({...q,environmentDone:false,stageFraction:fraction,stageShape:shape,stageNoSurface:cursor>0},props,damage,surface);
+    cursor++;
+  }
+  q.environmentStage=cursor;
+  if(cursor===stages.length)q.environmentDone=true;
+  return count;
+};
+// Deterministic material reactions. Only records on the same prop can react.
+window.BL_POWER_SURFACE_ADD=function(records,q,cap=64){
+  if(!q.prop||q.prop.dead||q.prop.fixed||q.prop.hidden)return;
+  const active=k=>records.find(s=>s.prop===q.prop&&s.kind===k&&s.age<s.dur);
+  const remove=k=>{for(let i=records.length-1;i>=0;i--)if(records[i].prop===q.prop&&records[i].kind===k)records.splice(i,1);};
+  const insert=(kind,dur,next=.8)=>{
+    const old=active(kind);if(old){old.dur=Math.max(old.dur,old.age+dur);old.x=q.x;old.y=q.y;return old;}
+    if(records.length>=cap){const transient=records.findIndex(s=>['steam','thaw','rime','conductive'].includes(s.kind));records.splice(transient<0?0:transient,1);}
+    const r={...q,kind,dur,age:0,next};records.push(r);return r;
+  };
+  for(let i=records.length-1;i>=0;i--)if(records[i].age>=records[i].dur||records[i].prop.dead)records.splice(i,1);
+  if(q.kind==='hot'&&active('frozen')){remove('frozen');insert('thaw',1.3);insert('wet',2.0);return;}
+  if(q.kind==='hot'&&active('wet')||q.kind==='wet'&&active('hot')){remove('wet');remove('hot');insert('steam',1.25);return;}
+  if(q.kind==='frozen'&&active('hot')){remove('hot');insert('steam',1.25);}
+  if(q.kind==='frozen'&&active('wet')||q.kind==='wet'&&active('frozen')){remove('wet');insert('rime',1.15);if(q.kind==='wet')return;}
+  if(q.kind==='charged'&&active('wet')||q.kind==='wet'&&active('charged')){insert('conductive',.85,.2);}
+  return insert(q.kind,q.dur,q.next);
 };
 // Prop surfaces are separate from body ailments. Bounds and dt scaling keep behavior stable on mobile.
 window.BL_POWER_SURFACE_STEP=function(q,dt,damage){
@@ -40,6 +76,8 @@ window.BL_POWER_SURFACE_STEP=function(q,dt,damage){
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,f=Math.exp(-dt*3.4);
     p.vx=clamp(vx*f+dx/d*Math.min(100,d*3)*dt,-220,220);
     p.vy=clamp(vy*f+dy/d*Math.min(105,d*3)*dt,-220,220);
+  }else if(q.kind==='conductive'&&!q.discharged&&q.age>=q.next){
+    q.discharged=true;damage?.({...q,op:'shock',x:p.x,y:p.y},p,.65);
   }else if(q.kind==='hot'&&q.age>=q.next){
     q.next+=.8;
     damage?.({...q,op:'heat',x:p.x,y:p.y},p,.22);
@@ -56,7 +94,7 @@ window.BL_CANON_PROP_DAMAGE = function canonPropDamage(p,op,strength=1){
   if(!base)return null;
   const hp=Math.max(0,Number.isFinite(p.hp)?p.hp:100);
   if(hp<=0)return null;
-  const amount=Math.min(hp,Math.max(1,Math.round(base*(op==='acid'?1:Math.max(.2,Math.min(1,strength))))));
+  const amount=Math.min(hp,Math.max(1,Math.round(base*(op==='acid'?1:Math.max(0,Math.min(1,strength))))));
   p.hp=hp-amount;
   return {material:material||'other',amount,hp:p.hp,broken:p.hp===0};
 };
@@ -349,7 +387,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       q.pool=q.pool||{x:q.x,y:q.floorY-.8};
       if(q.age>=q.next){const amt=corrodeWorld?.(q);if(amt&&!q.landed){q.landed=true;q.firstHit=q.age;q.hit={x:q.x,y:q.y};report('Acid Spit · surface corrosion');}}
     }
-    if(q.age>=q.at&&!q.environmentAttempt){q.environmentAttempt=true;const n=environment?.(q)||0;if(n)q.environmentContact=true;}
+    if(q.age>=q.at&&!q.environmentDone){const n=environment?.(q,q.age-q.at)||0;if(n)q.environmentContact=true;if(!window.BL_POWER_STAGES[q.key]?.length||q.environmentStage===undefined)q.environmentDone=true;}
     if(q.age<q.next)return;
     const miss=()=>{
       if(!q.landed&&q.age>q.at+.24&&!q.miss){

@@ -193,3 +193,35 @@ test('native environmental callback runs once per canonical cast independent of 
  for(let i=0;i<40;i++){const q=FX[0];q.age+=.025;step(q,.025);}
  assert.equal(count,1);assert.ok(FX[0].environmentContact);assert.ok(!FX[0].landed);
 });
+
+test('all 61 power stage policies are bounded, and live stages use their own timing without replay',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const schedules=window.BL_POWER_STAGES,policies=window.BL_POWER_WORLD_POLICIES;
+ assert.equal(Object.keys(schedules).length,61);
+ for(const [key,seq] of Object.entries(schedules)){
+  assert.equal(seq.length>0,Array.isArray(policies[key]),key);
+  if(seq.length){assert.ok(Math.abs(seq.reduce((s,v)=>s+v[1],0)-1)<1e-8,key);assert.ok(seq.every((v,i)=>v[0]>=0&&v[1]>0&&(!i||v[0]>seq[i-1][0])),key);}
+ }
+ const q={key:'bell_of_tides',x:0,y:-80,name:'Bell',age:0,at:0},p={type:'crate',x:12,y:-80,R:8,vx:0,vy:0},coats=[];
+ const tick=t=>window.BL_POWER_WORLD_ADVANCE(q,t,[p],null,r=>coats.push(r));
+ assert.equal(tick(-.1),0);assert.equal(tick(0),1);const forward=p.vx;assert.ok(forward>0);assert.equal(tick(.1),0);
+ assert.equal(tick(.24),1);assert.ok(p.vx<forward);assert.equal(coats.length,1);assert.equal(tick(10),0);
+ const b={key:'malevolent_shrine',x:0,y:-80},prop={type:'cabinet',x:0,y:-80,R:8,vx:0,vy:0};
+ let hits=0;const step=t=>window.BL_POWER_WORLD_ADVANCE(b,t,[prop],()=>hits++);
+ step(0);assert.equal(hits,1);step(13.1);assert.equal(hits,14);step(14);assert.equal(hits,14);
+});
+
+test('surface combinations produce native reactions with bounded records and material-local state',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const add=window.BL_POWER_SURFACE_ADD,step=window.BL_POWER_SURFACE_STEP;
+ const a={type:'crate',x:0,y:-20,vx:0,vy:0},b={type:'cabinet',x:0,y:-20,vx:0,vy:0},list=[];
+ const make=(prop,kind,dur=6)=>({prop,kind,dur,age:0,next:.8,x:0,y:-20});
+ add(list,make(a,'wet'));add(list,make(b,'wet'));add(list,make(a,'hot'));
+ assert.ok(!list.some(q=>q.prop===a&&q.kind==='wet'));assert.ok(list.some(q=>q.prop===a&&q.kind==='steam'));assert.ok(list.some(q=>q.prop===b&&q.kind==='wet'));
+ add(list,make(b,'charged'));const charge=list.find(q=>q.prop===b&&q.kind==='conductive');assert.ok(charge);
+ let damage=0;charge.age=.24;step(charge,.025,()=>damage++);step(charge,.025,()=>damage++);assert.equal(damage,1);
+ add(list,make(a,'frozen',14));add(list,make(a,'hot'));assert.ok(list.some(q=>q.prop===a&&q.kind==='thaw'));assert.ok(list.some(q=>q.prop===a&&q.kind==='wet'));assert.ok(!list.some(q=>q.prop===a&&q.kind==='frozen'));
+ add(list,make(a,'frozen',14));assert.ok(list.some(q=>q.prop===a&&q.kind==='rime'));assert.ok(!list.some(q=>q.prop===a&&q.kind==='wet'));
+ const frost=list.find(q=>q.prop===a&&q.kind==='frozen');assert.equal(frost.dur,14);
+ for(let i=0;i<90;i++)add(list,make({x:0,y:0},'steam',1),16);assert.ok(list.length<=16);
+});

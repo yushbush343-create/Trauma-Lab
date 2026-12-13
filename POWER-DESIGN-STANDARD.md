@@ -67,3 +67,7 @@ All 61 entries have an explicit world policy. Physical attacks use bounded direc
 ## Status lifecycle reliability
 
 Native statuses are bounded at 64 and prioritized by gameplay relevance. Expired/cancelled records are pruned and transient reaction visuals cannot displace a live sustained control. Recasts refresh current hold poses, anchors and delayed release schedules; each contacted body starts with clean cast scratch state. All Signature shock and heat operations and Amaterasu participate in the existing elemental system. Focused tests exercise queue saturation, recast scheduling and contact state isolation.
+
+## Staged environmental impact and reactions
+
+All 61 moves have explicit environmental stage schedules, including empty schedules for target-only and dedicated native mechanics. Multi-stage attacks split the existing impulse budget across contact-relative pulses, rechecking actual prop positions. Surface coatings apply on the initial stage only. Four material-local reactions (steam, thaw, rime, conductive discharge) have authored transient visual cues; discharge adds at most one structural shock tick per reaction record. Acid's airborne tap radius is limited to arrival, with later damage governed by the expanding floor pool. Focused tests cover schedule weights, no replay, bounded state and reaction isolation; on-device quality remains unverified.

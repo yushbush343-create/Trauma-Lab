@@ -1035,7 +1035,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       });
     }
     canonShared={damage:signatureDamage,element};
-    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:q=>environmentCast?.(q)||0 });
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0 });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
     const motor = new WeakMap();
@@ -1259,29 +1259,28 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           c.globalAlpha=a*(1-z)*.72;c.fillStyle='#9bd8e8';c.beginPath();c.ellipse(xx,yy+z*9,.9,2,0,0,TAU);c.fill();
         }else if(q.kind==='charged'){
           c.globalAlpha=a*(1-z)*.85;c.strokeStyle='#c3c9ff';c.lineWidth=1.1;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+3,yy-4);c.lineTo(xx-2,yy-7);c.stroke();
+        }else if(q.kind==='steam'||q.kind==='thaw'){
+          c.globalAlpha=a*(1-z)*.48;c.fillStyle=q.kind==='steam'?'#dce6e9':'#b9e5f5';
+          c.beginPath();c.ellipse(xx+Math.sin(z*3+i)*4,yy-z*19,2+z*5,1.6+z*3,0,0,TAU);c.fill();
+        }else if(q.kind==='rime'){
+          c.globalAlpha=a*.85;c.strokeStyle='#edfaff';c.lineWidth=.9;c.beginPath();c.moveTo(xx-3,yy);c.lineTo(xx,yy-5);c.lineTo(xx+3,yy);c.lineTo(xx,yy+5);c.closePath();c.stroke();
+        }else if(q.kind==='conductive'){
+          c.globalAlpha=a*(1-z)*.9;c.strokeStyle='#e0f7ff';c.lineWidth=1.5;c.beginPath();c.moveTo(xx-5,yy+2);c.lineTo(xx,yy-4);c.lineTo(xx+3,yy);c.lineTo(xx+8,yy-5);c.stroke();
         }else if(q.kind==='magnet'){
           c.globalAlpha=a*.68;c.strokeStyle='#ddc5ef';c.lineWidth=1.3;c.beginPath();c.moveTo(xx,yy-4);c.lineTo(xx,yy+4);c.lineTo(xx-Math.cos(g)*4,yy+4);c.stroke();
         }
       }
       c.restore();
     });
-    const addSurface=q=>{
-      // Water/heat and heat/frost cancel opposed coatings rather than accumulating indefinitely.
-      const opposed=q.kind==='hot'?['wet','frozen']:q.kind==='wet'||q.kind==='frozen'?['hot']:[];
-      for(let i=propSurfaces.length-1;i>=0;i--)if(propSurfaces[i].prop===q.prop&&opposed.includes(propSurfaces[i].kind))propSurfaces.splice(i,1);
-      const active=propSurfaces.find(s=>s.prop===q.prop&&s.kind===q.kind);
-      if(active){active.dur=Math.max(active.dur,active.age+q.dur);active.x=q.x;active.y=q.y;return;}
-      if(propSurfaces.length>=64)propSurfaces.shift();
-      propSurfaces.push(q);
-    };
-    environmentCast=q=>window.BL_POWER_WORLD(q,PROPS,damageWorldProp,addSurface);
+    const addSurface=q=>window.BL_POWER_SURFACE_ADD(propSurfaces,q,64);
+    environmentCast=(q,elapsed)=>window.BL_POWER_WORLD_ADVANCE(q,elapsed,PROPS,damageWorldProp,addSurface);
     const corrodeWorld=q=>{
       const x=q.pool?.x??q.x,y=q.pool?.y??0;
       let contact=false;
       for(const p of PROPS){
         if(p.dead||p.fixed||p.type==='pool')continue;
-        const near=Math.hypot(p.x-q.x,p.y-q.y)<=Math.min(49,Math.max(16,p.R||20))
-          || Math.abs(p.x-x)<26&&Math.abs(p.y-y)<(p.R||14)+7;
+        const near=q.age<q.at+.31&&Math.hypot(p.x-q.x,p.y-q.y)<=Math.min(49,Math.max(16,p.R||20))
+          || Math.abs(p.x-x)<Math.min(46,15+31*(1-(1-clampv((q.age-q.at)/.75,0,1))**3))&&Math.abs(p.y-y)<(p.R||14)+7;
         if(!near)continue;
         const hit=damageWorldProp(q,p,1);if(!hit)continue;
         const old=etchedProps.get(p)||0,amt=Math.min(100,old+11);

@@ -366,7 +366,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     }
     if(q.controller){
       const k=q.spec.castState;
-      if(signatures&&q.age>=q.contact&&!k.environmentAttempt){k.environmentAttempt=true;k.environmentContact=environment?.(k)||0;}
+      if(signatures&&q.age>=q.contact&&!k.environmentDone){k.environmentContact=(k.environmentContact||0)+(environment?.(k,q.age-q.contact)||0);if(!window.BL_POWER_STAGES?.[k.key]?.length||k.environmentStage===undefined)k.environmentDone=true;}
       if(k.aim && !k.direct && q.age>=q.contact){
         k.direct=true;
         const live=locate?(locate(k.aim)||null):k.aim;
@@ -382,7 +382,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
         }
       }
       if(signatures?.data[q.spec.key]){
-        const d=signatures.data[q.spec.key];let end=Math.max(1.70,q.resolveEnd);
+        const d=signatures.data[q.spec.key],stages=window.BL_POWER_STAGES?.[q.spec.key];let end=Math.max(1.70,q.resolveEnd,q.contact+(stages?.at(-1)?.[0]||0)+.08);
         for(const v of k.signatureContacts?.values()||[])end=Math.max(end,v.hit.age+d.duration+d.aftermath+.06);
         q.dur=end;
       }

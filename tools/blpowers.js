@@ -83,15 +83,15 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
 
   // ---------- per-frame step and draw ----------
   function stepAll(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return;
     for (const f of STEPS) { try { f(dt); } catch (er) { if (fails++ < 4) err(er); } }
     gravStep();
-    if (dt <= 0) return;
     for (let i = TM.length - 1; i >= 0; i--) { const q = TM[i]; q.t -= dt; if (q.t <= 0) { TM.splice(i, 1); try { q.f(); } catch (er) { if (fails++ < 4) err(er); } } }
     for (let i = PF.length - 1; i >= 0; i--) { const q = PF[i]; q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t > q.life) PF.splice(i, 1); }
   }
   function drawAll(c) {
     c.save();
-    for (const f of DRAWS) { try { c.save(); f(c); c.restore(); } catch (er) { if (fails++ < 4) err(er); } }
+    for (const f of DRAWS) { c.save(); try { f(c); } catch (er) { if (fails++ < 4) err(er); } finally { c.restore(); } }
     c.globalCompositeOperation = 'lighter';
     for (const q of PF) { const a = 1 - q.t / q.life; c.fillStyle = rgba(q.col, (q.big ? 0.5 : 0.85) * a); c.beginPath(); c.arc(q.x, q.y, Math.max(0.1, q.r * (q.big ? 1 + 2 * (1 - a) : 0.6 + 0.4 * a)), 0, TAU); c.fill(); }
     c.restore();

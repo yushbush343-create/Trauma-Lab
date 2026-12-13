@@ -201,11 +201,29 @@ test('overlapping power effects isolate opacity and survive a failed sibling dra
  assert.equal(f.errors.length,1);assert.equal(f.stack.length,0);assert.equal(f.c.globalAlpha,1);
  assert.equal(L.length,3,'cosmetic isolation does not remove gameplay effects');
 });
-test('direct cosmetic particle emitters obey the shared quality budget in both update and draw',()=>{
- const f=overlapFixture();f.emit(0,1000);f.sandbox.stepAll(.01);
- assert.equal(f.PF.length,300);assert.equal(f.PF[0].id,700);
- f.OPT.quality='high';f.emit(1000,2000);f.sandbox.drawAll(f.c);
- assert.equal(f.PF.length,900);assert.equal(f.PF[0].id,1100);
- f.OPT.perf='weak';f.sandbox.drawAll(f.c);
- assert.equal(f.PF.length,300);assert.equal(f.PF[0].id,1700);
+test('shared particle reduction is off by default and changes live only when explicitly enabled',()=>{
+ const f=overlapFixture();f.OPT.perf='weak';f.emit(0,1200);f.sandbox.stepAll(.01);
+ assert.equal(f.PF.length,1200,'low/weak alone must not enable the new reduction');
+ f.OPT.powerParticleOpt=true;f.OPT.quality='high';f.OPT.perf='custom';f.sandbox.drawAll(f.c);
+ assert.equal(f.PF.length,300);assert.equal(f.PF[0].id,900);
+ f.emit(1200,2000);f.sandbox.stepAll(.01);assert.equal(f.PF.length,300);
+ f.OPT.powerParticleOpt=false;f.emit(2000,2800);f.sandbox.drawAll(f.c);
+ assert.equal(f.PF.length,1100,'disabling restores original direct emitter behavior');
+});
+test('native power particle switch defaults off, persists and resets with existing settings',()=>{
+ const a=bundled.indexOf('const OPT_DEF='),b=bundled.indexOf(';let OPT=Object.assign',a);
+ const i=bundled.indexOf('const OPTUI='),j=bundled.indexOf(';let OPTTAB=',i);
+ assert.ok(a>=0&&b>a&&i>=0&&j>i);
+ const box={_14x_0x5df1b6:x=>x};
+ vm.createContext(box);vm.runInContext(bundled.slice(a,b)+';'+bundled.slice(i,j)+';this.defaults=OPT_DEF;this.rows=OPTUI;',box);
+ assert.equal(box.defaults.powerParticleOpt,false);
+ const rows=box.rows.filter(r=>r[0]==='powerParticleOpt');assert.equal(rows.length,1);
+ assert.equal(rows[0].length,3,'native boolean switch');assert.equal(rows[0][1],'Power particle optimization');
+ const k=bundled.indexOf('function applyOpt(_0x284556){'),l=bundled.indexOf('const _0x8bcdbc=',k);
+ assert.ok(k>=0&&l>k);
+ let stored;box.OPT={...box.defaults,powerParticleOpt:true};box.saveOpt=()=>{stored=JSON.stringify(box.OPT);};
+ vm.runInContext(bundled.slice(k,l)+"throw Error('unrelated options mutated');}",box);
+ box.applyOpt('powerParticleOpt');assert.equal(JSON.parse(stored).powerParticleOpt,true);
+ box.OPT={...box.defaults,...JSON.parse(stored)};assert.equal(box.OPT.powerParticleOpt,true);
+ box.OPT={...box.defaults};assert.equal(box.OPT.powerParticleOpt,false);
 });

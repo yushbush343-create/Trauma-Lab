@@ -766,7 +766,46 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
 
   // @@END4
   if (typeof window.BL_INSTALL_POWERS2 === 'function') {
-    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, push, hurtAt, puff, spark });
+    // Pack 2 applies bounded velocity to the actual Verlet rig. Keep the subject at its
+    // simulated position; spread a hit through the skeleton without teleporting it.
+    const react = (o, dx, dy, speed, mode) => inBody(o.bd, () => {
+      if (o.seg.gone) return;
+      const dt = clampv(hPrev || 1/360, 1/800, 1/90), v = clampv(speed, 0, 310);
+      const points = new Map();
+      const weight = (seg, k) => {
+        if (!seg || seg.gone) return;
+        for (const n of [seg.a, seg.b]) points.set(n, Math.max(points.get(n) || 0, k));
+      };
+      weight(o.seg, 1);
+      const heavy = ['push','slide','lift','drop','spin','pull','drag'].includes(mode);
+      if (o.seg.connected && heavy) for (const sg of segs) {
+        if (!sg.connected) continue;
+        weight(sg, sg.kind === 'chest' || sg.kind === 'abd' ? .83 : .56);
+      }
+      for (const [n,k] of points) {
+        const p = P[n]; if (!p) continue;
+        const vx0 = (p.x-p.px)/dt, vy0 = (p.y-p.py)/dt;
+        const glide = mode==='drag' ? .48 : mode==='pull' ? .72 : 1;
+        const vx = clampv(vx0*glide + dx*v*k, -440, 440);
+        const vy = clampv(vy0*(mode==='drag'?.68:1) + dy*v*k, -440, 440);
+        p.px = p.x - vx*dt; p.py = p.y - vy*dt;
+      }
+      if (o.seg.connected && (mode==='drop'||mode==='lift'||mode==='spin'||mode==='pull'&&v>=48||mode==='push'&&v>=135||mode==='slide'&&v>=130)) {
+        V.rise = 0;
+        V.riseCD = Math.max(V.riseCD || 0, T + (mode==='drop'?1.3:mode==='pull'?.70:.9));
+
+      }
+    });
+    const locate = o => inBody(o.bd, () => {
+      if (!segs.includes(o.seg) || o.seg.gone || o.bd.caged) return null;
+      const a=P[o.seg.a], b=P[o.seg.b];
+      return {...o, x:a.x+(b.x-a.x)*o.t, y:a.y+(b.y-a.y)*o.t};
+    });
+    const relieve = (o, amount) => inBody(o.bd, () => {
+      V.pain=Math.max(0,(V.pain||0)-amount);
+      V.fear=Math.max(0,(V.fear||0)-0.24);
+    });
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt });
   }
   window.BL_POWERS = { sweep, LIST, REG, TM, PF, LISTS, nearest, segsNear, hit, hurtAt, cut, push, mkFx, puff, spark, flare, later };
   // ---------- registration ----------

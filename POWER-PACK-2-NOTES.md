@@ -20,4 +20,20 @@
 - Pack 2 uses the existing collision, reset, and Powers UI hooks. Effect records are capped at 64 under rapid taps.
 - Stage 2 swab investigation remains parked. This update does not change Story mode.
 
-Verified in GitHub Codespaces: 42 Node checks passed. A temporary Chromium audit registered all 40 new entries and dispatched each twice (near the subject and at the floor), with no Pack 2 expiry failures, non-finite body positions, or surfaced cast errors. The regular Powers drawer showed both existing and new entries. This was not an Android device test.
+Original release QA in GitHub Codespaces: 42 Node checks passed. A temporary Chromium audit registered all 40 new entries and dispatched each twice (near the subject and at the floor), with no Pack 2 expiry failures, non-finite body positions, or surfaced cast errors. The regular Powers drawer showed both existing and new entries. This was not an Android device test.
+
+## Impact pass
+
+Tap the subject in Side view. Pack 2 identifies a nearby hit segment and then resolves contact on the signature beat, not at tap time. It rechecks the live rig so a subject moved away can still avoid the hit. Off-target taps can catch a subject only where the visible effect overlaps. Confirmed contact and misses are named in the combat log.
+
+| Effect label | What the subject experiences |
+| --- | --- |
+| Knockback / Side throw | A directional force moves the rig; heavy knockback takes it off its feet. |
+| Pull | Drags toward the origin; direct hits get a short, visibly linked follow-through. |
+| Launch / Slam / Spin | Upward launch, downward collapse, or off-axis rotation and loss of footing. |
+| Slice / Burn | A local wound or burn with a smaller motion response. |
+| Flinch / Pain relief | A local jolt with fear, or a reduction in pain; pain relief is not wound healing. |
+
+Powers keep their original names and hit patterns. The new look uses distinct silhouettes rather than relying on color alone: the Pocket Piano has an animated body and keys; glass dragon has a crystal head with shedding facets; other examples include gate apertures, stenciled spell seals, non-neon paper planes, clock faces, and projectile ribbons. Motion stays in the room, not a screen-wide blink. No change to Pack 1 or Story mode.
+
+[Editable Figma impact study](https://www.figma.com/design/Xleg5kRBsw3UjHPMtJwzCo?node-id=1-2)

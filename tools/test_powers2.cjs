@@ -11,9 +11,10 @@ const original = read('tools/blpowers.js');
 const bundled = read('app/src/main/assets/index.html');
 
 function fixture(tx=0,ty=0) {
-  let steps, draw, interactions=0, strokes=0;
-  const effects=[], LIST=[], seg={};
-  const candidates = (x,y,r) => {const d=Math.hypot(x-tx,y-ty);return d<=r?[{seg,x:tx,y:ty,d}]:[];};
+  let steps, draw, interactions=0, strokes=0, fills=0;
+  const reactions=[], outcomes=[], relief=[];
+  const effects=[], LIST=[], seg={}, bd={};
+  const candidates = (x,y,r) => {const d=Math.hypot(x-tx,y-ty);return d<=r?[{bd,seg,x:tx,y:ty,d}]:[];};
   const numeric = xs => xs.forEach(n=>assert.ok(Number.isFinite(n),'finite effect input'));
   const api = {
     LIST,
@@ -24,6 +25,10 @@ function fixture(tx=0,ty=0) {
       return candidates(x+a*u,y+b*u,r);
     },
     segsNear:candidates,
+    react(o,x,y,speed,mode){ numeric([x,y,speed]); reactions.push({x,y,speed,mode}); interactions++; },
+    report(message){ outcomes.push(message); },
+    locate(o){return o;},
+    relieve(o,amount){relief.push(amount);interactions++;},
     cut(o,a,l,b){ numeric([a,l,b]); interactions++; },
     push(o,a,b,f){ numeric([a,b,f]); interactions++; },
     hurtAt(o,fn){ interactions++; fn({}); },
@@ -33,8 +38,10 @@ function fixture(tx=0,ty=0) {
   const window={BL_MELEE:{E:{pain(){},ignite(){},fear(){}}}};
   vm.runInNewContext(src,{window,emitSound(){}});
   window.BL_INSTALL_POWERS2(api);
-  const c = {beginPath(){},moveTo(...a){numeric(a)},lineTo(...a){numeric(a)},stroke(){strokes++}};
-  return { LIST,effects,stats:()=>({interactions,strokes}), tick(dt){
+  const c = {beginPath(){},closePath(){},save(){},restore(){},setLineDash(){},translate(...a){numeric(a)},
+    rotate(...a){numeric(a)},moveTo(...a){numeric(a)},lineTo(...a){numeric(a)},arc(...a){numeric(a)},
+    ellipse(...a){numeric(a)},fillRect(...a){numeric(a);fills++},fill(){fills++},stroke(){strokes++}};
+  return { LIST,effects,stats:()=>({interactions,strokes,fills,reactions,outcomes,relief}), tick(dt){
     for(let i=effects.length-1;i>=0;i--){const q=effects[i];q.age=(q.age||0)+dt;steps(q,dt);if(q.age>q.dur)effects.splice(i,1);}
     for(const q of effects) draw(c,q);
   }};
@@ -55,7 +62,7 @@ test('registers exactly 40 original entries without overriding pack one',()=>{
 for(const [i,entry] of fixture().LIST.entries()) test(entry.n+': draws, interacts and expires',()=>{
     const f=fixture(), p=f.LIST[i];
     p.cast(0,0); for(let n=0;n<160;n++) f.tick(.031);
-    const s=f.stats(); assert.ok(s.strokes>0,p.n+' draws');
+    const s=f.stats(); assert.ok((s.strokes+s.fills)>0,p.n+' draws');
     const offsets=[[-28,0],[28,0],[0,-28],[0,28],[-48,-22],[48,22],[-65,0],[65,0],[0,-54],[0,54]];
     const hits=s.interactions || offsets.some(([x,y])=>{const g=fixture(x,y);g.LIST[i].cast(0,0);for(let n=0;n<104;n++)g.tick(.05);return g.stats().interactions>0;});
     assert.ok(hits,p.n+' responds inside its nearby effect footprint');
@@ -69,4 +76,47 @@ test('invalid inputs do not create effects; rapid taps stay bounded and can rese
   for(let i=0;i<120;i++) f.LIST[i%40].cast(i%19,-i%21);
   assert.ok(f.effects.length<=64);
   f.effects.length=0; f.tick(.05); assert.equal(f.effects.length,0);
+});
+
+test('all 40 powers describe their effect and respond when tapped on the dummy', ()=>{
+  for (const [i, item] of fixture().LIST.entries()){
+    assert.ok(item.response, item.n + ' describes a dummy response');
+    const f=fixture(), p=f.LIST[i]; p.cast(0,0);
+    for(let n=0;n<95;n++) f.tick(.022);
+    assert.ok(f.stats().reactions.length || f.stats().interactions, item.n+' acts directly on the tapped dummy');
+    assert.ok(f.stats().outcomes.some(m=>m.startsWith(item.n+' · ')), item.n+' confirms contact');
+  }
+});
+test('core mechanics are distinct and an actual miss does not move the dummy',()=>{
+  for(const [id,mode,axis,sign] of [
+    ['meteor_palm','push','x',1],['pocket_piano','drop','y',1],
+    ['eight_gates','lift','y',-1],['folding_sky','pull','x',-1]
+  ]){
+    const f=fixture(id==='folding_sky'?11:0,0);
+    f.LIST.find(p=>p.id==='p2_'+id).cast(0,0);
+    for(let n=0;n<100;n++) f.tick(.02);
+    assert.ok(f.stats().reactions.some(r=>r.mode===mode&&r[axis]*sign>.05&&r.speed>=(id==='folding_sky'?70:80)),id+' makes the correct body motion');
+  }
+  const m=fixture(550,-400);m.LIST[0].cast(0,0);
+  for(let n=0;n<130;n++)m.tick(.02);
+  assert.equal(m.stats().reactions.length,0);
+  assert.equal(m.stats().interactions,0);
+  assert.ok(m.stats().outcomes.some(s=>s.endsWith('no contact')));
+});
+test('signature effects render solid silhouettes, not only strokes',()=>{
+  for(const id of ['meteor_palm','pocket_piano','folding_sky','glass_dragon','pixel_stack']){
+    const f=fixture();f.LIST.find(p=>p.id==='p2_'+id).cast(0,0);
+    for(let n=0;n<65;n++) f.tick(.02);
+    assert.ok(f.stats().fills>14,id+' renders filled art');
+  }
+});
+
+test('a centered pull still grabs the dummy; a checkpoint relieves pain',()=>{
+  const f=fixture(); f.LIST.find(p=>p.id==='p2_bargain_thread').cast(0,0);
+  for(let n=0;n<72;n++)f.tick(.02);
+  assert.ok(f.stats().reactions.some(r=>r.mode==='pull'&&r.x<-.5));
+  assert.ok(f.stats().reactions.some(r=>r.mode==='drag'&&r.x<-.5));
+  const m=fixture();m.LIST.find(p=>p.id==='p2_savepoint').cast(0,0);
+  for(let n=0;n<40;n++)m.tick(.02);
+  assert.equal(m.stats().relief[0],18);
 });

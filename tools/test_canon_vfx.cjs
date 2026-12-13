@@ -32,3 +32,10 @@ test('Android bundle includes the renderer and native damage path',()=>{
  assert.ok(html.includes('<script id="blCanonFx">\n'+fx.trimEnd()+'\n</script>'));
  assert.ok(read('tools/blpowers.js').includes('canonRecoil'));
 });
+
+test('Acid Spit renders a separate material contact on every confirmed target',()=>{
+ const ellipses=[],g={addColorStop(){}},c=new Proxy({},{get(_,p){return (...v)=>{if(p==='ellipse')ellipses.push(v);if(p==='createRadialGradient'||p==='createLinearGradient')return g;};},set(){return true;}});
+ const q={key:'acid_spit',x:0,y:-110,age:1,at:.48,dur:32.48,landed:true,contacts:[{x:100,y:-100},{x:230,y:-110}]};
+ load().draw(c,q);
+ for(const p of q.contacts)assert.ok(ellipses.some(v=>v[0]===p.x&&v[1]===p.y));
+});

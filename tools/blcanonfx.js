@@ -414,14 +414,19 @@ window.BL_CANON_FX = (() => {
             rim(c,z.x+d,py,1.25+f0*2.25,m.hot,.66,s*(1-f0),.76,-2.4,.22);
           }
         }
-        if(impact){
-          const body=q.track||q.hit;
-          const xx=body?.x??hx,yy=body?.y??hy;
+        for(const body of (q.contacts||[])){
+          const xx=body.x,yy=body.y;
           const r=11+10*E(elapsed/2.2);
           const crust=radial(c,xx,yy,r,[[0,'#151927'],[.25,'#3d2d25'],[.47,'#5b5c29'],[.84,m.mid],[1,rgba(m.mid,0)]]);
           oval(c,xx,yy,r,r*.71,crust,b*.84,.40);
           const p0=pts(13,v=>[xx+Math.sin(v*PI*3+t*5)*2,yy+12*v]);
           ink(c,p0,m.mid,2.2,b*.82);
+          // Thin material rivulets follow each actual contact, rather than a cast-centred glow.
+          for(let j=0;j<3;j++){
+            const u0=(t*.58+pr(j+28))%1,dx=(j-1)*r*.42,dy=7+u0*18;
+            const drip=pts(9,v=>[xx+dx+Math.sin(v*PI*2+j)*2,yy+v*dy]);
+            ink(c,drip,m.dark,3.1,b*.62);ink(c,drip,m.mid,1.35,b*.9);oval(c,xx+dx,yy+dy,1.4,2.3,m.hot,b*.76);
+          }
           for(let j=0;j<6;j++){const z=(t*.76+pr(j+3))%1,[px,py]=p(xx,yy-z*14,r*(.65+z*.51),pr(j)*TAU,.48);
             oval(c,px,py,1+z*2.6,1+z*2.1,m.hot,b*(1-z)*.92);}
           cluster(c,xx,yy,elapsed,34,m,b*.94,'ash',q);

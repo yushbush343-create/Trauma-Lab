@@ -19,3 +19,7 @@ Ronald’s direction (2026-12-13): this applies to the 40 Signature moves, the 2
 ## Material consequence implementation (source pass)
 
 All 40 Signature moves have individually tuned impact and bounded material aftermath. Ice Ball and Glass Dragon use newly authored cold spray and a native progressive frostbite status. Bell of Tides has a separate drenched state. Heat damage follows the attached contact point. Canon area ticks check live positions; acid pool detection grows with its footprint. Build regenerates HTML before power regression tests and APK packaging. For direct browser use or local builds, run `python3 tools/build_guns.py` first. On-device visual validation is still required.
+
+## Canon contact pass
+
+Missed or rejected long single-target restraints now end promptly rather than displaying a false 32-second status. Acid Spit has independently tracked, confirmed contact marks and material rivulets for up to four live targets; a surface-only cast does not fabricate a body mark. Domains discard departed targets from the active list. Focused regressions cover these behaviors; Android visual/device validation remains separate.

@@ -210,7 +210,10 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     if(q.pick)return;
     if(q.op==='swap')return;
     const fullRig=['sand','stone','void','ice','blood'].includes(q.op);
-    if(q.locked.length){
+    if(q.op==='acid'){
+      q.contacts=q.locked.filter(o=>q.perBody?.has(o.bd||o.seg)).map(o=>pose(o,false)).filter(Boolean);
+      q.track=q.contacts[0]||null;
+    }else if(q.locked.length){
       const live=pose(q.locked[0],fullRig);
       if(live)q.track=live;
       else if(q.op==='blackfire')return true;
@@ -220,6 +223,12 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       if(q.age>=q.next){const amt=corrodeWorld?.(q);if(amt&&!q.landed){q.landed=true;q.firstHit=q.age;q.hit={x:q.x,y:q.y};report('Acid Spit · surface corrosion');}}
     }
     if(q.age<q.next)return;
+    const miss=()=>{
+      if(!q.landed&&q.age>q.at+.24&&!q.miss){
+        q.miss=true;report(q.name+' · no target');
+        if(['blackfire','sand','stone','ice','blood'].includes(q.op))q.dur=Math.min(q.dur,q.age+.20);
+      }
+    };
     q.next+=q.interval;
     const {op,x,y,r}=q, area=['gravity','spirit','shrine','void','purple'].includes(op);
     let picked=q.locked.filter(o=>{const p=pose(o,false);return p&&(!area||Math.hypot(p.x-x,p.y-y)<=r);});
@@ -228,16 +237,17 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       const ts=op==='acid'?(q.age<q.at+.31?targets(x,y,r,op):[]).concat(q.pool?targets(q.pool.x,q.pool.y,Math.min(46,15+31*ease((q.age-q.at)/.75)),op):[]):targets(x,y,r);
       for(const o of ts){
         if(seen.has(o.bd||o.seg))continue;
+        if(picked.length>=4)break;
         seen.add(o.bd||o.seg);picked.push(o);
         if(!area&&op!=='acid'||picked.length>=4)break;
       }
     }
     if(op==='gravity')gravity(q);
+    q.locked=picked;
     if(!picked.length){
-      if(!area&&op!=='acid'&&q.age>q.at+.24&&!q.miss){q.miss=true;report(q.name+' · no target');if(op==='blackfire')q.dur=q.age+.20;}
+      if(!area&&op!=='acid'){miss();if(!q.landed&&!q.miss)q.next=Math.min(q.next,q.age+.12);}
       return;
     }
-    q.locked=picked;
     let hits=0;
     for(const o of picked){
       if(op==='void'&&q.controlled?.has(o.bd||o.seg))continue;
@@ -247,10 +257,17 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       if(effect){
         q.perBody.set(body,count+1);hits++;
         if(op==='void'){q.controlled??=new Set();q.controlled.add(o.bd||o.seg);}
+        if(!q.hit)q.hit=pose(o,fullRig);
         const a0=typeof effect==='object'?effect:pose(o,false);
         if(a0&&q.marks){q.marks.push({x:a0.x,y:a0.y,t:q.age});if(q.marks.length>6)q.marks.shift();}
       }
-      if(!q.hit)q.hit=pose(o,fullRig);
+    }
+    if(op==='acid'){
+      q.locked=q.locked.filter(o=>q.perBody?.has(o.bd||o.seg));
+      q.contacts=q.locked.map(o=>pose(o,false)).filter(Boolean);
+      q.track=q.contacts[0]||null;
+    }else if(!area&&!hits&&!q.landed){
+      q.locked=[];q.track=null;miss();if(!q.miss)q.next=Math.min(q.next,q.age+.12);
     }
     if(hits&&!q.landed){q.firstHit=q.age;report(q.name+' · '+q.desc);sound(op==='acid'?'splash':['dismantle','diskcut','windcut','shrine'].includes(op)?'slice':op==='gravity'||op==='spirit'||op==='purple'?'boom':op==='ice'||op==='stone'?'crunch':'thud',.58);}
     q.landed=q.landed||hits>0;q.hits+=hits;

@@ -43,3 +43,7 @@ The eight extended Signature moves and six Canon moves use 14 seconds, with expl
 ## Destructible movable-prop pass
 
 Spirit Bomb, Hollow Purple and the final release of Planetary Devastation now alter native prop structural health. Glass uses the existing shatter-and-spill routine; wood leaves persistent cracks and native splinters; metal furniture retains creases and collapses into bounded, falling visual fragments. Acid shares structural health and leaves etched marks without changing its existing 11-unit tick. Fixed objects and liquid pools are excluded; unknown objects and gas containers are not structurally destroyed by these three impact attacks. The damage values are fictional tuning. This is destructible props, not walls or full fragment collision. The 14-second control policy is unchanged. Device validation remains pending.
+
+## Sustained material release pass
+
+Sand Coffin settles into a compressed shell with stable seams and slumps into falling sand chunks near expiry. Slave Arrow develops pose-following stone fissures and sheds stone flakes before release. Eight extended Signature materials gain distinct geometry at release, using the existing confirmed-contact clock. No gameplay durations, damage or utility behavior changed. Focused renderer tests were reproduced in a JS isolate; Android runtime and full build remain separate checks.

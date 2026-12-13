@@ -202,7 +202,9 @@ window.BL_CANON_FX = (() => {
         if(impact){streak(c,hx-35,hy+5,hx+28*u,hy-13*u,11*(1-u)+2,m,b*(1-u));cluster(c,hx,hy,elapsed,42,m,b,'electric',q);}
         break;}
       case 'sand_coffin': {
-        const px=h?.bodyX??x,bot=Math.min(floor,h?.bottom??y+61),top=h?.top??Math.max(-178,y-36),coat=lerp(bot,top,E(t/at)),hw=(h?.width??11)+13;
+        const px=h?.bodyX??x,bot=Math.min(floor,h?.bottom??y+61),top=h?.top??Math.max(-178,y-36);
+        const settle=impact?E(elapsed/1.1):0,release=impact?S((t-dur+.85)/.85):0;
+        const coat=lerp(lerp(bot,top,E(t/at)),bot,release*.92),hw=(h?.width??11)+13-3*settle+5*release;
         oval(c,px,bot+1,hw*1.7,5,'#241a21',b*.64);
         const shell=linear(c,px-hw,coat,px+hw,bot,[[0,'#52332e'],[.31,m.mid],[.51,'#f2bf74'],[.79,'#95714d'],[1,m.dark]]);
         fill(c,[[px-hw*.77,bot],[px-hw,coat+11],[px-hw*.38,coat-4],[px+hw*.4,coat-5],[px+hw*.94,coat+10],[px+hw*.71,bot]],shell,b);
@@ -210,6 +212,14 @@ window.BL_CANON_FX = (() => {
           ink(c,pts(11,v=>[px+(v*2-1)*dd,yy+3*Math.sin(v*TAU+i)+2*v]),i%3===0?m.dark:m.hot,i%3===0?1.7:.89,b*(i%3===0?.79:.54));}
         for(let i=0;i<(elapsed>1?(q.lite?4:8):(q.lite?12:23));i++){const d=pr(i+49),s0=(t*.67+pr(i))%1,ang=t*4+i*TAU/23;
           const [xx,yy]=p(px,lerp(coat,bot,s0),hw*(.86+d*.36),ang,.18);oval(c,xx,yy,1.2+d*1.8,.50+pr(i+9)*.58,m.hot,b*.66,ang);}
+        if(impact&&settle>.85&&release===0){
+          for(let i=0;i<5;i++){const yy=lerp(coat+8,bot-3,(i+1)/6);
+            ink(c,pts(8,v=>[px+(v*2-1)*hw*.83,yy+Math.sin(v*PI*2+i)*2]),'#67462f',1.3,b*.76);}
+        }
+        if(release>0)for(let i=0;i<(q.lite?7:14);i++){
+          const xx=px+(pr(i+45)-.5)*hw*3.6*release,yy=Math.min(bot,lerp(top,bot,pr(i+7))+release*release*85),sz=2+pr(i+2)*4;
+          fill(c,[[xx-sz,yy],[xx+sz*.2,yy-sz],[xx+sz,yy+sz*.6],[xx-sz*.4,yy+sz]],'#bd925e',b*(1-release*.6));
+        }
         if(impact&&elapsed<1.1)smoke(c,px,Math.min(bot,coat+12),33,t,m.mid,b*.31*(1-elapsed/1.1),7);break;}
       case 'planetary_devastation': {
         const px=x,py=y-53, r=8+28*E(t/2.1)+15*u;
@@ -263,7 +273,18 @@ window.BL_CANON_FX = (() => {
           const sx=x-97+105*k,sy=y+(i-4.5)*8*k;
           streak(c,sx-19,sy-(i-4.5)*1.7,sx,sy,2.05,m,b,i);heart(c,sx,sy,5+i%2*1.4,m,b);
         }
-        if(impact){rigGlaze(c,h,{hot:'#dcd9d5',mid:'#797482',dark:'#35313a'},b*.91,t,'stone');cluster(c,hx,hy,elapsed,28,m,b*.65,'hearts',q);}
+        if(impact){
+          const form=E(elapsed/.65),shed=S((t-dur+.9)/.9);
+          rigGlaze(c,h,{hot:'#dcd9d5',mid:'#797482',dark:'#35313a'},b*.91*form*(1-shed*.86),t,'stone');
+          for(const [i,bone] of (h?.bones||[]).slice(0,q.lite?8:16).entries()){
+            const [ax,ay,bx,by,w]=bone,dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+            const xx=lerp(ax,bx,.4),yy=lerp(ay,by,.4),sz=Math.max(2,w*.36);
+            if(form>.5)ink(c,[[xx-nx*sz,yy-ny*sz],[xx+dx/len*sz*.4,yy+dy/len*sz*.4],[xx+nx*sz,yy+ny*sz]],'#49434d',.85,b*form*(1-shed));
+            if(shed>0){const px=xx+nx*(i%2?-1:1)*shed*14,py=Math.min(floor,yy+shed*shed*42);
+              fill(c,[[px-sz,py],[px,py-sz],[px+sz*.7,py+sz*.6]],'#b8b1b1',b*(1-shed*.65));}
+          }
+          cluster(c,hx,hy,elapsed,28,m,b*.65,'hearts',q);
+        }
         break;}
       case 'destructo_disc': {
         const a=S((t-.22)/.59),px=x-103+235*a,py=y-12+12*a,r=19+25*pre;

@@ -89,3 +89,20 @@ console.log('40 Pack 2 moves: unique materials, confirmed contact, finite Canvas
    const before=strokes;signatures.drawReaction(ctx,key,0,-40,.35,1.4);assert.ok(strokes>before,key);assert.equal(depth,0);
  }
 }
+
+function releaseCheck(fx,assert){
+ const colors=[],g={addColorStop(){}},state={};
+ const c=new Proxy(state,{get(o,p){if(p==='stroke')return ()=>colors.push(o.strokeStyle);if(p==='fill')return ()=>colors.push(o.fillStyle);return (...args)=>{for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n));if(p==='createLinearGradient')return g;};},set(o,p,v){o[p]=v;return true;}});
+ for(const [key,d] of Object.entries(fx.data)){
+   assert.ok(d.aftermath>0);
+   if(!d.duration)continue;
+   const hit={x:0,y:-90,age:.4},target={x:80,y:-90};
+   colors.length=0;fx.draw(c,key,{x:0,y:-90,age:14.1,contact:.4,hit,target});
+   assert.ok(colors.includes('#e9dcc1'),key+' release material cue');
+   colors.length=0;fx.draw(c,key,{x:0,y:-90,age:4,contact:.4,hit,target});
+   assert.ok(!colors.includes('#e9dcc1'),key+' release cue only near expiry');
+   colors.length=0;fx.draw(c,key,{x:0,y:-90,age:14.1,contact:.4});
+   assert.ok(colors.length===0,key+' no phantom release');
+ }
+}
+releaseCheck(signatures,assert);

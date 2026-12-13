@@ -337,7 +337,26 @@ window.BL_SIGNATURES = (() => {
     c.save();c.lineJoin='round';c.lineCap='round';
     if(d.duration&&elapsed<d.duration){
       const a=.86*clamp(elapsed*9+.15)*clamp((d.duration-elapsed)*4);
-      layeredWrap(c,pt.x,pt.y,d.radius,elapsed,palettes[d.material],a,d.material);
+      const release=smooth((elapsed-d.duration+.8)/.8);
+      const r=d.radius*(1+(d.material==='thread'||d.material==='metal'||d.material==='stone'?-.14:.13)*release);
+      layeredWrap(c,pt.x,pt.y,r,elapsed,palettes[d.material],a,d.material);
+      if(release>0){
+        const x=pt.x,y=pt.y,k='#e9dcc1',opacity=a*release;
+        for(let i=0;i<6;i++){
+          const g=i*tau/6,dist=r*(.58+release*.86),[xx,yy]=pc(x,y,dist,g);
+          if(d.material==='stone'||d.material==='metal'||d.material==='frost'){
+            const py=min(0,yy+release*release*18),sz=2+rnd(i)*3;
+            shape(c,[[xx-sz,py],[xx,py-sz],[xx+sz,py+sz*.5]],k,opacity);
+          }else if(d.material==='thread'){
+            line(c,[[xx-4,yy-2],[xx,yy],[xx+5,yy+Math.sin(g)*6]],k,1.1,opacity);
+          }else if(d.material==='brass'){
+            line(c,[[xx,yy],[xx+Math.cos(g)*5,yy+Math.sin(g)*5]],k,1.6,opacity);
+          }else{
+            const end=pc(x,y,dist+3+release*8,g+.12);
+            line(c,[[xx,yy],end],k,.85,opacity);
+          }
+        }
+      }
     }else{
       const after=elapsed-d.duration;
       if(key==='force_brake'&&after<.52){

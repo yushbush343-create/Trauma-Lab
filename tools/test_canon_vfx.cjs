@@ -39,3 +39,23 @@ test('Acid Spit renders a separate material contact on every confirmed target',(
  load().draw(c,q);
  for(const p of q.contacts)assert.ok(ellipses.some(v=>v[0]===p.x&&v[1]===p.y));
 });
+
+function stageCheck(fx,assert){
+ function sample(key,elapsed,landed=true,lite=false){
+  const fills=[],strokes=[],g={addColorStop(){}},state={};
+  const c=new Proxy(state,{get(o,p){if(p==='fill')return ()=>fills.push(o.fillStyle);if(p==='stroke')return ()=>strokes.push(o.strokeStyle);return (...args)=>{for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n));if(p==='createLinearGradient'||p==='createRadialGradient')return g;};},set(o,p,v){o[p]=v;return true;}});
+  fx.draw(c,{key,x:0,y:-90,at:.5,age:.5+elapsed,firstHit:.5,dur:14.5,landed,lite,track:{x:0,y:-90,bodyX:0,width:12,top:-160,bottom:-8,bones:[[0,-150,0,-90,14],[0,-90,0,-40,12],[0,-40,8,-8,8]]}});
+  return {fills,strokes};
+ }
+ for(const lite of [false,true]){
+  const sand=sample('sand_coffin',4,true,lite),release=sample('sand_coffin',13.6,true,lite);
+  assert.ok(sand.strokes.includes('#67462f'),'settled sand has compression seams');
+  assert.ok(!release.strokes.includes('#67462f'),'compression seams disappear during release');
+  assert.ok(release.fills.includes('#bd925e'),'sand breaks into falling chunks before expiry');
+  assert.ok(!sample('sand_coffin',.1,false,lite).strokes.includes('#67462f'),'miss has no compression state');
+  assert.ok(sample('slave_arrow',4,true,lite).strokes.includes('#49434d'),'stone has material fissures');
+  assert.ok(sample('slave_arrow',13.6,true,lite).fills.includes('#b8b1b1'),'stone sheds falling flakes before expiry');
+  assert.ok(!sample('slave_arrow',.1,false,lite).strokes.includes('#49434d'),'miss has no fissures');
+ }
+}
+test('Sand Coffin and Slave Arrow evolve through hold and release',()=>stageCheck(load(),assert));

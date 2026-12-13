@@ -1127,6 +1127,62 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     // Additional Canon attacks use local tissue response and whole-rig momentum separately.
     const canonAcid=new WeakMap();
     const etchedProps=new WeakMap();
+    const structuralMarks=new WeakMap();
+    const metalDebris=mkFx((q,dt)=>{
+      if(dt<=0||q.rest)return;
+      q.vy+=G*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.ang+=q.av*dt;
+      if(q.y>-q.r){q.y=-q.r;q.vy*=-.23;q.vx*=.58;q.av*=.6;if(Math.abs(q.vy)<20)q.rest=true;}
+    },(c,q)=>{
+      const a=clampv((q.dur-q.age)*2,0,1);
+      c.save();c.translate(q.x,q.y);c.rotate(q.ang);c.globalAlpha=a;
+      c.fillStyle='#515a65';c.beginPath();c.moveTo(-q.r,-q.r*.36);c.lineTo(q.r*.65,-q.r*.55);c.lineTo(q.r,q.r*.35);c.lineTo(-q.r*.75,q.r*.55);c.closePath();c.fill();
+      c.strokeStyle='#b7c3cc';c.lineWidth=.55;c.beginPath();c.moveTo(-q.r,-q.r*.36);c.lineTo(q.r*.65,-q.r*.55);c.stroke();c.restore();
+    });
+    const damageWorldProp=(q,p,strength)=>{
+      const hit=window.BL_CANON_PROP_DAMAGE(p,q.op,strength);if(!hit)return null;
+      const sites=structuralMarks.get(p)||[];
+      let local=[0,0],best=Infinity;
+      for(const site of p.C||[]){const pos=propPt(p,site),d=Math.hypot(pos.x-q.x,pos.y-q.y);if(d<best){best=d;local=[site[0],site[1]];}}
+      const near=sites.find(s=>Math.hypot(s.x-local[0],s.y-local[1])<7);
+      if(near){near.size=Math.min(16,near.size+hit.amount*.11);near.acid=near.acid||q.op==='acid';}
+      else{if(sites.length>=5)sites.shift();sites.push({x:local[0],y:local[1],size:Math.min(16,3+hit.amount*.12),material:hit.material,acid:q.op==='acid'});}
+      structuralMarks.set(p,sites);
+      if(!hit.broken)return hit;
+      if(hit.material==='glass'&&typeof shatterBeaker==='function'){shatterBeaker(p,null);return hit;}
+      p.dead=true;
+      const lite=OPT.quality==='low'||OPT.perf==='weak',count=lite?5:10;
+      for(let i=0;i<count;i++){
+        const size=R(1.8,4.8),x=p.x+R(-.3,.3)*Math.min(32,p.R||12),y=p.y+R(-.3,.3)*Math.min(32,p.R||12),vx=(p.vx||0)*.35+R(-100,100),vy=-R(30,135),ang=R(0,TAU),av=R(-9,9);
+        if(hit.material==='wood')GIBS.push({x,y,vx,vy,ang,av,r:size,type:'wood',pts:[[-size,-size*.2],[size*.8,-size*.35],[size,size*.15],[-size*.6,size*.25]],el:1,rest:false,bl:0});
+        else if(hit.material==='metal'){
+          if(metalDebris.length>=72)metalDebris.shift();
+          metalDebris.push({x,y,vx,vy,ang,av,r:size,age:0,dur:4.5});
+        }
+      }
+      if(hit.material==='wood'&&GIBS.length>GQ().g+30)GIBS.splice(0,GIBS.length-GQ().g-30);
+      try{emitSound(hit.material==='metal'?'tink':'thud',.68);}catch(_){}
+      say(q.name+' · '+(hit.material==='metal'?'metal frame collapsed':hit.material==='wood'?'wood splintered':'prop dissolved'),'info');
+      return hit;
+    };
+    DRAWS.push(c=>{
+      for(const p of PROPS){
+        const marks=structuralMarks.get(p);if(!marks||p.dead||p.hidden)continue;
+        c.save();c.translate(p.x,p.y);c.rotate(p.ang||0);
+        for(const m of marks){
+          const r=m.size;c.lineCap='round';c.lineJoin='round';
+          if(m.acid){
+            c.fillStyle='rgba(43,58,28,.62)';c.beginPath();c.ellipse(m.x,m.y,r*.7,r*.4,.2,0,TAU);c.fill();
+            c.strokeStyle='#9ab766';c.lineWidth=.8;c.stroke();
+          }else if(m.material==='metal'){
+            c.fillStyle='rgba(24,29,36,.48)';c.beginPath();c.ellipse(m.x,m.y,r,r*.35,.15,0,TAU);c.fill();
+            c.strokeStyle='#abb4bd';c.lineWidth=.75;c.beginPath();c.moveTo(m.x-r*.8,m.y-r*.18);c.lineTo(m.x-r*.2,m.y+r*.21);c.lineTo(m.x+r*.76,m.y-r*.12);c.stroke();
+          }else{
+            c.strokeStyle=m.material==='glass'?'#dbf4ff':'#302219';c.lineWidth=m.material==='glass'?.65:1.3;
+            c.beginPath();c.moveTo(m.x-r,m.y-r*.33);c.lineTo(m.x-r*.28,m.y+r*.12);c.lineTo(m.x+r*.2,m.y-r*.26);c.lineTo(m.x+r,m.y+r*.48);c.moveTo(m.x-r*.28,m.y+r*.12);c.lineTo(m.x-r*.06,m.y+r*.74);c.stroke();
+          }
+        }c.restore();
+      }
+    });
     const canonRecoil=(s,vx,vy,drop=.42)=>{
       const dt=clampv(hPrev||1/360,1/800,1/90), set=new Map();
       for(const sg of segs){
@@ -1173,18 +1229,15 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       const x=q.pool?.x??q.x,y=q.pool?.y??0;
       let contact=false;
       for(const p of PROPS){
-        if(p.dead||p.type==='pool')continue;
+        if(p.dead||p.fixed||p.type==='pool')continue;
         const near=Math.hypot(p.x-q.x,p.y-q.y)<=Math.min(49,Math.max(16,p.R||20))
           || Math.abs(p.x-x)<26&&Math.abs(p.y-y)<(p.R||14)+7;
         if(!near)continue;
+        const hit=damageWorldProp(q,p,1);if(!hit)continue;
         const old=etchedProps.get(p)||0,amt=Math.min(100,old+11);
-        etchedProps.set(p,amt);p.hp=Math.max(0,(p.hp??100)-11);
+        etchedProps.set(p,amt);
         q.surface={x:p.x,y:p.y,t:q.age,left:p.hp,r:Math.min(34,Math.max(9,p.R*.42||12))};
         if(amt===11||p.hp===0)say(p.hp===0?'Acid Spit · prop dissolved':'Acid Spit · prop corroding','bad');
-        if(p.hp===0){
-          if(p.type==='beaker'&&typeof shatterBeaker==='function')shatterBeaker(p,.5,false);
-          else {const i=PROPS.indexOf(p);if(i>=0)PROPS.splice(i,1);break;}
-        }
         contact=true;
       }
       return contact;
@@ -1336,8 +1389,8 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         return out;
       },
       findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, lite:()=>OPT.quality==='low'||OPT.perf==='weak',
-      gravity:q=>window.BL_CANON_WORLD(q,PROPS),
-      worldImpact:q=>window.BL_CANON_WORLD(q,PROPS),
+      gravity:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
+      worldImpact:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       report:s=>say(s,'info'),sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}},floor:()=>0
     });
   }

@@ -113,3 +113,23 @@ test('Unlimited Void releases departing targets and admits re-entry until field 
  w.subjects[0].x=0;w.advance(20);assert.equal(w.actions.filter(a=>a[0]==='void').length,2);
  w.advance(600);assert.equal(w.FX.length,0);
 });
+
+test('prop structural health is material-specific, cumulative and independent of dummy contact',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const p=(type,x=12,y=-80)=>({type,x,y,R:8,hp:100,vx:0,vy:0,av:0});
+ const q=(op,age=1)=>({op,x:0,y:-80,at:.5,age,dur:4.2,r:82});
+ const damage=(q,p,s)=>{const r=window.BL_CANON_PROP_DAMAGE(p,q.op,s);if(r?.broken)p.dead=true;return r};
+ const glass=p('beaker'),wood=p('crate'),steel=p('cabinet');
+ window.BL_CANON_WORLD(q('spirit'),[glass,wood,steel],damage);
+ assert.ok(glass.dead);assert.ok(wood.hp<100&&!wood.dead);assert.ok(steel.hp>wood.hp);
+ window.BL_CANON_WORLD(q('purple'),[wood,steel],damage);assert.ok(wood.dead);assert.ok(steel.hp<100);
+ const fixed={...p('crate'),fixed:true},pool=p('pool'),unknown=p('custom'),gas=p('gascyl');
+ window.BL_CANON_WORLD(q('purple'),[fixed,pool,unknown,gas],damage);
+ assert.ok([fixed,pool,unknown,gas].every(o=>o.hp===100));
+ const chair=p('chair',40,-131),g=q('gravity');
+ window.BL_CANON_WORLD(g,[chair],damage);assert.equal(chair.hp,100);
+ g.age=3.9;window.BL_CANON_WORLD(g,[chair],damage);const hp=chair.hp;assert.ok(hp<100);
+ window.BL_CANON_WORLD(g,[chair],damage);assert.equal(chair.hp,hp);
+ const acid=p('lowbox');for(let i=0;i<9;i++)assert.equal(window.BL_CANON_PROP_DAMAGE(acid,'acid').amount,11);
+ assert.equal(window.BL_CANON_PROP_DAMAGE(acid,'acid').broken,true);
+});

@@ -1,5 +1,18 @@
 // Native movable-prop response. Coordinates and strengths are fictional sandbox units.
-window.BL_CANON_WORLD = function canonWorld(q,props){
+// These are game balance values, not real-world material properties.
+window.BL_CANON_PROP_DAMAGE = function canonPropDamage(p,op,strength=1){
+  if(!p||p.dead||p.fixed||p.type==='pool')return null;
+  const material=p.type==='beaker'?'glass':['crate','table','chair'].includes(p.type)?'wood':['lowbox','cabinet','gurney','stretcher','slab','bunk'].includes(p.type)?'metal':null;
+  if(!material&&op!=='acid')return null;
+  const base=op==='acid'?11:({spirit:{glass:140,wood:70,metal:34},purple:{glass:155,wood:112,metal:64},gravity:{glass:100,wood:44,metal:22}})[op]?.[material];
+  if(!base)return null;
+  const hp=Math.max(0,Number.isFinite(p.hp)?p.hp:100);
+  if(hp<=0)return null;
+  const amount=Math.min(hp,Math.max(1,Math.round(base*(op==='acid'?1:Math.max(.2,Math.min(1,strength))))));
+  p.hp=hp-amount;
+  return {material:material||'other',amount,hp:p.hp,broken:p.hp===0};
+};
+window.BL_CANON_WORLD = function canonWorld(q,props,damage){
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const op=q.op, gravity=op==='gravity', release=gravity&&q.age>=q.dur-.55;
   if(!gravity&&q.worldDone||release&&q.worldReleased)return 0;
@@ -11,11 +24,11 @@ window.BL_CANON_WORLD = function canonWorld(q,props){
   for(const p of eligible){
     const dx=p.x-q.x,dy=p.y-(gravity?q.y-51:q.y),d=Math.hypot(dx,dy),radius=Number.isFinite(p.R)?p.R:8;
     const ux=d>1?dx/d:1,uy=d>1?dy/d:0;
-    let vx=0,vy=0,spin=0;
+    let vx=0,vy=0,spin=0,strength=0;
     if(gravity){
       if(release){
         if(!q.worldCaptured?.has(p))continue;
-        vx=ux*32;vy=105;spin=.6;
+        vx=ux*32;vy=105;spin=.6;strength=.85;
       }else{
         if(d>165||d<2)continue;
         q.worldCaptured??=new Set();q.worldCaptured.add(p);
@@ -26,14 +39,15 @@ window.BL_CANON_WORLD = function canonWorld(q,props){
       const reach=q.r+Math.min(12,radius);
       if(d>reach)continue;
       const force=55+190*(1-d/reach);
-      vx=ux*force;vy=uy*force*.65-72;spin=ux*1.1;
+      vx=ux*force;vy=uy*force*.65-72;spin=ux*1.1;strength=force/245;
     }else if(op==='purple'){
       if(dx<-88||dx>112||Math.abs(dy)>24+Math.min(12,radius))continue;
-      vx=225;vy=-25+clamp(dy,-24,24)*1.6;spin=1.25;
+      vx=225;vy=-25+clamp(dy,-24,24)*1.6;spin=1.25;strength=1;
     }else continue;
     p.vx=clamp((Number.isFinite(p.vx)?p.vx:0)+vx,-320,320);
     p.vy=clamp((Number.isFinite(p.vy)?p.vy:0)+vy,-340,280);
     if(Number.isFinite(p.av))p.av=clamp(p.av+spin,-8,8);
+    if(strength>0)damage?.(q,p,strength);
     n++;
     if(marks.length<12)marks.push({x:p.x,y:p.y,r:clamp(radius,4,24),prop:gravity?p:null,t:q.age});
   }

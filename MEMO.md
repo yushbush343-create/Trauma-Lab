@@ -76,8 +76,13 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Renderer wrapper always restores canvas state after a failed effect draw.~~
 - [x] ~~Two focused reproductions failed against the original extracted loop and passed against the patched loop.~~
 
+- [x] ~~Shared loop fixes and tests passed Actions run 49134679378 (build #84).~~
+- [x] ~~Overlapping effect records isolate canvas state; one failed draw no longer skips later siblings.~~
+- [x] ~~Shared cosmetic particle budget now covers direct emitters at update and render; 300 low/weak, 900 normal. Gameplay records unchanged.~~
+- [x] ~~Focused extracted-source checks reproduced failures on baseline and passed after patch; source syntax parsed.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the shared loop fixes and regression tests.
+- [ ] Full Actions regression suite and APK build for overlapping effect isolation and particle budget.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -569,3 +574,5 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - 2026-12-14: Added Powers > All Powers / Elementals. Existing elemental attacks are curated by their actual element, including base, Signature and Canon entries. All Powers remains the complete catalog. No new power mechanics in this UI-only pass. Source checks passed; Android build and device UI testing pending.
 
 - 2026-12-14: Shared loop fixes 467fadc and regression tests 69d58e5. No damage values, cast durations or elemental category membership changed. Local extracted-loop tests passed (2/2); full CI and on-device checks still pending. Direct checkout unavailable due to runtime DNS, so edits were made via the GitHub connector.
+
+- 2026-12-14: Overlap and mobile cosmetic budget pass, source commit 6e7d9a6; persistent regression tests 9a6be48. Verified extracted real source in JS isolate: sibling rendering, low and normal particle caps, weak-device override. Budget values are a design choice, not device benchmark results; no new damage mechanics or durations. Full CI and physical Android testing pending. Canvas wrapper isolation assumes individual renderers balance any internal save/restore calls.

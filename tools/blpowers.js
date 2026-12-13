@@ -904,22 +904,17 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     };
     const sigAlive=o=>segs.includes(o.seg)&&!o.seg.gone&&!o.bd.caged&&o.seg.connected&&!V.dead&&!OPT.god;
     const sigPose=o=>inBody(o.bd,()=>sigAlive(o)?P.map(p=>[p.x,p.y]):null);
-    const limitRecord=q=>{if(SIGFX.length>=40)SIGFX.shift();SIGFX.push({tick:0,age:0,...q});};
+    const limitRecord=q=>window.BL_SIGNATURES.enqueueStatus(SIGFX,q,64);
     function controlRecord(o,kind,dur,k,extra={}){
       const key=k.key,whole=['hold','slow','timeEcho','release'].includes(kind);
       const active=SIGFX.find(q=>q.kind===kind&&q.key===key&&q.o.bd===o.bd&&q.age<q.dur&&(whole||q.o.seg===o.seg)&&q.domain===k.domain);
-      if(active){
-        active.dur=Math.max(active.dur,active.age+dur);
-        if(kind==='release')active.next=active.age+extra.next;
-        return active;
-      }
-      limitRecord({o,kind,dur,key,domain:k.domain,...extra});
-      return SIGFX.at(-1);
+      if(active)return window.BL_SIGNATURES.refreshControl(active,o,dur,extra);
+      return limitRecord({o,kind,dur,key,domain:k.domain,...extra});
     }
     function element(o,mode){
       const r=window.BL_SIGNATURES?.elementReaction(SIGFX,o,mode)||{kind:null,gain:1};
       if(r.kind&&!SIGFX.some(q=>q.kind==='reaction'&&q.reaction===r.kind&&q.o.bd===o.bd&&q.age<q.dur)){
-        if(SIGFX.length<40)limitRecord({o,kind:'reaction',reaction:r.kind,dur:r.kind==='conduct'?.72:1.4});
+        limitRecord({o,kind:'reaction',reaction:r.kind,dur:r.kind==='conduct'?.72:1.4});
         say(({conduct:'Element reaction · charged water',rime:'Element reaction · flash rime',steam:'Element reaction · steam',thaw:'Element reaction · local thaw'})[r.kind],'info');
       }
       return r;
@@ -942,7 +937,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           if(mode==='crosscut')cut(o,-.70,n*.84,.39+n*.06);
           hurt(s,sp,w,8+n*.55);
         }else if(mode==='burn'||mode==='scorch'){
-          if(['meteor_palm','ember_forms','roulette_mark','kaiju_crown','wizard_return','foxfire_parade'].includes(k.key))element(o,'heat');
+          element(o,'heat');
           burnHit(s,sp,w,n,zOf(s),false);
           if(mode==='scorch'){
             const [next,interval,count,scale]=profile.heat||[.31,.32,4,.62];
@@ -975,8 +970,8 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
             hitBone(bone,Math.max(110,bone.hp+1),[],{s:clampv(sp,lo+.2*(hi-lo),hi-.2*(hi-lo)),w:0,z:zOf(s)});
           }else signatureBruise(o,23,.67);
         }else if(mode==='hold'||mode==='slow'){
-          controlRecord(o,mode,n,k,{holdMode:profile.holdMode,pose:mode==='hold'?P.map(p=>[p.x,p.y]):null});
-          k.hold=n;
+          const record=controlRecord(o,mode,n,k,{holdMode:profile.holdMode,pose:mode==='hold'?P.map(p=>[p.x,p.y]):null});
+          if(!record)return false;k.hold=n;
         }else if(mode==='release'){
           if(k.hold)controlRecord(o,mode,k.hold+.12,k,{n,dir:k.key==='force_brake'?-dir:dir,next:k.hold+.04});
           else react(o,dir,-.22,n,'push');
@@ -1030,7 +1025,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         }else if(mode==='seal'){
           for(const sg of segs)for(const w0 of sg.wounds||[])if(w0.type==='cut'&&w0.bleed>0&&w0.bleed<1.4)w0.bleed*=n;
         }else if(mode==='shock'){
-          if(k.key==='thunder_caption')n*=element(o,'shock').gain;
+          n*=element(o,'shock').gain;
           driveStun(s,sp,w,zOf(s),k.name||'Signature power');
           V.flinch=Math.max(V.flinch||0,Math.min(.79,n*.57));
           signatureBruise(o,7+n*4,.43);
@@ -1308,6 +1303,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       const hold=q.op==='void'?Math.max(0,q.dur-q.age):q.controlSeconds||Math.max(.10,q.dur-q.age-.06);
       switch(op){
         case 'blackfire':
+          element(hit0,'heat');
           burnHit(s,bonePos,0,tick?5.3:26,side,true);
           if(!tick){hurt(s,bonePos,0,19);canonRecoil(s,52,-70,.35);canonImpactCue(.19);}
           break;

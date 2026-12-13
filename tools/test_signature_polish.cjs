@@ -133,3 +133,23 @@ testAllSignatureDetails(signatures,assert);
  assert.ok(data.savepoint.ops.some(([k,n])=>k==='seal'&&n===.24));
  for(const k of ['silent_decree','borrowed_name'])assert.deepEqual(Array.from(data[k].ops,([op,n])=>[op,n]),[['hold',14]]);
 }
+
+{
+ const S=signatures,body={},seg={},o={bd:body,seg,x:0,y:0},records=[];
+ const hold=S.enqueueStatus(records,{o,key:'force_brake',kind:'hold',dur:14,pose:[[0,0]]},4);
+ for(let i=0;i<12;i++)S.enqueueStatus(records,{o,kind:'reaction',dur:.7},4);
+ assert.ok(records.includes(hold),'cosmetic records cannot evict sustained control');
+ assert.ok(records.length<=4);
+ hold.age=9;
+ S.refreshControl(hold,o,14,{pose:[[30,-50]],holdMode:'stasis'});
+ assert.equal(hold.age,0);assert.equal(hold.dur,14);assert.equal(hold.pose[0][0],30);
+ const rel=S.enqueueStatus(records,{o,key:'force_brake',kind:'release',dur:14.12,next:14.04,dir:1,n:120},4);
+ rel.age=5;S.refreshControl(rel,o,14.12,{next:14.04,dir:-1,n:190});
+ assert.equal(rel.age,0);assert.equal(rel.next,14.04);assert.equal(rel.dir,-1);assert.equal(rel.n,190);
+ const k={hold:99,wetCold:3},seen=[];
+ S.hit({damage(o,mode,n,state){seen.push([state.hold,state.wetCold]);return true;}},'savepoint',k,o);
+ assert.ok(seen.every(([h,w])=>h===undefined&&w===undefined),'per-contact scratch state cleared');
+ const saturated=[];for(let i=0;i<4;i++)S.enqueueStatus(saturated,{o,kind:'hold',dur:14},4);
+ assert.equal(S.enqueueStatus(saturated,{o,kind:'reaction',dur:.7},4),null);
+ assert.equal(saturated.length,4);
+}

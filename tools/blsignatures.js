@@ -757,6 +757,27 @@ window.BL_SIGNATURES = (() => {
   function sinBeat(x){return .5+.5*Math.cos(x*tau*3.4);}
   function sand(){return '#d6b384';}
   function aColor(i){return i%2?'#dba474':'#baa57c';}
+  // Prefer live gameplay controls and delayed physical effects over transient cosmetic reactions.
+  function enqueueStatus(records,record,cap=64){
+    const priority=q=>q.kind==='reaction'?0:['hold','slow','release','timeEcho','frostbite','metalClamp','threadBind','drenched'].includes(q.kind)?2:1;
+    for(let i=records.length-1;i>=0;i--)if(records[i].age>=records[i].dur||records[i].domain?.cancelled)records.splice(i,1);
+    if(records.length>=cap){
+      let at=0;
+      for(let i=1;i<records.length;i++){
+        const a=records[i],b=records[at];
+        if(priority(a)<priority(b)||priority(a)===priority(b)&&a.dur-a.age<b.dur-b.age)at=i;
+      }
+      if(priority(records[at])>priority(record))return null;
+      records.splice(at,1);
+    }
+    const q={tick:0,age:0,...record};records.push(q);return q;
+  }
+  function refreshControl(active,o,dur,extra){
+    // A recast starts a fresh clock at its current pose/anchor, not a stale old position.
+    const remaining=Math.max(0,active.dur-active.age);
+    Object.assign(active,extra,{o,age:0,dur:Math.max(remaining,dur),tick:0});
+    return active;
+  }
   function hit(api,key,k,o,age=k.contact??0){
     const d=data[key];
     if(!d)return false;
@@ -764,6 +785,7 @@ window.BL_SIGNATURES = (() => {
     if(!k.signatureHits)k.signatureHits=new Set();
     if(k.signatureHits.has(body))return false;
     k.signatureHits.add(body);
+    delete k.hold;delete k.wetCold;
     let applied=false;
     for(const [mode,value] of d.ops)if(api.damage(o,mode,value,k))applied=true;
     if(applied){
@@ -807,5 +829,5 @@ window.BL_SIGNATURES = (() => {
     }
     c.restore();
   }
-  return Object.freeze({data,draw,drawDetail,hit,elementReaction,drawReaction,nativeProfiles,EXTENDED_CONTROL_SECONDS});
+  return Object.freeze({data,draw,drawDetail,hit,elementReaction,drawReaction,nativeProfiles,enqueueStatus,refreshControl,EXTENDED_CONTROL_SECONDS});
 })();

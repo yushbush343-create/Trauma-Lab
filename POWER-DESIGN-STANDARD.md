@@ -63,3 +63,7 @@ Every Signature and Canon move has its own hand-authored, deterministic geometry
 ## Environmental response expansion
 
 All 61 entries have an explicit world policy. Physical attacks use bounded directional elliptical footprints and material-specific structural response. Heat can persist on a prop, frost damps its motion, water influences sliding, magnetic fields only attract recognized metal, and electrical charge is a visual surface state. Body-only magic and utility moves never arbitrarily damage props. Existing gravity, Spirit Bomb, Hollow Purple, acid and swap handlers remain authoritative. Surface records are resettable, bounded at 64 and expire independently. Low-quality mode limits per-prop coating detail. New source checks exercise material response and both cast dispatchers; device verification is pending.
+
+## Status lifecycle reliability
+
+Native statuses are bounded at 64 and prioritized by gameplay relevance. Expired/cancelled records are pruned and transient reaction visuals cannot displace a live sustained control. Recasts refresh current hold poses, anchors and delayed release schedules; each contacted body starts with clean cast scratch state. All Signature shock and heat operations and Amaterasu participate in the existing elemental system. Focused tests exercise queue saturation, recast scheduling and contact state isolation.

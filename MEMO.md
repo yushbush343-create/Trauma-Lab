@@ -40,8 +40,12 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Native prop heat, frost, water, magnetic restraint and charge coatings; bounded resettable state and material-specific structural damage.~~
 - [x] ~~Focused source and real installer dispatch checks passed.~~
 
+- [x] ~~Prioritize native statuses over transient cosmetics; refresh recast control pose/anchor and delayed release clocks; clear contact-local scratch.~~
+- [x] ~~Apply existing elemental reactions consistently to all Signature heat/shock operations and Amaterasu.~~
+- [x] ~~Focused status capacity and recast regression tests passed.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the environmental pass.
+- [ ] Full Actions regression suite and APK build for environmental + lifecycle commits.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -255,3 +259,5 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~bloodbending~~ | Target-only; no arbitrary environmental damage |
 | ~~force_lightning~~ | lane footprint; shock; charged 2.2s |
 | ~~acid_spit~~ | Retain existing dedicated mechanic |
+
+- 2026-12-13: Native status lifecycle pass: capacity 64, expired/cancelled records removed first, cosmetic entries cannot evict gameplay controls, recast records refresh pose/anchor and release clocks, scratch reset per contacted body. Heat/shock operations use existing elemental reactions consistently. Focused source checks pass; full Actions and device checks pending.

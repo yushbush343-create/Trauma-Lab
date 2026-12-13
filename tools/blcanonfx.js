@@ -143,6 +143,19 @@ window.BL_CANON_FX = (() => {
       }
     }
   }
+  function domainEdge(c,q,m,b,pre){
+    const r=q.r??(q.key==='unlimited_void'?100:127),x=q.x,y=q.y,t=q.age;
+    const close=S((t-q.dur+.85)/.85),radius=Math.max(.1,r*pre);
+    const color=q.key==='unlimited_void'?'#a59dff':'#da6577';
+    // Circular side-view boundary reflects the actual Euclidean target range.
+    rim(c,x,y,radius,color,1.1,b*.53,1);
+    for(let i=0;i<(q.lite?8:12);i++){
+      const g=i*TAU/(q.lite?8:12),a=g+t*.045;
+      ink(c,[p(x,y,radius*.95,a),p(x,y,radius,a)],m.hot,1,b*.72);
+      if(close>0)ink(c,[p(x,y,radius*(1-close*.75),g),p(x,y,radius*(1-close*.75)+5,g+.07)],'#e9d7f0',1.2,b*close);
+    }
+    return close;
+  }
   function draw(c,q){
     const m=materials[q.key];if(!m||q.superseded||q.cancelled)return false;
     const {x,y,age:t,at,dur,key}=q,h=q.track||q.hit;
@@ -152,7 +165,7 @@ window.BL_CANON_FX = (() => {
     const floor=q.floorY??0, f=(q.lite?.72:1);
     c.save();c.lineCap='round';c.lineJoin='round';c.globalCompositeOperation='source-over';
     // World-local response: pooled light, dust or smoke never replace pose/deformation.
-    if(impact&&m.harm&&key!=='dismantle'){
+    if(impact&&m.harm&&key!=='dismantle'&&key!=='malevolent_shrine'){
       const sz=key==='spirit_bomb'||key==='hollow_purple'?88:key==='force_lightning'?53:38;
       const oy=Math.min(floor,hy+Math.min(70,Math.max(12,(floor-hy)*.72)));
       light(c,hx,oy,sz,m.mid,b*Math.max(.06,.55*(1-u)),.22);
@@ -355,7 +368,8 @@ window.BL_CANON_FX = (() => {
         }else{ink(c,[[x-24*(1-pre),y+1],[x-11*(1-pre),y-3]],m.hot,.65,b*.26);}
         break;}
       case 'malevolent_shrine': {
-        const cx=x-43,base=Math.min(floor,y+91),ry=base-65*pre,w=54*pre+4;
+        const close=domainEdge(c,q,m,b,pre),rise=pre*(1-close*.86);
+        const cx=x-43,base=Math.min(floor,y+91),ry=base-65*rise,w=54*rise+4;
         oval(c,cx,base,77*pre,8,'#250911',b*.88);light(c,cx,ry+26,72,m.mid,b*.58,.87);
         const wood=linear(c,cx-w,ry,cx+w,ry+59,[[0,'#2e101b'],[.46,'#7f2942'],[.65,'#32141f'],[1,'#140d19']]);
         fill(c,[[cx-w*.47,ry+7],[cx+w*.51,ry+7],[cx+w*.42,base],[cx-w*.42,base]],wood,b);
@@ -371,15 +385,15 @@ window.BL_CANON_FX = (() => {
         const mw=w*.33,my=ry+34;oval(c,cx,my,mw,14, '#160a12',b);
         for(let i=0;i<11;i++){const xx=cx-mw+i*2*mw/10,yy=my-8+3*pr(i);
           fill(c,[[xx-1.9,yy],[xx+1.7,yy-1],[xx+.2,yy+7+pr(i+1)*3]],m.hot,b*.88);}
-        if(impact)for(let j=0;j<(q.lite?6:10);j++){
-          const tick=Math.floor(t*9),lat=pr(j+tick*2),life=Math.sin(t*13+j)**2;
-          const xx=x+(lat-.5)*199,yy=y+(pr(j+tick+13)-.5)*122;
-          slash(c,xx,yy,18+j*5,(j%2?-1:1)*(23+j*6),m,b*(.2+.64*life));
+        // Actual cut streaks are drawn from q.marks below. Only active occupants get pressure cues.
+        for(const v of (q.domainContacts||[]).slice(0,4)){
+          for(let j=0;j<3;j++){const g=t*2.8+j*TAU/3;
+            ink(c,[p(v.x,v.y,24,g-.22),p(v.x,v.y,18,g),p(v.x,v.y,24,g+.22)],'#f6a28e',.8,b*(1-close)*.55);}
         }break;}
       case 'unlimited_void': {
-        const r=22+128*pre;
-        light(c,x,y,r*1.23,m.mid,b*.44,.81);
-        oval(c,x,y,r,r*.66,radial(c,x,y,r,[[0,'#09091b'],[.38,'#10102a'],[.76,'#29274a'],[1,'#090512']]),b*.96);
+        const close=domainEdge(c,q,m,b,pre),r=Math.max(2,(q.r??100)*pre*(1-close*.88));
+        light(c,x,y,r*1.10,m.mid,b*.44,.81);
+        oval(c,x,y,r,r,radial(c,x,y,r,[[0,'#09091b'],[.38,'#10102a'],[.76,'#29274a'],[1,'#090512']]),b*.78);
         for(let j=0;j<(q.lite?25:47);j++){
           const g=j*2.4+t*.25,rr=r*(.29+.65*pr(j)),[px,py]=p(x,y,rr,g,.64);
           oval(c,px,py,1.0+pr(j+11)*1.7,.7+pr(j+17)*1.1,j%4?m.hot:m.mid,b*(.37+.56*pr(j+3)));
@@ -387,7 +401,14 @@ window.BL_CANON_FX = (() => {
         }
         for(let j=0;j<6;j++)rim(c,x,y,r*(.33+j*.102),j%2?m.mid:m.hot,1+j*.12,b*(.19+j*.06),.64,t*.12+j,t*.12+j+4.37);
         oval(c,x-1,y,14+26*pre,8+15*pre,'#090617',b);rim(c,x,y,13+27*pre,m.hot,1.17,b*.92,.60);
-        if(impact&&h)rigGlaze(c,h,m,b*.22,t,'stone');break;}
+        // Sensory overload is not petrification: narrow signal fragments converge near each live head.
+        for(const v of (q.domainContacts||[]).slice(0,4)){
+          const xx=v.bodyX??v.x,yy=(v.top??v.y-18)+8;
+          for(let j=0;j<(q.lite?4:7);j++){
+            const g=j*TAU/(q.lite?4:7)+t*.65,z=(t*1.65+j*.19)%1,rr=9+z*14;
+            ink(c,[p(xx,yy,rr,g),p(xx,yy,rr-4,g+.19)],'#d6f7ff',.8,b*(1-close)*(1-z*.65));
+          }
+        }break;}
       case 'star_finger': {
         const px=x-84+10*pre,len=8+69*S((t-at*.5)/(at*.5));
         for(let j=3;j>=0;j--)fist(c,px-j*7,y+j*.78,12,m,b*(j?.28/j:1),len-j*7);

@@ -59,3 +59,23 @@ function stageCheck(fx,assert){
  }
 }
 test('Sand Coffin and Slave Arrow evolve through hold and release',()=>stageCheck(load(),assert));
+
+test('domain boundary follows native radius, with distinct occupant cues and no stale target art',()=>{
+ const fx=load();
+ function sample(key,age,contacts){
+  const lines=[],fills=[],points=[],state={},gradient={addColorStop(){}};
+  const c=new Proxy(state,{get(o,p){if(p==='stroke')return ()=>lines.push(o.strokeStyle);if(p==='fill')return ()=>fills.push(o.fillStyle);if(p==='lineTo'||p==='moveTo')return (...v)=>points.push([o.strokeStyle,...v]);return (...v)=>{for(const n of v)if(typeof n==='number')assert.ok(Number.isFinite(n));if(p==='createRadialGradient'||p==='createLinearGradient')return gradient;};},set(o,p,v){o[p]=v;return true;}});
+  fx.draw(c,{key,age,x:0,y:-110,at:.5,dur:14.5,r:100,landed:true,hit:{x:500,y:-110},domainContacts:contacts,marks:[]});
+  return {lines,fills,points};
+ }
+ for(const key of ['unlimited_void','malevolent_shrine']){
+  const full=sample(key,4,[{x:20,y:-110,top:-160,bodyX:20},{x:-35,y:-100,top:-150,bodyX:-35}]);
+  const empty=sample(key,4,[]),closing=sample(key,14.1,[]);
+  const cue=key==='unlimited_void'?'#d6f7ff':'#f6a28e';
+  const boundary=key==='unlimited_void'?'#a59dff':'#da6577';
+  assert.ok(full.lines.includes(cue),key);assert.ok(!empty.lines.includes(cue),key);
+  assert.ok(empty.lines.includes(boundary),key+' empty domain has visible boundary');
+  assert.ok(empty.points.every(([,x,y])=>Math.abs(x)<180&&Number.isFinite(y)),key+' no ghost at stale hit');
+  assert.ok(closing.lines.includes('#e9d7f0'),key+' domain collapse');
+ }
+});

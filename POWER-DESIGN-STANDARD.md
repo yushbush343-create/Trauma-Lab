@@ -47,3 +47,7 @@ Spirit Bomb, Hollow Purple and the final release of Planetary Devastation now al
 ## Sustained material release pass
 
 Sand Coffin settles into a compressed shell with stable seams and slumps into falling sand chunks near expiry. Slave Arrow develops pose-following stone fissures and sheds stone flakes before release. Eight extended Signature materials gain distinct geometry at release, using the existing confirmed-contact clock. No gameplay durations, damage or utility behavior changed. Focused renderer tests were reproduced in a JS isolate; Android runtime and full build remain separate checks.
+
+## Domain occupancy and dissolution pass
+
+Malevolent Shrine and Unlimited Void show the actual circular gameplay radius. Confirmed occupant cues update between damage ticks and stop when the target leaves or disappears; historical hit records no longer drive stale body overlays. Shrine cut flashes follow native cut marks; Void's sensory signal fragments do not imply petrification or injury. Both fields visually collapse near the end of the existing 14-second active window. The native damage and duration are unchanged. Focused source tests pass; Android runtime remains unverified.

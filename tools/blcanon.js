@@ -264,6 +264,19 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
   function noiseSpin(c,x,y,r,t,a){for(let i=0;i<16;i++){const [u,v]=polar(x,y,r*(.28+.68*rand(i)),t*8+i*tau/16);line(c,[[u-4,v-2],[u+4,v+4]],white,1,a*.69);}}
   const render=window.BL_CANON_FX?.draw||draw;
   const names=Object.fromEntries(raw.map(d=>[d[0],d[1]]));
+  // A domain's historical hit and current occupants are distinct. Update even between damage ticks.
+  function updateDomainContacts(q){
+    const live=[];
+    for(const o of q.locked){
+      const p=pose(o,false),body=o.bd||o.seg;
+      if(!p||Math.hypot(p.x-q.x,p.y-q.y)>q.r){q.controlled?.delete(body);continue;}
+      if(q.op==='void'?!q.controlled?.has(body):!q.perBody?.has(body))continue;
+      const detail=q.op==='void'?pose(o,true):p;
+      if(detail)live.push(detail);
+    }
+    q.domainContacts=live;
+    q.track=live[0]||null;
+  }
   const FX=mkFx((q,dt)=>{
     if(dt<=0)return;
     if(q.pick)return;
@@ -272,7 +285,9 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     if(q.landed&&directControl.has(q.op)&&!pose(q.locked[0],false))return true;
     if(domainControl.has(q.op)&&q.age>=q.dur){q.cancelled=true;return true;}
     const fullRig=['sand','stone','void','ice','blood'].includes(q.op);
-    if(q.op==='acid'){
+    if(domainControl.has(q.op)){
+      updateDomainContacts(q);
+    }else if(q.op==='acid'){
       q.contacts=q.locked.filter(o=>q.perBody?.has(o.bd||o.seg)).map(o=>pose(o,false)).filter(Boolean);
       q.track=q.contacts[0]||null;
     }else if(q.locked.length){
@@ -283,9 +298,6 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     if(q.op==='acid'&&q.age>=q.at){
       q.pool=q.pool||{x:q.x,y:q.floorY-.8};
       if(q.age>=q.next){const amt=corrodeWorld?.(q);if(amt&&!q.landed){q.landed=true;q.firstHit=q.age;q.hit={x:q.x,y:q.y};report('Acid Spit · surface corrosion');}}
-    }
-    if(q.op==='void'&&q.controlled){
-      for(const o of q.locked){const p=pose(o,false);if(!p||Math.hypot(p.x-q.x,p.y-q.y)>q.r)q.controlled.delete(o.bd||o.seg);}
     }
     if(q.age<q.next)return;
     const miss=()=>{
@@ -314,6 +326,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     }
     q.locked=picked;
     if(!picked.length){
+      if(domainControl.has(op))updateDomainContacts(q);
       if(!area&&op!=='acid'){miss();if(!q.landed&&!q.miss)q.next=Math.min(q.next,q.age+.12);}
       return;
     }
@@ -346,6 +359,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       }
       q.firstHit=q.age;report(q.name+' · '+q.desc);sound(op==='acid'?'splash':['dismantle','diskcut','windcut','shrine'].includes(op)?'slice':op==='gravity'||op==='spirit'||op==='purple'?'boom':op==='ice'||op==='stone'?'crunch':'thud',.58);}
     q.landed=q.landed||hits>0;q.hits+=hits;
+    if(domainControl.has(op))updateDomainContacts(q);
     if(hits&&['sand','stone','ice'].includes(op))q.next=Infinity;
     if(['gatling','windcut','emerald'].includes(op)&&(q.hits>=(op==='gatling'?12:op==='windcut'?11:8)))q.next=Infinity;
   },render);

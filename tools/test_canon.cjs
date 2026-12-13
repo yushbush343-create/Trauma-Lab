@@ -133,3 +133,17 @@ test('prop structural health is material-specific, cumulative and independent of
  const acid=p('lowbox');for(let i=0;i<9;i++)assert.equal(window.BL_CANON_PROP_DAMAGE(acid,'acid').amount,11);
  assert.equal(window.BL_CANON_PROP_DAMAGE(acid,'acid').broken,true);
 });
+
+test('domain contact visuals track all confirmed occupants every frame and never keep a departed body',()=>{
+ for(const name of ['Unlimited Void','Malevolent Shrine']){
+  const w=world(),other={bd:{},seg:{kind:'chest'},x:20,y:-110};w.subjects.push(other);
+  w.LIST.find(p=>p.n===name).cast(0,-110);w.advance(40);
+  const q=w.FX[0];assert.equal(q.domainContacts.length,2,name);
+  other.x=40;w.advance(1);assert.ok(q.domainContacts.some(p=>p.x===40),name);
+  w.subjects[0].x=500;w.advance(1);assert.equal(q.domainContacts.length,1,name);
+  other.removed=true;w.advance(1);assert.equal(q.domainContacts.length,0,name);assert.equal(q.track,null,name);
+  assert.ok(q.landed,name+' historical hit retained for reporting');w.advance(600);assert.equal(w.FX.length,0);
+  const rejected=world({reject:true});rejected.LIST.find(p=>p.n===name).cast(0,-110);rejected.advance(40);
+  assert.equal(rejected.FX[0].domainContacts.length,0,name+' rejected contacts');
+ }
+});

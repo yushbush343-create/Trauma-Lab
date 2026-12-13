@@ -22,12 +22,18 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Eight sustained Signature powers: pose-following material release cues.~~
 - [x] ~~Focused renderer regressions: failing baseline and passing modified renderers for the above release features.~~
 
+- [x] ~~Sustained material release commit 113b76c passed full Actions regression suite and APK build 49127975934.~~
+- [x] ~~Malevolent Shrine and Unlimited Void: live occupancy, gameplay-range boundary, individual target cues, and end-of-domain collapse.~~
+- [x] ~~Domain regression coverage: occupancy, departure, rejected hits, no stale target visuals, expiry and empty field.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the new commit.
+- [ ] Full Actions regression suite and APK build for the domain commit.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
-- [ ] Next: domain-specific occupancy and release visuals, then immediate attack impact/recovery tuning across remaining powers. Confirm canonical behavior before adding new gameplay effects.
+- [ ] Next: immediate attack impact/recovery tuning across remaining powers. Confirm canonical behavior before adding new gameplay effects.
 - [ ] Assess prop damage and additional elemental interactions where appropriate, without blanket damage multipliers.
 
 ## Log
 - 2026-12-13: Memo initialized from POWER-DESIGN-STANDARD.md and inspected chatbbt head d96bb0a. Added sustained release renderer improvements and matching regressions. No gameplay damage/duration adjustment in this pass; no device validation claimed.
+
+- 2026-12-13: Domains now update confirmed occupant visuals independently of damage ticks. Shrine uses actual cut marks; Void uses non-damaging sensory signals instead of a stone coating. Gameplay radii and existing 14-second control clocks preserved. Focused canon and VFX tests passed in JS isolate; generated Android bundle and device testing pending.

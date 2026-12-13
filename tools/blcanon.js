@@ -165,11 +165,38 @@ window.BL_CANON_RECOVERY_POINT=function(r,pose){
   if(['void','shrine'].includes(q.op)&&q.age<q.dur&&Math.hypot(p.x-q.x,p.y-q.y)>q.r)return null;
   return p;
 };
+// Native confirmed-contact feedback. Cosmetic only; no change to the damage budget.
+window.BL_POWER_FEEDBACK=Object.freeze({"meteor_palm":["heat","boom",0.23,0.17,26],"eight_gates":["pressure","thud",0.19,0.075,18],"folding_sky":["fold","crunch",0.2,0.17,18],"shadow_relay":["pressure","thud",0.12,0.105,15],"ember_forms":["heat","slice",0.12,0.27,17],"panel_break":["edge","slice",0.16,0.15,24],"roulette_mark":["blast","boom",0.28,0.19,26],"transmute_grid":["fold","crunch",0.21,0.2,21],"orbit_fist":["pressure","thud",0.16,0.065,16],"silent_decree":["seal","tick",0,0.22,13],"force_brake":["seal","whoosh",0,0.2,19],"mirror_hall":["fold","tink",0.13,0.18,20],"kaiju_crown":["heat","boom",0.3,0.27,28],"wizard_return":["electric","taser",0.12,0.24,15],"inversion_lane":["edge","slice",0.12,0.15,19],"painted_tunnel":["pressure","thud",0.13,0.18,17],"rubber_receipt":["pressure","thud",0.14,0.18,19],"pocket_piano":["blast","thud",0.28,0.22,28],"kitchen_comet":["pressure","tink",0.16,0.11,16],"comic_mute":["seal","tick",0,0.25,12],"portal_pinch":["seal","whoosh",0,0.16,22],"savepoint":["seal","tick",0,0.28,14],"rail_dash":["pressure","thud",0.22,0.14,23],"hex_notes":["pressure","thud",0.14,0.17,18],"pixel_stack":["fold","crunch",0.23,0.2,24],"redline_vault":["electric","taser",0.17,0.16,22],"prism_construct":["fold","crunch",0.18,0.24,23],"magnet_yoke":["fold","tink",0.1,0.25,18],"elastic_rebound":["pressure","thud",0.18,0.16,21],"thunder_caption":["electric","taser",0.2,0.22,24],"ornithopter_wake":["pressure","whoosh",0.19,0.2,27],"borrowed_name":["seal","tick",0,0.25,15],"clockwork_hour":["seal","tick",0,0.23,18],"farshore_gate":["seal","whoosh",0,0.23,17],"paper_constellation":["edge","slice",0.07,0.15,15],"foxfire_parade":["heat","whoosh",0.07,0.3,15],"moon_rabbit":["blast","thud",0.23,0.18,24],"bell_of_tides":["water","splash",0.18,0.22,25],"bargain_thread":["seal","tink",0,0.23,16],"glass_dragon":["frost","crunch",0.18,0.25,26],"amaterasu":["heat","whoosh",0.12,0.48,20],"rasenshuriken":["edge","slice",0.1,0.105,20],"chidori":["electric","taser",0.22,0.14,23],"sand_coffin":["seal","crunch",0,0.25,23],"planetary_devastation":["fold","crunch",0.14,0.36,23],"gum_gum_gatling":["pressure","thud",0.14,0.097,17],"shambles":["seal","whoosh",0,0.2,19],"slave_arrow":["seal","crunch",0,0.25,20],"destructo_disc":["edge","slice",0.22,0.19,26],"special_beam_cannon":["edge","boom",0.24,0.18,28],"spirit_bomb":["blast","boom",0.31,0.25,35],"hollow_purple":["fold","boom",0.31,0.25,35],"dismantle":["edge","slice",0.12,0.16,19],"malevolent_shrine":["edge","slice",0.1,0.34,20],"unlimited_void":["seal","tick",0,0.3,16],"star_finger":["edge","thud",0.14,0.2,16],"emerald_splash":["frost","tink",0.1,0.14,18],"ice_ball":["frost","crunch",0,0.25,24],"bloodbending":["seal","tick",0,0.44,15],"force_lightning":["electric","taser",0.15,0.21,24],"acid_spit":["water","splash",0.06,0.58,14]});
+window.BL_POWER_FEEDBACK_ADD=function(list,key,target,point,time,cap=48){
+  const spec=window.BL_POWER_FEEDBACK[key];
+  if(!spec||!target||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||!Number.isFinite(time))return null;
+  const id=target.bd||target.prop||target.seg||target;
+  if(list.some(q=>q.key===key&&q.id===id&&time-q.time>=0&&time-q.time<spec[3]-.0001))return null;
+  if(list.length>=cap)list.shift();
+  const r={key,id,x:point.x,y:point.y,time,age:0,dur:.24,spec};list.push(r);return r;
+};
+window.BL_POWER_FEEDBACK_DRAW=function(c,q,lite){
+  if(!q||q.age<0||q.age>=q.dur)return false;
+  const [kind,sound,shake,interval,r]=q.spec,u=q.age/q.dur,a=(1-u)**1.4,rad=r*(.32+.9*u);
+  const colors={heat:'#ffc08a',pressure:'#f0e6c9',fold:'#d0b9f2',edge:'#fff3d5',blast:'#ffe1a5',seal:'#c9def3',electric:'#c4e6ff',water:'#a8e4ee',frost:'#e1f8ff'};
+  const n=lite?2:4,line=points=>{c.beginPath();points.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](x,y));c.stroke();};
+  c.save();c.globalAlpha=a*.8;c.strokeStyle=colors[kind];c.lineWidth=kind==='blast'?1.8:1.05;c.lineCap='round';
+  for(let i=0;i<n;i++){
+    const g=i*Math.PI*2/n+(kind==='edge'?.65:0),dx=Math.cos(g),dy=Math.sin(g),x=q.x+dx*rad,y=q.y+dy*rad;
+    if(kind==='edge')line([[x-dy*rad*.58,y+dx*rad*.58],[x+dy*rad*.58,y-dx*rad*.58]]);
+    else if(kind==='electric')line([[q.x,q.y],[x-dy*5,y+dx*5],[x+dy*3,y-dx*3],[x+dx*5,y+dy*5]]);
+    else if(kind==='heat'||kind==='water')line([[x,y],[x+Math.sin(i+u*6)*4,y+(kind==='heat'?-1:1)*7*u],[x+dx*3,y+(kind==='heat'?-1:1)*12*u]]);
+    else if(kind==='fold'||kind==='seal')line([[x-dy*5,y+dx*5],[x,y],[x+dy*5,y-dx*5]]);
+    else if(kind==='frost')line([[x-dx*5,y-dy*5],[x,y],[x+dy*4,y-dx*4]]);
+    else line([[x-dy*5-dx*3,y+dx*5-dy*3],[x,y],[x+dy*5-dx*3,y-dx*5-dy*3]]);
+  }
+  c.restore();return true;
+};
 // Per-move cadence and per-body hit budget. null is duration-bound, not an unbounded effect list.
 window.BL_CANON_NATIVE=Object.freeze({"amaterasu":{"limit":null,"interval":0.52},"rasenshuriken":{"limit":11,"interval":0.105},"chidori":{"limit":1,"interval":0.12},"sand_coffin":{"limit":1,"interval":0.1},"planetary_devastation":{"limit":null,"interval":0.18},"gum_gum_gatling":{"limit":12,"interval":0.097},"shambles":{"limit":1,"interval":9},"slave_arrow":{"limit":1,"interval":0.1},"destructo_disc":{"limit":1,"interval":0.12},"special_beam_cannon":{"limit":1,"interval":0.12},"spirit_bomb":{"limit":1,"interval":0.12},"hollow_purple":{"limit":1,"interval":0.12},"dismantle":{"limit":1,"interval":0.1},"malevolent_shrine":{"limit":null,"interval":0.34},"unlimited_void":{"limit":null,"interval":0.3},"star_finger":{"limit":1,"interval":0.1},"emerald_splash":{"limit":8,"interval":0.14},"ice_ball":{"limit":1,"interval":0.1},"bloodbending":{"limit":null,"interval":0.105},"force_lightning":{"limit":null,"interval":0.21},"acid_spit":{"limit":null,"interval":0.29}});
 // Unrenamed fictional moves, adapted to Bloody Lab's tap controls.
 // Original vector drawings and native simulation; no imported show/game assets.
-window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,environment,afterContact,report,sound,floor,lite}) => {
+window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,environment,afterContact,impactFeedback,report,sound,floor,lite}) => {
   const CONTROL_SECONDS=window.BL_SIGNATURES?.EXTENDED_CONTROL_SECONDS??14;
   const directControl=new Set(['sand','stone','ice','blood']),domainControl=new Set(['shrine','void']);
   const raw=[
@@ -457,6 +484,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
         if(op==='void'){q.controlled??=new Set();q.controlled.add(o.bd||o.seg);}
         if(!q.hit)q.hit=pose(o,fullRig);
         const a0=typeof effect==='object'?effect:pose(o,false);
+        if(a0)impactFeedback?.(q,o,a0,count);
         if(a0&&q.marks){q.marks.push({x:a0.x,y:a0.y,t:q.age});if(q.marks.length>6)q.marks.shift();}
       }
     }
@@ -473,7 +501,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
         const body=q.locked[0]?.bd||q.locked[0]?.seg;
         for(const prior of FX)if(prior!==q&&prior.op===op&&prior.landed&&prior.locked.some(o=>(o.bd||o.seg)===body))prior.superseded=true;
       }
-      q.firstHit=q.age;report(q.name+' · '+q.desc);sound(op==='acid'?'splash':['dismantle','diskcut','windcut','shrine'].includes(op)?'slice':op==='gravity'||op==='spirit'||op==='purple'?'boom':op==='ice'||op==='stone'?'crunch':'thud',.58);}
+      q.firstHit=q.age;report(q.name+' · '+q.desc);if(!impactFeedback)sound(op==='acid'?'splash':['dismantle','diskcut','windcut','shrine'].includes(op)?'slice':op==='gravity'||op==='spirit'||op==='purple'?'boom':op==='ice'||op==='stone'?'crunch':'thud',.58);}
     q.landed=q.landed||hits>0;q.hits+=hits;
     if(domainControl.has(op))updateDomainContacts(q);
     if(hits&&['sand','stone','ice'].includes(op))q.next=Infinity;
@@ -499,7 +527,9 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
           old.other={x:dest.x,y:dest.y};old.hit={x:start.x,y:start.y};const source=old.pick;old.pick=null;old.landed=true;old.age=.32;old.firstHit=.32;old.dur=1.55;
           afterContact?.(old,source);
           afterContact?.(old,to);
-          sound('whoosh',.65);report('Shambles · positions exchanged');return;
+          const pa=pose(source,false),pb=pose(to,false);
+          if(pa)impactFeedback?.(old,source,pa,0);if(pb)impactFeedback?.(old,to,pb,0);
+          if(!impactFeedback)sound('whoosh',.65);report('Shambles · positions exchanged');return;
         }
         if(FX.some(q=>q.key===key&&Math.hypot(q.x-x,q.y-y)<18&&!q.miss&&['blackfire','gravity','shrine','void'].includes(op)))return;
         add({key,name:names[key],desc,op,x,y,at,dur,controlSeconds:directControl.has(op)||domainControl.has(op)?CONTROL_SECONDS:0,r,interval,next:at,age:0,hits:0,locked:[],marks:[],floorY:floor(),lite:lite?.()});

@@ -169,3 +169,21 @@ function checkSignatureAftermath(fx,assert){
  assert.equal(new Set(shapes).size,40,'unique actual path geometry');
 }
 checkSignatureAftermath(signatures,assert);
+
+{
+ const S=signatures;
+ assert.equal(Object.keys(S.finisherTimings).length,15);
+ for(const [key,ops] of Object.entries(S.finisherTimings))for(const [op,delay] of Object.entries(ops)){
+  assert.ok(data[key].ops.some(([k])=>k===op),key);
+  const o={bd:{},seg:{},x:12,y:-90},state={key,x:0,y:-90,dir:-1},r=S.planFinisher(o,op,20,state);
+  assert.equal(r.next,delay);assert.equal(r.age,0);
+  assert.equal(S.planFinisher(o,op,20,{...state,finisherNow:true}),null);
+  const calls=[];const damage=(...v)=>calls.push(v);
+  assert.equal(S.executeFinisher(r,()=>o,damage),false);
+  r.age=delay;o.x=66;assert.equal(S.executeFinisher(r,()=>o,damage),true);
+  S.executeFinisher(r,()=>o,damage);assert.equal(calls.length,1);assert.equal(calls[0][0].x,66);assert.equal(calls[0][3].finisherNow,true);
+ }
+ const r=S.planFinisher({},'lift',20,{key:'eight_gates'});r.age=r.next;
+ assert.equal(S.executeFinisher(r,()=>null,()=>{throw Error('removed body')}),true);
+ assert.equal(S.planFinisher({},'release',20,{key:'force_brake',hold:14}),null);
+}

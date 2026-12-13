@@ -765,7 +765,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     cast() { BLOOM.push({ f: [], seen: new Set(), tk: 0, dur: 9 }); emitSound('whoosh', 0.3); } });
 
   // @@END4
-  let canonShared=null,environmentCast=null;
+  let canonShared=null,environmentCast=null,feedbackCast=null;
   if (typeof window.BL_INSTALL_POWERS2 === 'function') {
     // Pack 2 applies bounded velocity to the actual Verlet rig. Keep the subject at its
     // simulated position; spread a hit through the skeleton without teleporting it.
@@ -799,8 +799,9 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     });
     const locate = o => inBody(o.bd, () => {
       if (!segs.includes(o.seg) || o.seg.gone || o.bd.caged) return null;
-      const a=P[o.seg.a], b=P[o.seg.b];
-      return {...o, x:a.x+(b.x-a.x)*o.t, y:a.y+(b.y-a.y)*o.t};
+      const a=P[o.seg.a], b=P[o.seg.b],t=clampv(Number.isFinite(o.t)?o.t:.5,0,1);
+      if(!a||!b)return null;
+      return {...o, x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t};
     });
     const relieve = (o, amount) => inBody(o.bd, () => {
       V.pain=Math.max(0,(V.pain||0)-amount);
@@ -814,6 +815,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(q.age>=q.dur)return true;
         if(q.domain){const d=q.domain,p=locate(q.o);if(d.cancelled||d.age>=d.dur||!p||Math.hypot(p.x-d.x,p.y-d.y)>d.r)return true;}
         if(q.kind==='reaction')return;
+        if(q.kind==='finisher')return window.BL_SIGNATURES.executeFinisher(q,locate,signatureDamage);
         if(q.kind==='frostbite'){
           if(q.age<q.next)return;
           q.next+=2.5;
@@ -869,16 +871,20 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           return;
         }
         if(q.age<q.next)return;
-        if(q.kind==='airSlam'){react(q.o,q.dir*.24,1,nativeProfile(q.key).slam?.[1]||158,'drop');signatureBruise(q.o,q.n,.76);return true;}
-        if(q.kind==='release'){react(q.o,q.dir,-.24,Math.max(147,q.n),'push');return true;}
-        if(q.kind==='rebound'){react(q.o,-q.dir,-.19,q.n*(nativeProfile(q.key).return?.[1]||.94),'spin');return true;}
+        if(['airSlam','release','rebound'].includes(q.kind)){
+          const target=locate(q.o);if(!target)return true;
+          if(q.kind==='airSlam'){react(target,q.dir*.24,1,nativeProfile(q.key).slam?.[1]||158,'drop');signatureBruise(target,q.n,.76);}
+          if(q.kind==='release')react(target,q.dir,-.24,Math.max(147,q.n),'push');
+          if(q.kind==='rebound')react(target,-q.dir,-.19,q.n*(nativeProfile(q.key).return?.[1]||.94),'spin');
+          feedbackCast?.(q.key,target,target);return true;
+        }
         if(q.kind==='scorch'){
           const s=q.o.seg;
           burnHit(s,clampv(q.sp??(q.o.t??.5)*s.len,0,s.len),0,q.n,zOf(s),false);
         }else {
           const target=locate(q.o);if(!target)return true;
           signatureBruise(target,q.n,q.kind==='beat'?.64:.44,q.tick);
-          if(q.kind==='beat'||q.kind==='barrage')react(target,q.dir||1,-.06,Math.min(46,q.n*1.6),'push');
+          if(q.kind==='beat'||q.kind==='barrage'){react(target,q.dir||1,-.06,Math.min(46,q.n*1.6),'push');feedbackCast?.(q.key,target,target);}
         }
         q.tick++;
         q.next+=q.beats?.[q.tick]??q.interval;
@@ -927,6 +933,9 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     function signatureDamage(o,mode,n,k){
       return inBody(o.bd,()=>{
         if(!sigAlive(o))return false;
+        const liveTarget=locate(o);if(!liveTarget)return false;o=liveTarget;
+        const deferred=window.BL_SIGNATURES.planFinisher(o,mode,n,k);
+        if(deferred&&limitRecord(deferred))return true;
         const s=o.seg,l=toLocal(s,o.x,o.y),sp=clampv(l.s,0,s.len),w=clampv(l.w,-s.ra,s.ra);
         const dir=k.dir||1,profile=nativeProfile(k.key);
         if(mode==='bruise'||mode==='crush'||mode==='detonate'){
@@ -1031,11 +1040,12 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           signatureBruise(o,7+n*4,.43);
           if(n>=1)react(o,dir*.12,-.53,97,'lift');
         }else return false;
+        if(k.finisherNow)feedbackCast?.(k.key,o,locate(o)||o);
         return true;
       });
     }
     canonShared={damage:signatureDamage,element};
-    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0, lite:()=>OPT.quality==='low'||OPT.perf==='weak' });
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0, impactFeedback:(key,o,point)=>feedbackCast?.(key,o,point), lite:()=>OPT.quality==='low'||OPT.perf==='weak' });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
     const motor = new WeakMap();
@@ -1436,6 +1446,14 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       };
       place(a,aa,bb);place(b,bb,aa);return true;
     };
+    const impactFX=mkFx(()=>{},(c,r)=>window.BL_POWER_FEEDBACK_DRAW(c,r,OPT.quality==='low'||OPT.perf==='weak'));
+    let lastFeedbackSound=-Infinity;
+    feedbackCast=(key,o,point)=>{
+      const r=window.BL_POWER_FEEDBACK_ADD(impactFX,key,o,point,T,48);if(!r)return;
+      const [kind,sound,shake]=r.spec;
+      if(T<lastFeedbackSound||T-lastFeedbackSound>=.045){lastFeedbackSound=T;try{emitSound(sound,.40+shake*.65);}catch(_){}}
+      if(shake>0)canonImpactCue(shake);
+    };
     const recoveryFX=mkFx((r,dt)=>{
       if(!window.BL_CANON_RECOVERY_POINT(r,poseCanon))return true;
     },(c,r)=>{
@@ -1450,7 +1468,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(op==='acid')out.sort((a,b)=>(a.d-(['chest','abd'].includes(a.seg.kind)?1.7:0))-(b.d-(['chest','abd'].includes(b.seg.kind)?1.7:0)));
         return out;
       },
-      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, environment:environmentCast, afterContact, lite:()=>OPT.quality==='low'||OPT.perf==='weak',
+      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, environment:environmentCast, afterContact, impactFeedback:(q,o,point)=>feedbackCast(q.key,o,point), lite:()=>OPT.quality==='low'||OPT.perf==='weak',
       gravity:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       worldImpact:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       report:s=>say(s,'info'),sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}},floor:()=>0

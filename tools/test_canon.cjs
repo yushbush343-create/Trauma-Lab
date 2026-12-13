@@ -252,3 +252,28 @@ test('recovery callback fires only for confirmed native hits, including both swa
   assert.equal(events.length,rejected?0:3);
  }
 });
+
+test('61 native feedback profiles are bounded and contact-local',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const f=window.BL_POWER_FEEDBACK,add=window.BL_POWER_FEEDBACK_ADD,draw=window.BL_POWER_FEEDBACK_DRAW;
+ assert.equal(Object.keys(f).length,61);
+ for(const [key,p] of Object.entries(f)){
+  const records=[],o={bd:{},x:12,y:-90},r=add(records,key,o,o,0);
+  assert.ok(r,key);assert.equal(add(records,key,o,o,p[3]*.5),null,key);
+  const other={bd:{},x:20,y:-90};assert.ok(add(records,key,other,other,p[3]*.5),key);
+  r.age=.08;let depth=0,n=0;const c=new Proxy({},{get(_,prop){return (...xs)=>{if(prop==='save')depth++;if(prop==='restore')depth--;for(const v of xs)if(typeof v==='number')assert.ok(Number.isFinite(v),key);n++;};},set(){return true;}});
+  assert.equal(draw(c,r,false),true);assert.ok(n>4&&n<100);assert.equal(depth,0);r.age=r.dur;assert.equal(draw(c,r,false),false);
+ }
+ for(const key of ['silent_decree','borrowed_name','savepoint','unlimited_void','shambles','sand_coffin','slave_arrow','bloodbending','ice_ball'])assert.equal(f[key][2],0,key);
+ const list=[];for(let i=0;i<100;i++)add(list,'chidori',{bd:{}},{x:0,y:0},i,8);assert.equal(list.length,8);
+});
+test('native feedback callback fires for all accepted barrage strikes and never on rejection',()=>{
+ for(const reject of [false,true]){
+  const window={},LIST=[],FX=[],hits=[];let step;const a={bd:{},seg:{},x:0,y:-110};
+  vm.runInNewContext(read('tools/blcanon.js'),{window});
+  window.BL_INSTALL_CANON({LIST,mkFx(s){step=s;return FX},targets:()=>[a],pose:o=>o,action:()=>!reject,impactFeedback:(q,o,p,tick)=>hits.push(tick),report(){},sound(){},floor:()=>0});
+  LIST.find(p=>p.id==='canon_gum_gum_gatling').cast(0,-110);
+  for(let i=0;i<70;i++){FX[0].age+=.025;step(FX[0],.025);}
+  assert.equal(hits.length,reject?0:12);assert.ok(hits.every((v,i)=>v===i));
+ }
+});

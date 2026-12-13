@@ -75,3 +75,7 @@ All 61 moves have explicit environmental stage schedules, including empty schedu
 ## Independent late-stage visual recovery
 
 40 Signature and 21 Canon moves have hand-authored late-stage path geometry with local motion, fade and mobile path budgets. Signature recovery is attached to its existing confirmed-contact clock; Canon recovery is stored independently in a bounded resettable list, populated only by accepted native actions or successful two-target swaps. Sustained controls schedule release recovery at their existing expiry, and departed domain occupants, removed targets and superseded casts are dropped. No extra native damage is applied by the renderer. The new tests verify distinct actual path geometry, finite bounded drawing, low-quality budgets, expiry and confirmed-contact scheduling.
+
+## Native impact synchronization
+
+Fifteen Signature finishing operations now dispatch at authored later contact-relative times using the existing operation values. Delayed actions re-resolve live target coordinates and execute at most once. All 61 moves have explicit accepted-hit feedback profiles, including repeat cadence, audio, visual pulse and reduced-motion-aware shake. Feedback is bounded at 48 records and utility/control moves do not add shake. Tests exercise timing, confirmed repeated Canon dispatch and finite visual geometry. No device verification claimed.

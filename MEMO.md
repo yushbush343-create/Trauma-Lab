@@ -1,6 +1,6 @@
 # Bloody Lab — development memo (chatbbt)
 
-Last updated: 2026-12-13 (Asia/Manila).
+Last updated: 2026-12-14 (Asia/Manila).
 Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass.
 
 ## Standing requirements
@@ -55,8 +55,14 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Separate Canon recovery records driven by confirmed native contacts, including both Shambles endpoints; unchanged cast clocks.~~
 - [x] ~~Focused geometry, expiry, target tracking, cancellation, and actual installer callback checks passed.~~
 
+- [x] ~~Aftermath commit 6c9133e passed Actions run 49131722360.~~
+- [x] ~~15 existing Signature finishing operations moved to contact-relative follow-through.~~
+- [x] ~~61 native impact feedback profiles, accepted contact only, bounded visual records and audio throttling.~~
+- [x] ~~Live target resolution for delayed rebounds, releases and slams.~~
+- [x] ~~Focused timing, expiry, contact isolation and Canon barrage callback checks passed.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the aftermath commit.
+- [ ] Full Actions regression suite and APK build for the impact timing commit.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -408,3 +414,71 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~bloodbending~~ | collapse; 2 authored paths; 1.4s recovery |
 | ~~force_lightning~~ | wave; 2 authored paths; 1.8s recovery |
 | ~~acid_spit~~ | fall; 3 authored paths; 2.5s recovery |
+
+- 2026-12-14: Delayed 15 existing finishing operations; unchanged operation values and sustained control durations. All 61 confirmed contact profiles have explicit visual pulse, sound, shake and repeat intervals. No actual Android validation claimed.
+
+## Native impact synchronization ledger
+
+| Power ID | Feedback family; delayed operation |
+| --- | --- |
+| ~~meteor_palm~~ | heat; boom; release +0.12s |
+| ~~eight_gates~~ | pressure; thud; lift +0.7s |
+| ~~folding_sky~~ | fold; crunch; crush +0.2s |
+| ~~shadow_relay~~ | pressure; thud; crush +0.39s |
+| ~~ember_forms~~ | heat; slice |
+| ~~panel_break~~ | edge; slice; release +0.16s |
+| ~~roulette_mark~~ | blast; boom |
+| ~~transmute_grid~~ | fold; crunch |
+| ~~orbit_fist~~ | pressure; thud; release +0.67s |
+| ~~silent_decree~~ | seal; tick |
+| ~~force_brake~~ | seal; whoosh |
+| ~~mirror_hall~~ | fold; tink |
+| ~~kaiju_crown~~ | heat; boom; release +0.66s |
+| ~~wizard_return~~ | electric; taser |
+| ~~inversion_lane~~ | edge; slice |
+| ~~painted_tunnel~~ | pressure; thud; crush +0.18s |
+| ~~rubber_receipt~~ | pressure; thud |
+| ~~pocket_piano~~ | blast; thud |
+| ~~kitchen_comet~~ | pressure; tink; release +0.4s |
+| ~~comic_mute~~ | seal; tick |
+| ~~portal_pinch~~ | seal; whoosh; release +0.13s |
+| ~~savepoint~~ | seal; tick |
+| ~~rail_dash~~ | pressure; thud; release +0.08s |
+| ~~hex_notes~~ | pressure; thud; release +0.57s |
+| ~~pixel_stack~~ | fold; crunch; release +0.24s |
+| ~~redline_vault~~ | electric; taser; lift +0.16s |
+| ~~prism_construct~~ | fold; crunch |
+| ~~magnet_yoke~~ | fold; tink |
+| ~~elastic_rebound~~ | pressure; thud |
+| ~~thunder_caption~~ | electric; taser |
+| ~~ornithopter_wake~~ | pressure; whoosh |
+| ~~borrowed_name~~ | seal; tick |
+| ~~clockwork_hour~~ | seal; tick |
+| ~~farshore_gate~~ | seal; whoosh |
+| ~~paper_constellation~~ | edge; slice |
+| ~~foxfire_parade~~ | heat; whoosh |
+| ~~moon_rabbit~~ | blast; thud; lift +0.17s |
+| ~~bell_of_tides~~ | water; splash |
+| ~~bargain_thread~~ | seal; tink |
+| ~~glass_dragon~~ | frost; crunch |
+| ~~amaterasu~~ | heat; whoosh |
+| ~~rasenshuriken~~ | edge; slice |
+| ~~chidori~~ | electric; taser |
+| ~~sand_coffin~~ | seal; crunch |
+| ~~planetary_devastation~~ | fold; crunch |
+| ~~gum_gum_gatling~~ | pressure; thud |
+| ~~shambles~~ | seal; whoosh |
+| ~~slave_arrow~~ | seal; crunch |
+| ~~destructo_disc~~ | edge; slice |
+| ~~special_beam_cannon~~ | edge; boom |
+| ~~spirit_bomb~~ | blast; boom |
+| ~~hollow_purple~~ | fold; boom |
+| ~~dismantle~~ | edge; slice |
+| ~~malevolent_shrine~~ | edge; slice |
+| ~~unlimited_void~~ | seal; tick |
+| ~~star_finger~~ | edge; thud |
+| ~~emerald_splash~~ | frost; tink |
+| ~~ice_ball~~ | frost; crunch |
+| ~~bloodbending~~ | seal; tick |
+| ~~force_lightning~~ | electric; taser |
+| ~~acid_spit~~ | water; splash |

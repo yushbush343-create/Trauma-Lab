@@ -785,8 +785,21 @@ window.BL_SIGNATURES = (() => {
   function sand(){return '#d6b384';}
   function aColor(i){return i%2?'#dba474':'#baa57c';}
   // Prefer live gameplay controls and delayed physical effects over transient cosmetic reactions.
+  const finisherTimings=Object.freeze({"meteor_palm":{"release":0.12},"eight_gates":{"lift":0.7},"folding_sky":{"crush":0.2},"shadow_relay":{"crush":0.39},"panel_break":{"release":0.16},"orbit_fist":{"release":0.67},"kaiju_crown":{"release":0.66},"painted_tunnel":{"crush":0.18},"kitchen_comet":{"release":0.4},"portal_pinch":{"release":0.13},"rail_dash":{"release":0.08},"hex_notes":{"release":0.57},"pixel_stack":{"release":0.24},"redline_vault":{"lift":0.16},"moon_rabbit":{"lift":0.17}});
+  function planFinisher(o,mode,n,k){
+    const next=finisherTimings[k.key]?.[mode];
+    if(!next||k.finisherNow||k.hold)return null;
+    return {o,key:k.key,kind:'finisher',mode,n,next,age:0,dur:next+.24,state:{key:k.key,name:k.name,x:k.x,y:k.y,dir:k.dir,finisherNow:true}};
+  }
+  function executeFinisher(q,locate,damage){
+    if(q.done)return true;
+    if(q.age<q.next)return false;
+    q.done=true;const target=locate(q.o);
+    if(target)damage(target,q.mode,q.n,q.state);
+    return true;
+  }
   function enqueueStatus(records,record,cap=64){
-    const priority=q=>q.kind==='reaction'?0:['hold','slow','release','timeEcho','frostbite','metalClamp','threadBind','drenched'].includes(q.kind)?2:1;
+    const priority=q=>q.kind==='reaction'?0:['hold','slow','release','timeEcho','frostbite','metalClamp','threadBind','drenched','finisher'].includes(q.kind)?2:1;
     for(let i=records.length-1;i>=0;i--)if(records[i].age>=records[i].dur||records[i].domain?.cancelled)records.splice(i,1);
     if(records.length>=cap){
       let at=0;
@@ -856,5 +869,5 @@ window.BL_SIGNATURES = (() => {
     }
     c.restore();
   }
-  return Object.freeze({data,draw,drawDetail,drawAftermath,hit,elementReaction,drawReaction,nativeProfiles,enqueueStatus,refreshControl,EXTENDED_CONTROL_SECONDS});
+  return Object.freeze({data,draw,drawDetail,drawAftermath,hit,elementReaction,drawReaction,nativeProfiles,enqueueStatus,refreshControl,finisherTimings,planFinisher,executeFinisher,EXTENDED_CONTROL_SECONDS});
 })();

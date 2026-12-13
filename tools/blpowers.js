@@ -765,6 +765,9 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     cast() { BLOOM.push({ f: [], seen: new Set(), tk: 0, dur: 9 }); emitSound('whoosh', 0.3); } });
 
   // @@END4
+  if (typeof window.BL_INSTALL_POWERS2 === 'function') {
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, push, hurtAt, puff, spark });
+  }
   window.BL_POWERS = { sweep, LIST, REG, TM, PF, LISTS, nearest, segsNear, hit, hurtAt, cut, push, mkFx, puff, spark, flare, later };
   // ---------- registration ----------
   function register() {

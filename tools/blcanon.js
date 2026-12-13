@@ -141,11 +141,35 @@ window.BL_CANON_WORLD = function canonWorld(q,props,damage){
   if(n)q.worldContact=true;
   return n;
 };
+// Recovery records follow confirmed subjects, not the original tap or last historical hit.
+window.BL_CANON_RECOVERY_DELAY=function(q){
+  if(['sand','stone','ice','blood'].includes(q.op))return Math.max(0,(q.firstHit??q.age)+(q.controlSeconds||14)-q.age);
+  if(q.op==='void')return Math.max(0,q.dur-q.age);
+  return ['blackfire','acid','shrine','gravity','lightning','gatling','windcut','emerald'].includes(q.op)?0:.25;
+};
+window.BL_CANON_RECOVERY_ADD=function(list,cast,target,life,cap=64){
+  if(!target||!life)return null;
+  const id=target.bd||target.prop||target.seg||target;
+  const existing=list.find(r=>r.cast===cast&&r.id===id);
+  if(existing)return existing;
+  const delay=window.BL_CANON_RECOVERY_DELAY(cast);
+  if(list.length>=cap){const idx=list.findIndex(r=>r.age>=r.delay);list.splice(idx<0?0:idx,1);}
+  const r={cast,target,id,key:cast.key,delay,life,age:0,dur:delay+life};
+  list.push(r);return r;
+};
+window.BL_CANON_RECOVERY_POINT=function(r,pose){
+  const q=r.cast;
+  if(q.superseded||q.cancelled&&q.age<q.dur)return null;
+  const p=pose(r.target,false);
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
+  if(['void','shrine'].includes(q.op)&&q.age<q.dur&&Math.hypot(p.x-q.x,p.y-q.y)>q.r)return null;
+  return p;
+};
 // Per-move cadence and per-body hit budget. null is duration-bound, not an unbounded effect list.
 window.BL_CANON_NATIVE=Object.freeze({"amaterasu":{"limit":null,"interval":0.52},"rasenshuriken":{"limit":11,"interval":0.105},"chidori":{"limit":1,"interval":0.12},"sand_coffin":{"limit":1,"interval":0.1},"planetary_devastation":{"limit":null,"interval":0.18},"gum_gum_gatling":{"limit":12,"interval":0.097},"shambles":{"limit":1,"interval":9},"slave_arrow":{"limit":1,"interval":0.1},"destructo_disc":{"limit":1,"interval":0.12},"special_beam_cannon":{"limit":1,"interval":0.12},"spirit_bomb":{"limit":1,"interval":0.12},"hollow_purple":{"limit":1,"interval":0.12},"dismantle":{"limit":1,"interval":0.1},"malevolent_shrine":{"limit":null,"interval":0.34},"unlimited_void":{"limit":null,"interval":0.3},"star_finger":{"limit":1,"interval":0.1},"emerald_splash":{"limit":8,"interval":0.14},"ice_ball":{"limit":1,"interval":0.1},"bloodbending":{"limit":null,"interval":0.105},"force_lightning":{"limit":null,"interval":0.21},"acid_spit":{"limit":null,"interval":0.29}});
 // Unrenamed fictional moves, adapted to Bloody Lab's tap controls.
 // Original vector drawings and native simulation; no imported show/game assets.
-window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,environment,report,sound,floor,lite}) => {
+window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,environment,afterContact,report,sound,floor,lite}) => {
   const CONTROL_SECONDS=window.BL_SIGNATURES?.EXTENDED_CONTROL_SECONDS??14;
   const directControl=new Set(['sand','stone','ice','blood']),domainControl=new Set(['shrine','void']);
   const raw=[
@@ -429,6 +453,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       const effect=action(o,op,count,q);
       if(effect){
         q.perBody.set(body,count+1);hits++;
+        afterContact?.(q,o);
         if(op==='void'){q.controlled??=new Set();q.controlled.add(o.bd||o.seg);}
         if(!q.hit)q.hit=pose(o,fullRig);
         const a0=typeof effect==='object'?effect:pose(o,false);
@@ -471,7 +496,9 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
           if(Math.hypot(x-old.x,y-old.y)>112){report('Shambles · second target is outside ROOM');return;}
           const start=pose(old.pick)||old.pick, dest=pose(to)||to;
           if(!swap(old.pick,to)){report('Shambles · choose a different movable target');return;}
-          old.other={x:dest.x,y:dest.y};old.hit={x:start.x,y:start.y};old.pick=null;old.landed=true;old.age=.32;old.firstHit=.32;old.dur=1.55;
+          old.other={x:dest.x,y:dest.y};old.hit={x:start.x,y:start.y};const source=old.pick;old.pick=null;old.landed=true;old.age=.32;old.firstHit=.32;old.dur=1.55;
+          afterContact?.(old,source);
+          afterContact?.(old,to);
           sound('whoosh',.65);report('Shambles · positions exchanged');return;
         }
         if(FX.some(q=>q.key===key&&Math.hypot(q.x-x,q.y-y)<18&&!q.miss&&['blackfire','gravity','shrine','void'].includes(op)))return;

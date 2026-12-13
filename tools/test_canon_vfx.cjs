@@ -93,3 +93,19 @@ test('all 21 canon moves have individual bounded contact detail, with no effect 
  }
  assert.equal(new Set(captures).size,21,'distinct geometry, not color swaps');
 });
+
+function checkCanonAftermath(fx,assert){
+ const keys=Object.keys(fx.materials),shapes=[];
+ for(const key of keys){
+  const trace=[],state={};let depth=0;
+  const c=new Proxy(state,{get(_,p){return (...args)=>{for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n),key);if(p==='save')depth++;if(p==='restore')depth--;if(p==='moveTo'||p==='lineTo')trace.push([p,...args]);};},set(){return true;}});
+  const duration=fx.aftermathDuration(key);
+  assert.ok(duration>0,key);assert.equal(fx.drawAftermath(c,key,{x:20,y:-90},duration*.6),true,key);
+  assert.ok(trace.length>1&&trace.length<150,key);assert.equal(depth,0,key);
+  const full=trace.length;shapes.push(JSON.stringify(trace));trace.length=0;
+  fx.drawAftermath(c,key,{x:20,y:-90},duration*.6,true);assert.ok(trace.length<=full,key+' lite');
+  trace.length=0;assert.equal(fx.drawAftermath(c,key,null,.4),false);assert.equal(fx.drawAftermath(c,key,{x:20,y:-90},duration),false);assert.equal(trace.length,0);
+ }
+ assert.equal(new Set(shapes).size,21,'unique actual path geometry');
+}
+test('all 21 late-stage aftermath geometries are distinct, finite, bounded and expire',()=>checkCanonAftermath(load(),assert));

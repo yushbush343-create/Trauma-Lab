@@ -1,7 +1,7 @@
 // Original fiction-inspired powers. Art is drawn natively; no borrowed assets.
 window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   'use strict';
-  const { LIST, mkFx, sweep, segsNear, cut, react, locate, report, relieve, hurtAt, signatureDamage, sigPose, environment } = api;
+  const { LIST, mkFx, sweep, segsNear, cut, react, locate, report, relieve, hurtAt, signatureDamage, sigPose, environment, lite } = api;
   const signatures = signatureDamage ? window.BL_SIGNATURES : null;
   const E = window.BL_MELEE.E, TAU = Math.PI * 2;
   const palettes = [[103,226,255],[255,174,75],[216,138,255],[120,249,155],[255,109,143],[255,224,121],[148,166,255],[227,248,255]];
@@ -273,7 +273,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     if(q.controller){
       if(signatures){
         const contacts=Array.from(q.spec.castState.signatureContacts?.values()||[],v=>({hit:v.hit,target:locate?locate(v.target):v.target})).filter(v=>v.target);
-        signatures.draw(c,q.spec.key,{x:q.x,y:q.y,age:q.age,contact:q.contact,contacts});
+        signatures.draw(c,q.spec.key,{x:q.x,y:q.y,age:q.age,contact:q.contact,contacts,lite:lite?.()});
       }
       return;
     }

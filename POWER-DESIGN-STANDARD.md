@@ -71,3 +71,7 @@ Native statuses are bounded at 64 and prioritized by gameplay relevance. Expired
 ## Staged environmental impact and reactions
 
 All 61 moves have explicit environmental stage schedules, including empty schedules for target-only and dedicated native mechanics. Multi-stage attacks split the existing impulse budget across contact-relative pulses, rechecking actual prop positions. Surface coatings apply on the initial stage only. Four material-local reactions (steam, thaw, rime, conductive discharge) have authored transient visual cues; discharge adds at most one structural shock tick per reaction record. Acid's airborne tap radius is limited to arrival, with later damage governed by the expanding floor pool. Focused tests cover schedule weights, no replay, bounded state and reaction isolation; on-device quality remains unverified.
+
+## Independent late-stage visual recovery
+
+40 Signature and 21 Canon moves have hand-authored late-stage path geometry with local motion, fade and mobile path budgets. Signature recovery is attached to its existing confirmed-contact clock; Canon recovery is stored independently in a bounded resettable list, populated only by accepted native actions or successful two-target swaps. Sustained controls schedule release recovery at their existing expiry, and departed domain occupants, removed targets and superseded casts are dropped. No extra native damage is applied by the renderer. The new tests verify distinct actual path geometry, finite bounded drawing, low-quality budgets, expiry and confirmed-contact scheduling.

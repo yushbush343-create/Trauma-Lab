@@ -50,8 +50,13 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Acid world contact limited to projectile arrival and expanding floor pool instead of a persistent airborne tap radius.~~
 - [x] ~~Focused stage/reaction regression tests passed in JS isolate.~~
 
+- [x] ~~Stage/reaction commit f3fff75 passed Actions run 49131017276.~~
+- [x] ~~40 Signature and 21 Canon individually authored late-stage path animations, distinct geometry and low-quality budgets.~~
+- [x] ~~Separate Canon recovery records driven by confirmed native contacts, including both Shambles endpoints; unchanged cast clocks.~~
+- [x] ~~Focused geometry, expiry, target tracking, cancellation, and actual installer callback checks passed.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the stage/reaction commit.
+- [ ] Full Actions regression suite and APK build for the aftermath commit.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -335,3 +340,71 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~bloodbending~~ | Target-only or existing dedicated mechanic |
 | ~~force_lightning~~ | 0.000s (38%); 0.420s (25%); 0.840s (20%); 1.260s (17%) |
 | ~~acid_spit~~ | Target-only or existing dedicated mechanic |
+
+- 2026-12-13: Full-catalog aftermath pass. Signature recovery uses authored silhouettes, Canon recovery uses bounded resettable independent records (cap 64), delayed release for sustained controls, and confirmed real targets. Low-quality mode limits paths and reduces shared residue. No damage increase, no device or visual inspection claim.
+
+## Aftermath ledger
+
+| Power ID | Recovery motion |
+| --- | --- |
+| ~~meteor_palm~~ | rise; 2 authored paths |
+| ~~eight_gates~~ | spread; 3 authored paths |
+| ~~folding_sky~~ | collapse; 2 authored paths |
+| ~~shadow_relay~~ | rise; 3 authored paths |
+| ~~ember_forms~~ | rise; 3 authored paths |
+| ~~panel_break~~ | spread; 2 authored paths |
+| ~~roulette_mark~~ | fall; 3 authored paths |
+| ~~transmute_grid~~ | fall; 3 authored paths |
+| ~~orbit_fist~~ | spread; 3 authored paths |
+| ~~silent_decree~~ | collapse; 3 authored paths |
+| ~~force_brake~~ | spread; 3 authored paths |
+| ~~mirror_hall~~ | fall; 3 authored paths |
+| ~~kaiju_crown~~ | rise; 3 authored paths |
+| ~~wizard_return~~ | wave; 3 authored paths |
+| ~~inversion_lane~~ | back; 3 authored paths |
+| ~~painted_tunnel~~ | fall; 3 authored paths |
+| ~~rubber_receipt~~ | wave; 2 authored paths |
+| ~~pocket_piano~~ | fall; 3 authored paths |
+| ~~kitchen_comet~~ | spin; 2 authored paths |
+| ~~comic_mute~~ | collapse; 3 authored paths |
+| ~~portal_pinch~~ | spread; 2 authored paths |
+| ~~savepoint~~ | rise; 3 authored paths |
+| ~~rail_dash~~ | back; 3 authored paths |
+| ~~hex_notes~~ | rise; 3 authored paths |
+| ~~pixel_stack~~ | fall; 3 authored paths |
+| ~~redline_vault~~ | back; 2 authored paths |
+| ~~prism_construct~~ | spread; 4 authored paths |
+| ~~magnet_yoke~~ | fall; 3 authored paths |
+| ~~elastic_rebound~~ | wave; 2 authored paths |
+| ~~thunder_caption~~ | rise; 3 authored paths |
+| ~~ornithopter_wake~~ | spread; 2 authored paths |
+| ~~borrowed_name~~ | collapse; 3 authored paths |
+| ~~clockwork_hour~~ | spin; 3 authored paths |
+| ~~farshore_gate~~ | spread; 3 authored paths |
+| ~~paper_constellation~~ | fall; 3 authored paths |
+| ~~foxfire_parade~~ | rise; 2 authored paths |
+| ~~moon_rabbit~~ | fall; 2 authored paths |
+| ~~bell_of_tides~~ | fall; 4 authored paths |
+| ~~bargain_thread~~ | wave; 2 authored paths |
+| ~~glass_dragon~~ | fall; 3 authored paths |
+| ~~amaterasu~~ | rise; 3 authored paths; 3.2s recovery |
+| ~~rasenshuriken~~ | spin; 3 authored paths; 1.5s recovery |
+| ~~chidori~~ | spread; 2 authored paths; 1.6s recovery |
+| ~~sand_coffin~~ | fall; 3 authored paths; 1.5s recovery |
+| ~~planetary_devastation~~ | spin; 3 authored paths; 1.8s recovery |
+| ~~gum_gum_gatling~~ | spread; 3 authored paths; 1.2s recovery |
+| ~~shambles~~ | spread; 3 authored paths; 1.4s recovery |
+| ~~slave_arrow~~ | fall; 3 authored paths; 1.8s recovery |
+| ~~destructo_disc~~ | spin; 2 authored paths; 1.35s recovery |
+| ~~special_beam_cannon~~ | back; 2 authored paths; 1.8s recovery |
+| ~~spirit_bomb~~ | spread; 4 authored paths; 2s recovery |
+| ~~hollow_purple~~ | collapse; 3 authored paths; 1.7s recovery |
+| ~~dismantle~~ | spread; 1 authored paths; 0.85s recovery |
+| ~~malevolent_shrine~~ | spread; 2 authored paths; 0.7s recovery |
+| ~~unlimited_void~~ | collapse; 3 authored paths; 1.5s recovery |
+| ~~star_finger~~ | back; 4 authored paths; 1.2s recovery |
+| ~~emerald_splash~~ | fall; 3 authored paths; 1.6s recovery |
+| ~~ice_ball~~ | fall; 5 authored paths; 2.4s recovery |
+| ~~bloodbending~~ | collapse; 2 authored paths; 1.4s recovery |
+| ~~force_lightning~~ | wave; 2 authored paths; 1.8s recovery |
+| ~~acid_spit~~ | fall; 3 authored paths; 2.5s recovery |

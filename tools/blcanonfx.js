@@ -228,6 +228,33 @@ window.BL_CANON_FX = (() => {
     }
     c.restore();return true;
   }
+  const aftermathPaths=Object.freeze({"amaterasu":[3.2,"rise",[[[-13,8],[-16,-3],[-8,-12],[-6,2]],[[0,8],[-2,-5],[5,-15],[8,-2]],[[9,8],[13,-2],[12,-9]]]],"rasenshuriken":[1.5,"spin",[[[-12,-2],[-9,-8],[0,-12],[5,-10]],[[4,-11],[12,-5],[11,5],[7,9]],[[5,10],[-4,12],[-12,6]]]],"chidori":[1.6,"spread",[[[-13,-6],[-5,-3],[0,0],[6,-7],[13,-9]],[[-8,9],[-3,2],[0,0],[4,6],[10,9]]]],"sand_coffin":[1.5,"fall",[[[-15,-6],[-8,-8],[-5,-1],[-12,2],[-15,-6]],[[4,-7],[13,-4],[10,4],[3,2],[4,-7]],[[-8,8],[-3,11],[4,9],[12,11]]]],"planetary_devastation":[1.8,"spin",[[[-15,-3],[-10,-10],[-2,-13]],[[9,-9],[15,-2],[10,7]],[[4,12],[-6,10],[-12,4]]]],"gum_gum_gatling":[1.2,"spread",[[[-13,-7],[-8,-9],[-4,-5],[-6,-1]],[[1,-3],[6,-5],[10,-1],[8,3]],[[-4,5],[1,5],[4,9],[0,11]]]],"shambles":[1.4,"spread",[[[-11,-12],[-15,-6],[-15,5],[-10,11]],[[11,-12],[15,-6],[15,5],[10,11]],[[-5,0],[5,0]]]],"slave_arrow":[1.8,"fall",[[[-12,-9],[-3,-12],[-4,-3],[-12,0],[-12,-9]],[[3,-7],[12,-10],[15,-1],[7,3],[3,-7]],[[-3,4],[5,6],[0,12],[-3,4]]]],"destructo_disc":[1.35,"spin",[[[-16,2],[-7,-3],[7,-4],[16,-2]],[[-13,6],[0,4],[13,2]]]],"special_beam_cannon":[1.8,"back",[[[-16,-4],[-10,1],[-4,-4],[2,1],[8,-4],[15,1]],[[-16,4],[-10,-1],[-4,4],[2,-1],[8,4],[15,-1]]]],"spirit_bomb":[2,"spread",[[[-4,-4],[-10,-10],[-15,-13]],[[4,-4],[10,-10],[15,-13]],[[-5,4],[-11,8],[-16,11]],[[5,4],[11,8],[16,11]]]],"hollow_purple":[1.7,"collapse",[[[-15,-8],[-8,-5],[-3,0],[-8,5],[-15,8]],[[15,-8],[8,-5],[3,0],[8,5],[15,8]],[[-3,-1],[3,1]]]],"dismantle":[0.85,"spread",[[[-12,-8],[-3,-2],[7,5],[12,8]]]],"malevolent_shrine":[0.7,"spread",[[[-13,-9],[-5,-3],[5,4],[11,7]],[[-9,10],[-2,3],[7,-5],[13,-10]]]],"unlimited_void":[1.5,"collapse",[[[-12,-5],[-12,-11],[-5,-11]],[[12,-5],[12,-11],[5,-11]],[[-9,4],[-2,0],[5,4],[10,0]]]],"star_finger":[1.2,"back",[[[-16,-3],[-4,-3],[7,-3]],[[-16,3],[-4,3],[7,3]],[[8,-5],[11,-3],[8,-1]],[[8,1],[11,3],[8,5]]]],"emerald_splash":[1.6,"fall",[[[-12,-8],[-7,-13],[-2,-5],[-7,0],[-12,-8]],[[5,-7],[11,-11],[15,-3],[9,2],[5,-7]],[[-3,6],[3,3],[6,10],[0,13],[-3,6]]]],"ice_ball":[2.4,"fall",[[[0,-13],[0,12]],[[-12,-7],[12,7]],[[-12,7],[12,-7]],[[-4,-9],[0,-5],[4,-9]],[[-4,9],[0,5],[4,9]]]],"bloodbending":[1.4,"collapse",[[[-15,-7],[-8,-4],[-3,0],[-8,4],[-15,7]],[[15,-7],[8,-4],[3,0],[8,4],[15,7]]]],"force_lightning":[1.8,"wave",[[[-15,-6],[-9,1],[-4,-5],[2,3],[8,-3],[15,1]],[[-12,6],[-5,2],[1,9],[8,4]]]],"acid_spit":[2.5,"fall",[[[-12,-8],[-10,-1],[-11,8]],[[0,-9],[2,0],[0,12]],[[11,-6],[9,1],[11,7]]]]});
+  const aftermathDuration=key=>aftermathPaths[key]?.[0]||0;
+  // Hand-authored late-stage silhouettes, transformed without any gameplay writes.
+  function drawAftermath(c,key,point,age,lite=false){
+    const entry=aftermathPaths[key];if(!entry||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||!Number.isFinite(age))return false;
+    const [life,motion,paths]=entry;
+    if(age<0||age>=life)return false;
+    const u=age/life,a=(1-u)*Math.min(1,.25+age*8),r=1;
+    const m=materials[key],colors=[m.mid,m.hot];
+    const n=lite?Math.min(2,paths.length):paths.length;
+    c.save();c.lineCap='round';c.lineJoin='round';
+    for(let i=0;i<n;i++){
+      const path=paths[i],side=i%2?1:-1,g=motion==='spin'?u*1.8:0,co=Math.cos(g),si=Math.sin(g);
+      const pts=path.map(([x,y])=>{
+        let px=x,py=y;
+        if(motion==='rise'){px+=Math.sin(u*3+i)*u*4;py-=u*(13+i*3);}
+        if(motion==='fall'){px+=side*u*4;py+=u*u*(12+i*4);}
+        if(motion==='spread'){px*=1+u*.7;py*=1+u*.3;}
+        if(motion==='collapse'){px*=1-u*.72;py*=1-u*.45;}
+        if(motion==='back'){px-=u*(11+i*3);py+=side*u*3;}
+        if(motion==='wave'){py+=Math.sin(x*.22+u*9+i)*(1-u)*3;}
+        return [point.x+(px*co-py*si)*r,Math.min(0,point.y+(px*si+py*co)*r)];
+      });
+      ink(c,pts,colors[0],1.8,a*.48);ink(c,pts,colors[1],.75,a*.86);
+    }
+    c.restore();return true;
+  }
   function draw(c,q){
     const m=materials[q.key];if(!m||q.superseded||q.cancelled)return false;
     const {x,y,age:t,at,dur,key}=q,h=q.track||q.hit;
@@ -593,5 +620,5 @@ window.BL_CANON_FX = (() => {
     }
     c.restore();return true;
   }
-  return Object.freeze({materials,draw,drawDetail});
+  return Object.freeze({materials,draw,drawDetail,drawAftermath,aftermathDuration});
 })();

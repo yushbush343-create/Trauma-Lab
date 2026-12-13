@@ -225,3 +225,30 @@ test('surface combinations produce native reactions with bounded records and mat
  const frost=list.find(q=>q.prop===a&&q.kind==='frozen');assert.equal(frost.dur,14);
  for(let i=0;i<90;i++)add(list,make({x:0,y:0},'steam',1),16);assert.ok(list.length<=16);
 });
+
+test('confirmed native contacts create independent recovery records without extending the control clock',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const add=window.BL_CANON_RECOVERY_ADD,point=window.BL_CANON_RECOVERY_POINT,list=[],a={bd:{},x:0,y:-90},b={bd:{},x:10,y:-90};
+ const cast={key:'sand_coffin',op:'sand',age:.5,dur:14.5,controlSeconds:14};
+ const r=add(list,cast,a,1.5);assert.equal(r.delay,14);assert.equal(cast.dur,14.5);
+ assert.equal(add(list,cast,a,1.5),r);assert.ok(add(list,cast,b,1.5)!==r);assert.equal(list.length,2);
+ a.x=80;assert.equal(point(r,o=>o).x,80);assert.equal(point(r,()=>null),null);
+ cast.superseded=true;assert.equal(point(r,o=>o),null);
+ const q={key:'unlimited_void',op:'void',age:3,dur:14.6,x:0,y:-90,r:100};
+ const v=add(list,q,a,1.5);assert.ok(Math.abs(v.delay-11.6)<1e-8);a.x=500;assert.equal(point(v,o=>o),null);
+ q.age=q.dur;q.cancelled=true;a.x=30;assert.ok(point(v,o=>o));
+ for(let i=0;i<100;i++)add(list,{key:'chidori',op:'chidori',age:0},{bd:{}},1.6,8);
+ assert.equal(list.length,8);
+});
+test('recovery callback fires only for confirmed native hits, including both swap endpoints',()=>{
+ for(const rejected of [true,false]){
+  const window={},LIST=[],FX=[],events=[];let step;
+  const a={bd:{},seg:{},x:0,y:-90},b={prop:{},x:40,y:-90};
+  vm.runInNewContext(read('tools/blcanon.js'),{window});
+  window.BL_INSTALL_CANON({LIST,mkFx(s){step=s;return FX},targets:()=>[a],pose:o=>o,findPick:x=>x<20?a:b,swap:()=>!rejected,action:()=>!rejected,afterContact:(q,o)=>events.push([q.key,o]),report(){},sound(){},floor:()=>0});
+  LIST.find(p=>p.id==='canon_chidori').cast(0,-90);for(let i=0;i<30;i++){FX[0].age+=.025;step(FX[0],.025);}
+  assert.equal(events.length,rejected?0:1);
+  LIST.find(p=>p.id==='canon_shambles').cast(0,-90);LIST.find(p=>p.id==='canon_shambles').cast(40,-90);
+  assert.equal(events.length,rejected?0:3);
+ }
+});

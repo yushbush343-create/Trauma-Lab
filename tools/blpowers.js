@@ -1035,7 +1035,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       });
     }
     canonShared={damage:signatureDamage,element};
-    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0 });
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0, lite:()=>OPT.quality==='low'||OPT.perf==='weak' });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
     const motor = new WeakMap();
@@ -1436,13 +1436,21 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       };
       place(a,aa,bb);place(b,bb,aa);return true;
     };
+    const recoveryFX=mkFx((r,dt)=>{
+      if(!window.BL_CANON_RECOVERY_POINT(r,poseCanon))return true;
+    },(c,r)=>{
+      if(r.age<r.delay||r.age>=r.dur)return;
+      const p=window.BL_CANON_RECOVERY_POINT(r,poseCanon);if(!p)return;
+      window.BL_CANON_FX?.drawAftermath(c,r.key,p,r.age-r.delay,OPT.quality==='low'||OPT.perf==='weak');
+    });
+    const afterContact=(q,o)=>window.BL_CANON_RECOVERY_ADD(recoveryFX,q,o,window.BL_CANON_FX?.aftermathDuration(q.key)||0);
     window.BL_INSTALL_CANON({
       LIST,mkFx,targets:(x,y,r,op)=>{
         const out=segsNear(x,y,r).filter(o=>o.seg.connected);
         if(op==='acid')out.sort((a,b)=>(a.d-(['chest','abd'].includes(a.seg.kind)?1.7:0))-(b.d-(['chest','abd'].includes(b.seg.kind)?1.7:0)));
         return out;
       },
-      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, environment:environmentCast, lite:()=>OPT.quality==='low'||OPT.perf==='weak',
+      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, environment:environmentCast, afterContact, lite:()=>OPT.quality==='low'||OPT.perf==='weak',
       gravity:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       worldImpact:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       report:s=>say(s,'info'),sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}},floor:()=>0

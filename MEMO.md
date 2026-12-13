@@ -71,8 +71,13 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Elementals native Powers submenu: 38 explicit existing elemental moves across 9 groups; original IDs and cast logic unchanged.~~
 - [x] ~~Scoped elemental search and selected-item preview; guarded idempotent Android bundle patch and classification regression.~~
 
+- [x] ~~Elementals commit d149598 passed APK Actions run 49133677460.~~
+- [x] ~~Shared power loop now skips zero, negative and invalid simulation delta; paused callbacks and timers remain frozen.~~
+- [x] ~~Renderer wrapper always restores canvas state after a failed effect draw.~~
+- [x] ~~Two focused reproductions failed against the original extracted loop and passed against the patched loop.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the Elementals tab commit.
+- [ ] Full Actions regression suite and APK build for the shared loop fixes and regression tests.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -562,3 +567,5 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~acid_spit~~ | Preserve dedicated mechanic; no arbitrary extra status |
 
 - 2026-12-14: Added Powers > All Powers / Elementals. Existing elemental attacks are curated by their actual element, including base, Signature and Canon entries. All Powers remains the complete catalog. No new power mechanics in this UI-only pass. Source checks passed; Android build and device UI testing pending.
+
+- 2026-12-14: Shared loop fixes 467fadc and regression tests 69d58e5. No damage values, cast durations or elemental category membership changed. Local extracted-loop tests passed (2/2); full CI and on-device checks still pending. Direct checkout unavailable due to runtime DNS, so edits were made via the GitHub connector.

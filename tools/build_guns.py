@@ -52,4 +52,20 @@ for old, new in elemental_patches:
     if text.count(old) != 1:
         sys.exit('Elementals menu anchor changed: ' + old[:80])
     text = text.replace(old, new, 1)
+
+# Power particle optimization: independent native Options switch, default off.
+# The native save/reset machinery handles the new option like other booleans.
+particle_option_patches = [
+    ("const OPT_DEF={renderer:", "const OPT_DEF={powerParticleOpt:false,renderer:"),
+    ("['Display'],['quality','Quality',", "['Display'],['powerParticleOpt','Power particle optimization','Optional: limit shared cosmetic power particles to 300. Off preserves original effects. No change to damage or physics.'],['quality','Quality',"),
+    ("function applyOpt(_0x284556){const _0x8bcdbc=", "function applyOpt(_0x284556){if(_0x284556==='powerParticleOpt'){saveOpt();return;}const _0x8bcdbc="),
+]
+for old, new in particle_option_patches:
+    if new in text:
+        if text.count(new) != 1:
+            sys.exit('Duplicate power particle option patch')
+        continue
+    if text.count(old) != 1:
+        sys.exit('Power particle option anchor changed: ' + old[:80])
+    text = text.replace(old, new, 1)
 html.write_bytes(text.encode('utf8'))

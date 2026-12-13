@@ -129,3 +129,15 @@ test('signature native world contact is wired into controller, once per cast eve
  const q=FX.find(q=>q.controller);for(let i=0;i<55;i++){q.age+=.025;step(q,.025);}
  assert.equal(count,1);assert.equal(q.spec.castState.environmentContact,1);assert.equal(q.spec.castState.confirmed.size,0);
 });
+
+test('signature secondary callback is emitted only after accepted body contact',()=>{
+ for(const reject of [true,false]){
+  const window={BL_MELEE:{E:{pain(){},ignite(){},fear(){}}}},LIST=[],FX=[],calls=[];let step;
+  const a={bd:{},seg:{},x:0,y:-80,d:0};
+  vm.runInNewContext(read('tools/blsignatures.js'),{window});vm.runInNewContext(src,{window,emitSound(){}});
+  window.BL_INSTALL_POWERS2({LIST,mkFx(s){step=s;return FX},sweep:()=>[],segsNear:()=>[a],signatureDamage:()=>!reject,locate:o=>o,report(){},secondaryContact:(key,o)=>calls.push([key,o])});
+  LIST.find(p=>p.id==='p2_meteor_palm').cast(0,-80);
+  const q=FX.find(q=>q.controller);for(let i=0;i<55;i++){q.age+=.025;step(q,.025);}
+  assert.equal(calls.length,reject?0:1);
+ }
+});

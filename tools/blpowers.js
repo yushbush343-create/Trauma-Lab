@@ -765,7 +765,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     cast() { BLOOM.push({ f: [], seen: new Set(), tk: 0, dur: 9 }); emitSound('whoosh', 0.3); } });
 
   // @@END4
-  let canonShared=null,environmentCast=null,feedbackCast=null;
+  let canonShared=null,environmentCast=null,feedbackCast=null,secondaryCast=null;
   if (typeof window.BL_INSTALL_POWERS2 === 'function') {
     // Pack 2 applies bounded velocity to the actual Verlet rig. Keep the subject at its
     // simulated position; spread a hit through the skeleton without teleporting it.
@@ -903,10 +903,12 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       }else{c.fillStyle='#a5e5ef';for(let i=0;i<5;i++){const v=(q.age*1.2+i*.2)%1;c.beginPath();c.ellipse(p.x+(i-2)*3,Math.min(0,p.y+v*16),.8,1.8,0,0,TAU);c.fill();}}
       c.restore();
     });
-    const motorSignature=new WeakMap(), sigMuscleBase=muscleBase;
+    const motorSignature=new WeakMap(), secondaryMotor=new WeakMap(), sigMuscleBase=muscleBase;
     muscleBase=function signaturesMuscles(j){
       const base=sigMuscleBase.apply(this,arguments),a=motorSignature.get(segs[j.p]),b=motorSignature.get(segs[j.c]);
-      return Math.max(a||0,b||0)>T?base*.11:base;
+      if(Math.max(a||0,b||0)>T)return base*.11;
+      const x=secondaryMotor.get(segs[j.p]),y=secondaryMotor.get(segs[j.c]);
+      return base*Math.min(x&&x.until>T?x.scale:1,y&&y.until>T?y.scale:1);
     };
     const sigAlive=o=>segs.includes(o.seg)&&!o.seg.gone&&!o.bd.caged&&o.seg.connected&&!V.dead&&!OPT.god;
     const sigPose=o=>inBody(o.bd,()=>sigAlive(o)?P.map(p=>[p.x,p.y]):null);
@@ -1006,7 +1008,10 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
             for(let i=0;i<P.length;i++){const p=P[i],pre=k.sigPose[i],dx=clampv(pre[0]-p.x,-48,48),dy=clampv(pre[1]-p.y,-37,37);
               p.x=p.px=p.x+dx+kickback;p.y=p.py=Math.min(0,p.y+dy);}
             react(o,-dir,-.12,64,'push');
-          }else for(const p of P){p.x+=move;p.px+=move;if(mode==='blink'&&profile.transportLift){const dy=Math.max(TOP+3-p.y,-profile.transportLift);p.y+=dy;p.py+=dy;}}
+          }else{
+            const dy=mode==='blink'&&profile.transportLift?Math.min(0,Math.max(TOP+3-Math.min(...P.map(p=>p.y)),-profile.transportLift)):0;
+            for(const p of P){p.x+=move;p.px+=move;p.y+=dy;p.py+=dy;}
+          }
         }else if(mode==='cauterize'){
           for(const open of s.wounds||[])if(open.type==='cut'&&open.bleed>0&&open.bleed<1.05)open.bleed*=n;
         }else if(mode==='shardWounds'){
@@ -1044,8 +1049,29 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         return true;
       });
     }
+    const secondaryFX=mkFx((q,dt)=>{
+      if(dt<=0)return;
+      return inBody(q.o.bd,()=>{
+        if(!sigAlive(q.o)||q.age>=q.dur)return true;
+        const s=q.o.seg,local=[s.a,s.b],feet=[];
+        for(const sg of segs)if(sg.connected&&!sg.gone&&sg.kind==='foot')feet.push(sg.a,sg.b);
+        const motor=(scale,dur)=>{
+          const prior=secondaryMotor.get(s);
+          secondaryMotor.set(s,{scale:Math.min(prior&&prior.until>T?prior.scale:1,scale),until:Math.max(prior&&prior.until>T?prior.until:T,T+dur)});
+        };
+        return window.BL_POWER_SECONDARY_STEP(q,{V,points:P,local,feet,motor},T,dt);
+      });
+    },(c,q)=>{
+      const p=locate(q.o);if(!p||q.age>=q.dur)return;
+      const a=clampv((q.dur-q.age)*1.6,0,1)*.55,phase=(q.age/q.interval)%1,r=5+phase*3;
+      c.save();c.globalAlpha=a;c.lineWidth=.8;c.strokeStyle=({thermal:'#efb17d',fatigue:'#d6c3a2',compression:'#bca6d5',guard:'#d1a5a7',balance:'#e6d5b3',orientation:'#b6d6e8',recoil:'#e4c7b2',shock:'#c8dcff',slip:'#8ad6e8'})[q.kind];
+      // Small status cue at the actual affected part; avoid a second large impact burst.
+      for(const d of [-1,1]){c.beginPath();c.moveTo(p.x+d*r,p.y-3);c.lineTo(p.x+d*(r+2),p.y);c.lineTo(p.x+d*r,p.y+3);c.stroke();}
+      c.restore();
+    });
+    secondaryCast=(key,o)=>window.BL_POWER_SECONDARY_ADD(secondaryFX,key,o,48);
     canonShared={damage:signatureDamage,element};
-    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0, impactFeedback:(key,o,point)=>feedbackCast?.(key,o,point), lite:()=>OPT.quality==='low'||OPT.perf==='weak' });
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0, impactFeedback:(key,o,point)=>feedbackCast?.(key,o,point), secondaryContact:(key,o)=>secondaryCast?.(key,o), lite:()=>OPT.quality==='low'||OPT.perf==='weak' });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
     const motor = new WeakMap();
@@ -1468,7 +1494,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(op==='acid')out.sort((a,b)=>(a.d-(['chest','abd'].includes(a.seg.kind)?1.7:0))-(b.d-(['chest','abd'].includes(b.seg.kind)?1.7:0)));
         return out;
       },
-      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, environment:environmentCast, afterContact, impactFeedback:(q,o,point)=>feedbackCast(q.key,o,point), lite:()=>OPT.quality==='low'||OPT.perf==='weak',
+      findPick:findCanonPick, pose:poseCanon, action:applyCanon, swap:swapCanon,corrodeWorld, environment:environmentCast, afterContact, impactFeedback:(q,o,point)=>feedbackCast(q.key,o,point), secondaryContact:(q,o)=>secondaryCast?.(q.key,o), lite:()=>OPT.quality==='low'||OPT.perf==='weak',
       gravity:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       worldImpact:q=>window.BL_CANON_WORLD(q,PROPS,damageWorldProp),
       report:s=>say(s,'info'),sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}},floor:()=>0

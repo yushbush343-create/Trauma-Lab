@@ -61,8 +61,14 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Live target resolution for delayed rebounds, releases and slams.~~
 - [x] ~~Focused timing, expiry, contact isolation and Canon barrage callback checks passed.~~
 
+- [x] ~~Impact synchronization commit bf72b57 passed Actions run 49132263502.~~
+- [x] ~~All 61 native secondary policies reviewed; 43 active consequences, 18 preserved existing/utility policies.~~
+- [x] ~~Nine native secondary families with bounded pulse timing, actual Verlet/motor/vital state changes and small status cues.~~
+- [x] ~~Shared rigid blink translation near ceiling; no per-point vertical distortion.~~
+- [x] ~~Focused simulation tests and both real installer callback checks passed.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for the impact timing commit.
+- [ ] Full Actions regression suite and APK build for the secondary consequences commit.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -482,3 +488,71 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | ~~bloodbending~~ | seal; tick |
 | ~~force_lightning~~ | electric; taser |
 | ~~acid_spit~~ | water; splash |
+
+- 2026-12-14: Added nonstacking secondary effects after accepted body contact, separate from existing sustained controls. Local motor reductions expire, actual position-history adjustments are bounded, and pain/rise/flinch use existing vital state. Utility and dedicated controls retain their existing mechanics. Full Android build and device inspection pending.
+
+## Native secondary-effect ledger
+
+| Power ID | Secondary policy |
+| --- | --- |
+| ~~meteor_palm~~ | thermal; 3.2s; pulse 0.45s |
+| ~~eight_gates~~ | fatigue; 2.7s; pulse 0.3s |
+| ~~folding_sky~~ | compression; 2.4s; pulse 0.32s |
+| ~~shadow_relay~~ | balance; 1.8s; pulse 0.26s |
+| ~~ember_forms~~ | thermal; 3.8s; pulse 0.55s |
+| ~~panel_break~~ | guard; 2.8s; pulse 0.4s |
+| ~~roulette_mark~~ | balance; 3.1s; pulse 0.32s |
+| ~~transmute_grid~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~orbit_fist~~ | fatigue; 2.6s; pulse 0.27s |
+| ~~silent_decree~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~force_brake~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~mirror_hall~~ | orientation; 2.2s; pulse 0.3s |
+| ~~kaiju_crown~~ | thermal; 4.5s; pulse 0.5s |
+| ~~wizard_return~~ | shock; 2s; pulse 0.34s |
+| ~~inversion_lane~~ | orientation; 1.5s; pulse 0.26s |
+| ~~painted_tunnel~~ | balance; 1.4s; pulse 0.24s |
+| ~~rubber_receipt~~ | recoil; 1.8s; pulse 0.28s |
+| ~~pocket_piano~~ | compression; 3.2s; pulse 0.38s |
+| ~~kitchen_comet~~ | balance; 2s; pulse 0.28s |
+| ~~comic_mute~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~portal_pinch~~ | orientation; 1s; pulse 0.25s |
+| ~~savepoint~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~rail_dash~~ | balance; 2.4s; pulse 0.3s |
+| ~~hex_notes~~ | fatigue; 2.2s; pulse 0.33s |
+| ~~pixel_stack~~ | compression; 2.6s; pulse 0.35s |
+| ~~redline_vault~~ | shock; 1.5s; pulse 0.28s |
+| ~~prism_construct~~ | compression; 1.3s; pulse 0.32s |
+| ~~magnet_yoke~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~elastic_rebound~~ | recoil; 2.1s; pulse 0.32s |
+| ~~thunder_caption~~ | shock; 3.4s; pulse 0.42s |
+| ~~ornithopter_wake~~ | balance; 2.5s; pulse 0.34s |
+| ~~borrowed_name~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~clockwork_hour~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~farshore_gate~~ | orientation; 1.18s; pulse 0.29s |
+| ~~paper_constellation~~ | guard; 2.1s; pulse 0.42s |
+| ~~foxfire_parade~~ | thermal; 4s; pulse 0.72s |
+| ~~moon_rabbit~~ | compression; 2.5s; pulse 0.34s |
+| ~~bell_of_tides~~ | slip; 5.5s; pulse 0.38s |
+| ~~bargain_thread~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~glass_dragon~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~amaterasu~~ | thermal; 4.6s; pulse 0.7s |
+| ~~rasenshuriken~~ | guard; 3.3s; pulse 0.45s |
+| ~~chidori~~ | shock; 2.8s; pulse 0.36s |
+| ~~sand_coffin~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~planetary_devastation~~ | balance; 3.5s; pulse 0.4s |
+| ~~gum_gum_gatling~~ | fatigue; 3.2s; pulse 0.3s |
+| ~~shambles~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~slave_arrow~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~destructo_disc~~ | guard; 2.9s; pulse 0.5s |
+| ~~special_beam_cannon~~ | guard; 3.8s; pulse 0.54s |
+| ~~spirit_bomb~~ | balance; 4s; pulse 0.38s |
+| ~~hollow_purple~~ | compression; 3.4s; pulse 0.4s |
+| ~~dismantle~~ | guard; 2.7s; pulse 0.46s |
+| ~~malevolent_shrine~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~unlimited_void~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~star_finger~~ | guard; 1.9s; pulse 0.38s |
+| ~~emerald_splash~~ | guard; 2.2s; pulse 0.4s |
+| ~~ice_ball~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~bloodbending~~ | Preserve dedicated mechanic; no arbitrary extra status |
+| ~~force_lightning~~ | shock; 3.2s; pulse 0.38s |
+| ~~acid_spit~~ | Preserve dedicated mechanic; no arbitrary extra status |

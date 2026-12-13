@@ -192,11 +192,50 @@ window.BL_POWER_FEEDBACK_DRAW=function(c,q,lite){
   }
   c.restore();return true;
 };
+// Bounded, nonstacking body consequences. Existing sustained controls remain authoritative.
+window.BL_POWER_SECONDARY=Object.freeze({"meteor_palm":["thermal",3.2,0.72,0.45],"eight_gates":["fatigue",2.7,0.82,0.3],"folding_sky":["compression",2.4,0.68,0.32],"shadow_relay":["balance",1.8,0.62,0.26],"ember_forms":["thermal",3.8,0.62,0.55],"panel_break":["guard",2.8,0.66,0.4],"roulette_mark":["balance",3.1,0.82,0.32],"transmute_grid":null,"orbit_fist":["fatigue",2.6,0.78,0.27],"silent_decree":null,"force_brake":null,"mirror_hall":["orientation",2.2,0.73,0.3],"kaiju_crown":["thermal",4.5,0.88,0.5],"wizard_return":["shock",2,0.57,0.34],"inversion_lane":["orientation",1.5,0.58,0.26],"painted_tunnel":["balance",1.4,0.52,0.24],"rubber_receipt":["recoil",1.8,0.58,0.28],"pocket_piano":["compression",3.2,0.88,0.38],"kitchen_comet":["balance",2,0.65,0.28],"comic_mute":null,"portal_pinch":["orientation",1,0.45,0.25],"savepoint":null,"rail_dash":["balance",2.4,0.76,0.3],"hex_notes":["fatigue",2.2,0.64,0.33],"pixel_stack":["compression",2.6,0.77,0.35],"redline_vault":["shock",1.5,0.55,0.28],"prism_construct":["compression",1.3,0.5,0.32],"magnet_yoke":null,"elastic_rebound":["recoil",2.1,0.7,0.32],"thunder_caption":["shock",3.4,0.85,0.42],"ornithopter_wake":["balance",2.5,0.72,0.34],"borrowed_name":null,"clockwork_hour":null,"farshore_gate":["orientation",1.18,0.44,0.29],"paper_constellation":["guard",2.1,0.43,0.42],"foxfire_parade":["thermal",4,0.5,0.72],"moon_rabbit":["compression",2.5,0.75,0.34],"bell_of_tides":["slip",5.5,0.76,0.38],"bargain_thread":null,"glass_dragon":null,"amaterasu":["thermal",4.6,0.92,0.7],"rasenshuriken":["guard",3.3,0.85,0.45],"chidori":["shock",2.8,0.84,0.36],"sand_coffin":null,"planetary_devastation":["balance",3.5,0.86,0.4],"gum_gum_gatling":["fatigue",3.2,0.84,0.3],"shambles":null,"slave_arrow":null,"destructo_disc":["guard",2.9,0.7,0.5],"special_beam_cannon":["guard",3.8,0.85,0.54],"spirit_bomb":["balance",4,0.96,0.38],"hollow_purple":["compression",3.4,0.9,0.4],"dismantle":["guard",2.7,0.74,0.46],"malevolent_shrine":null,"unlimited_void":null,"star_finger":["guard",1.9,0.57,0.38],"emerald_splash":["guard",2.2,0.56,0.4],"ice_ball":null,"bloodbending":null,"force_lightning":["shock",3.2,0.88,0.38],"acid_spit":null});
+window.BL_POWER_SECONDARY_ADD=function(list,key,o,cap=48){
+  const spec=window.BL_POWER_SECONDARY[key];if(!spec||!o?.bd||!o.seg)return null;
+  const [kind,dur,power,interval]=spec;
+  const active=list.find(r=>r.key===key&&r.o.bd===o.bd&&r.o.seg===o.seg&&r.age<r.dur);
+  if(active){active.dur=Math.max(active.dur,active.age+dur);return active;}
+  if(list.length>=cap)list.shift();
+  const r={key,o,kind,dur,power,interval,next:.10,age:0,tick:0};list.push(r);return r;
+};
+// Simulation operates on engine Verlet points and existing vital state, not a cosmetic status counter.
+window.BL_POWER_SECONDARY_STEP=function(q,b,time,dt){
+  if(!b||!b.V||q.age>=q.dur)return true;
+  if(!(dt>0)||q.age<q.next)return false;
+  q.next=q.age+q.interval;const tick=q.tick++,V=b.V,k=q.power*Math.max(.18,1-q.age/q.dur);
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=v=>Number.isFinite(v)?v:0;
+  const pain=n=>{V.pain=clamp(finite(V.pain)+n*k,0,100);};
+  const rise=(cap,delay)=>{V.rise=Math.min(finite(V.rise),cap);V.riseCD=Math.max(finite(V.riseCD),time+Math.min(delay,q.dur-q.age));};
+  const local=b.local||[],feet=b.feet||[],points=b.points||[];
+  const motion=(ids,xscale,yscale,dx=0,dy=0)=>{
+    for(const i of new Set(ids)){const p=points[i];if(!p||p.gone||![p.x,p.y,p.px,p.py].every(Number.isFinite))continue;
+      p.px=p.x-clamp((p.x-p.px)*xscale+dx,-1.6,1.6);
+      p.py=p.y-clamp((p.y-p.py)*yscale+dy,-1.6,1.6);
+    }
+  };
+  const motor=(scale)=>b.motor?.(Math.max(.32,1-scale*k),Math.min(q.interval+.045,q.dur-q.age));
+  switch(q.kind){
+    case 'thermal':pain(.9);motor(.32);break;
+    case 'fatigue':pain(.45);motor(.57);rise(.72,.19);break;
+    case 'compression':pain(.65);motor(.48);motion(local,1-.27*k,1-.40*k);break;
+    case 'guard':pain(.75);motor(.38);motion(local,1-.16*k,1-.16*k);break;
+    case 'balance':rise(Math.max(.20,1-.75*k),.26);motion(feet,1-.17*k,1,.10*k*(tick%2?1:-1),0);break;
+    case 'orientation':rise(.80,.16);motion(local,1-.30*k,1-.20*k,.10*k*(tick%2?1:-1),0);break;
+    case 'recoil':motion(local,1,1,.22*k*(tick%2?1:-1),-.06*k);V.flinch=Math.max(finite(V.flinch),.18*k);break;
+    case 'shock':motor(.58);motion(local,1-.22*k,1-.22*k,.24*k*(tick%2?1:-1),-.13*k);V.flinch=Math.max(finite(V.flinch),.44*k);break;
+    case 'slip':rise(.68,.22);motion(feet,1+.25*k,1,.12*k*(tick%2?1:-1),0);break;
+  }
+  return false;
+};
 // Per-move cadence and per-body hit budget. null is duration-bound, not an unbounded effect list.
 window.BL_CANON_NATIVE=Object.freeze({"amaterasu":{"limit":null,"interval":0.52},"rasenshuriken":{"limit":11,"interval":0.105},"chidori":{"limit":1,"interval":0.12},"sand_coffin":{"limit":1,"interval":0.1},"planetary_devastation":{"limit":null,"interval":0.18},"gum_gum_gatling":{"limit":12,"interval":0.097},"shambles":{"limit":1,"interval":9},"slave_arrow":{"limit":1,"interval":0.1},"destructo_disc":{"limit":1,"interval":0.12},"special_beam_cannon":{"limit":1,"interval":0.12},"spirit_bomb":{"limit":1,"interval":0.12},"hollow_purple":{"limit":1,"interval":0.12},"dismantle":{"limit":1,"interval":0.1},"malevolent_shrine":{"limit":null,"interval":0.34},"unlimited_void":{"limit":null,"interval":0.3},"star_finger":{"limit":1,"interval":0.1},"emerald_splash":{"limit":8,"interval":0.14},"ice_ball":{"limit":1,"interval":0.1},"bloodbending":{"limit":null,"interval":0.105},"force_lightning":{"limit":null,"interval":0.21},"acid_spit":{"limit":null,"interval":0.29}});
 // Unrenamed fictional moves, adapted to Bloody Lab's tap controls.
 // Original vector drawings and native simulation; no imported show/game assets.
-window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,environment,afterContact,impactFeedback,report,sound,floor,lite}) => {
+window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,environment,afterContact,impactFeedback,secondaryContact,report,sound,floor,lite}) => {
   const CONTROL_SECONDS=window.BL_SIGNATURES?.EXTENDED_CONTROL_SECONDS??14;
   const directControl=new Set(['sand','stone','ice','blood']),domainControl=new Set(['shrine','void']);
   const raw=[
@@ -480,6 +519,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
       const effect=action(o,op,count,q);
       if(effect){
         q.perBody.set(body,count+1);hits++;
+        if(count===0)secondaryContact?.(q,o);
         afterContact?.(q,o);
         if(op==='void'){q.controlled??=new Set();q.controlled.add(o.bd||o.seg);}
         if(!q.hit)q.hit=pose(o,fullRig);

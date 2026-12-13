@@ -277,3 +277,34 @@ test('native feedback callback fires for all accepted barrage strikes and never 
   assert.equal(hits.length,reject?0:12);assert.ok(hits.every((v,i)=>v===i));
  }
 });
+
+test('61 secondary policies are explicit, nonstacking and affect real simulated body state',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const P=window.BL_POWER_SECONDARY,add=window.BL_POWER_SECONDARY_ADD,step=window.BL_POWER_SECONDARY_STEP;
+ assert.equal(Object.keys(P).length,61);
+ for(const [key,v] of Object.entries(P)){
+  const list=[],o={bd:{},seg:{}},q=add(list,key,o);
+  if(!v){assert.equal(q,null,key);continue;}
+  assert.ok(q&&q.dur>0&&q.dur<=5.5,key);
+  const other={bd:{},seg:{}};
+  assert.equal(add(list,key,o),q,key);assert.equal(list.length,1);
+  assert.ok(add(list,key,other)!==q);assert.equal(list.length,2);
+  const body={V:{pain:0,rise:1,fear:0,flinch:0},points:[{x:0,y:-6,px:-1,py:-6},{x:8,y:-10,px:7,py:-9}],local:[0],feet:[0],motor:()=>{}};
+  q.age=.12;assert.equal(step(q,body,1,.025),false);
+  assert.ok(body.V.pain>0||body.V.rise<1||body.V.flinch>0||body.points[0].px!==-1||body.points[0].py!==-6,key);
+  const before=JSON.stringify(body);q.age=q.dur;assert.equal(step(q,body,2,.025),true);assert.equal(JSON.stringify(body),before,key);
+ }
+ for(const key of ['silent_decree','borrowed_name','savepoint','comic_mute','force_brake','sand_coffin','slave_arrow','unlimited_void','ice_ball','bloodbending','acid_spit','shambles'])assert.equal(P[key],null,key);
+ const list=[],o={bd:{},seg:{}},s=add(list,'chidori',o),b={V:{rise:1,pain:0},points:[{x:0,y:-8,px:0,py:-8}],local:[0],feet:[],motor:()=>{}};
+ s.age=.1;step(s,b,1,.025);const first=JSON.stringify(b);step(s,b,1.01,.025);assert.equal(JSON.stringify(b),first);
+ const cap=[];for(let i=0;i<80;i++)add(cap,'meteor_palm',{bd:{},seg:{}},8);assert.equal(cap.length,8);
+});
+test('secondary callback fires once per accepted native body contact, not rejected hits or repeated ticks',()=>{
+ for(const reject of [false,true]){
+  const window={},LIST=[],FX=[],calls=[];let step;
+  const a={bd:{},seg:{},x:0,y:-110};vm.runInNewContext(read('tools/blcanon.js'),{window});
+  window.BL_INSTALL_CANON({LIST,mkFx(s){step=s;return FX},targets:()=>[a],pose:o=>o,action:()=>!reject,secondaryContact:(q,o)=>calls.push([q.key,o]),report(){},sound(){},floor:()=>0});
+  LIST.find(p=>p.id==='canon_gum_gum_gatling').cast(0,-110);for(let i=0;i<70;i++){FX[0].age+=.025;step(FX[0],.025);}
+  assert.equal(calls.length,reject?0:1);
+ }
+});

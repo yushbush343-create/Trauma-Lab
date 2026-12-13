@@ -79,3 +79,7 @@ All 61 moves have explicit environmental stage schedules, including empty schedu
 ## Native impact synchronization
 
 Fifteen Signature finishing operations now dispatch at authored later contact-relative times using the existing operation values. Delayed actions re-resolve live target coordinates and execute at most once. All 61 moves have explicit accepted-hit feedback profiles, including repeat cadence, audio, visual pulse and reduced-motion-aware shake. Feedback is bounded at 48 records and utility/control moves do not add shake. Tests exercise timing, confirmed repeated Canon dispatch and finite visual geometry. No device verification claimed.
+
+## Native secondary consequences
+
+61 entries are explicitly classified. Active effects use nine bounded native response families: thermal sensitivity, fatigue, compression, guarding, balance, orientation, recoil, electrical coordination interruption and slipping. Consequences update existing vital state, selected Verlet points or temporary motor scaling; they do not create additional wound records. The same key/segment refreshes rather than stacking, the list is resettable and bounded at 48, and first accepted contacts alone dispatch. Existing 14-second sustained controls, utilities and dedicated corrosion/frost programs are not extended. Focused tests cover real simulated state changes and dispatch; actual Android device behavior is unverified.

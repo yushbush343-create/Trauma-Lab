@@ -78,11 +78,15 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 
 - [x] ~~Shared loop fixes and tests passed Actions run 49134679378 (build #84).~~
 - [x] ~~Overlapping effect records isolate canvas state; one failed draw no longer skips later siblings.~~
-- [x] ~~Shared cosmetic particle budget now covers direct emitters at update and render; 300 low/weak, 900 normal. Gameplay records unchanged.~~
+- [x] ~~Shared cosmetic particle budget originally covered direct emitters at update and render; automatic low/weak budget superseded by opt-in switch below.~~
 - [x] ~~Focused extracted-source checks reproduced failures on baseline and passed after patch; source syntax parsed.~~
 
+- [x] ~~Native Options > Display: Power particle optimization switch, off by default; saved and reset through existing settings.~~
+- [x] ~~When enabled, limit shared cosmetic power particles to 300 at update/draw; when disabled, restore previous emitter behavior and original puff-only 900 safety ceiling.~~
+- [x] ~~Focused extracted-source checks: default off, enable/disable, native switch registration, save/reload/reset and idempotent patch anchors.~~
+
 ## Pending / not verified
-- [ ] Full Actions regression suite and APK build for overlapping effect isolation and particle budget.
+- [ ] Full Actions regression suite and APK build for opt-in particle optimization and native settings switch.
 - [ ] On-device visual comparison, frame pacing, reset, overlapping powers and low-quality mode.
 - [ ] Individual visual and native-mechanic audit of all 61 powers; do not equate source coverage with final quality.
 - [ ] Next: device-based full-catalog outcome audit, including real anatomy, physics, resets and overlapping status effects. Confirm native outcome before marking a mechanic complete.
@@ -576,3 +580,5 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - 2026-12-14: Shared loop fixes 467fadc and regression tests 69d58e5. No damage values, cast durations or elemental category membership changed. Local extracted-loop tests passed (2/2); full CI and on-device checks still pending. Direct checkout unavailable due to runtime DNS, so edits were made via the GitHub connector.
 
 - 2026-12-14: Overlap and mobile cosmetic budget pass, source commit 6e7d9a6; persistent regression tests 9a6be48. Verified extracted real source in JS isolate: sibling rendering, low and normal particle caps, weak-device override. Budget values are a design choice, not device benchmark results; no new damage mechanics or durations. Full CI and physical Android testing pending. Canvas wrapper isolation assumes individual renderers balance any internal save/restore calls.
+
+- 2026-12-14: User requested performance optimization be optional in Settings rather than permanent. Replaced automatic shared particle budget with an explicit boolean powerParticleOpt, default false (415d7a1). Native Options switch, persistence and reset registration via guarded idempotent build patch (c2a9e16); regression tests 96195e8. Enabled limit 300 is independent of graphics presets. Disabled preserves original puff-only 900 ceiling, no new frame-wide trimming. Existing graphics quality settings, gameplay damage, physics, duration, and renderer correctness fixes unchanged. Focused source and native settings contract checks passed; complete Android build and on-device UI verification pending.

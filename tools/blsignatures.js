@@ -141,7 +141,32 @@ window.BL_SIGNATURES = (() => {
   function layeredWrap(c,x,y,r,t,p,a,material){
     const cy=y+Math.sin(t*1.1)*1.4;
     const [d,m,h]=p;
-    if(material==='stone'||material==='frost'||material==='metal'){
+    if(material==='frost'){
+      // Interlocking crystalline plates, a translucent shell and slow ice growth.
+      const grow=.68+.32*clamp(t/7),sz=r*grow;
+      shape(c,[[x-sz*.65,cy-sz*.83],[x+sz*.25,cy-sz],[x+sz*.74,cy-sz*.42],[x+sz*.65,cy+sz*.74],[x-sz*.27,cy+sz],[x-sz*.83,cy+sz*.23]],shaded(c,x-sz,cy-sz,sz*2,sz*2,p),a*.51);
+      for(let i=0;i<7;i++){const g=i*tau/7,px=x+Math.cos(g)*sz*.60,py=cy+Math.sin(g)*sz*.72;
+        facet(c,px,py,sz*(.60+i%3*.18),g-.35,p,a*.92);
+        if(i%2===0)line(c,[[px,py],[x+(px-x)*.36,cy+(py-cy)*.36],[x,cy]],h,.8,a*.71);
+      }return;
+    }
+    if(material==='stasis'){
+      // Tight angular distortion planes instead of generic orbiting rings.
+      for(let i=0;i<4;i++){const g=i*pi*.5,rr=r*(.80+.035*Math.sin(t*3+i));
+        const u=pc(x,cy,rr,g),v=pc(x,cy,rr,g+pi*.5),w=pc(x,cy,rr*.55,g+pi*.25);
+        shape(c,[u,v,w],m,a*.13);line(c,[u,w,v],d,3.3,a*.68);line(c,[u,w,v],h,1.0,a*.82);
+      }
+      for(let i=0;i<3;i++)line(c,[[x-r*.52,cy+(i-1)*7],[x+r*.52,cy+(i-1)*7]],h,.7,a*.46);
+      return;
+    }
+    if(material==='runes'){
+      // Fixed name seal with letter-like strokes and a braided border.
+      rim(c,x,cy,r*.83,d,4,a,.94);rim(c,x,cy,r*.83,h,1.1,a,.94);
+      for(let i=0;i<6;i++){const g=i*tau/6, [u,v]=pc(x,cy,r*.61,g);
+        from(c,u,v,g+pi*.5,()=>{line(c,[[-3,3],[-3,-3],[0,0],[3,-3],[3,3]],m,1.8,a);line(c,[[-3,3],[-3,-3],[0,0],[3,-3],[3,3]],h,.65,a);});
+      }return;
+    }
+    if(material==='stone'||material==='metal'){
       const sides=material==='metal'?4:material==='stone'?6:7;
       for(let i=0;i<sides;i++){
         const g=2*pi*i/sides+t*.09,px=x+r*.56*Math.cos(g),py=cy+r*.65*Math.sin(g);
@@ -281,38 +306,54 @@ window.BL_SIGNATURES = (() => {
         for(let i=0;i<7;i++){const g=i*2.3999,px=x+Math.cos(g)*r*(.45+u),py=Math.min(0,y+Math.sin(g)*r*.56+u*u*r*1.8);facet(c,px,py,(2.5+5*rnd(i))*(1-u*.55),g+t*.4,[dark,mid,hot],a*.85);}break;
       case 'arc':
         for(let i=0;i<3;i++){const g=i*tau/3+t*.8,rr=r*(.55+.25*Math.sin(t*7+i));const p0=curve(7,v=>pc(x,y,rr*v,g+Math.sin(v*16+i+t*9)*.24));line(c,p0,mid,2.1,a*.52);line(c,p0,hot,.7,a*.85);}break;
-      case 'wind':case 'water':
+      case 'water':
+        // Clear rivulets flow downward, collect into droplets and splash near the feet.
+        for(let i=0;i<5;i++){const z=(t*.68+i*.19)%1,px=x+(i-2)*r*.28,py=min(0,y+z*(r+22));
+          const path=curve(9,v=>[px+Math.sin(v*pi*2+i)*2,lerp(y,py,v)]);
+          line(c,path,dark,2.7,a*.49);line(c,path,hot,.85,a*(1-z*.65));
+          disk(c,px,py,1.6,mid,a*(1-z*.45),1.6);
+        }break;
+      case 'wind':
         for(let i=0;i<3;i++){const z=(t*.54+i/3)%1;line(c,curve(14,v=>[x+(v-.5)*r*(1.2+z),y+z*r*.64+Math.sin(v*tau+i)*r*.17]),i%2?mid:hot,1.4,a*(1-z)*.77);}break;
       case 'elastic':case 'thread':
         for(let i=0;i<3;i++)line(c,curve(14,v=>[x+(v-.5)*r*1.6,y+(i-1)*4+Math.sin(v*tau*2-t*8)*r*.17*(1-u)]),i%2?mid:hot,1.2,a*.73);break;
       case 'ink':
         for(let i=0;i<6;i++)disk(c,x+(rnd(i)-.5)*r*1.6,y+(rnd(i+6)-.5)*r*.7,1+rnd(i)*3,dark,a*(1-u),.45);break;
       case 'frost':
-        for(let i=0;i<6;i++){const g=i*tau/6,[px,py]=pc(x,y,r*.62,g);facet(c,px,py,4+3*rnd(i),g,[dark,mid,hot],a);}break;
+        for(let i=0;i<6;i++){const g=i*tau/6,[px,py]=pc(x,y,r*.62,g);facet(c,px,py,(4+3*rnd(i))*(1-u*.65),g,[dark,mid,hot],a);
+          const z=(t*.42+i*.16)%1;disk(c,px,min(0,py+z*18),.8+z*.8,hot,a*(1-z),1.8);
+        }break;
       case 'restore':case 'seal':case 'clock':case 'aperture':case 'beat':
         for(let i=0;i<3;i++){const z=(t*.65+i/3)%1;rim(c,x,y,r*(.48+z*.73),i%2?mid:hot,.85,a*(1-z)*.68,d.finish==='aperture'?1.35:.63,t*.3);}break;
       default:
         for(let i=0;i<4;i++){const z=(t*.9+i*.21)%1,g=i*pi*.5;line(c,[pc(x,y,r*z,g-.22),pc(x,y,r*(z+.45),g),pc(x,y,r*z,g+.22)],i%2?mid:hot,1.4,a*(1-z));}
     }
   }
-  const draw=(c,key,q)=>{
-    const {x,y,age:t}=q,d=data[key];if(!d||t<0)return;const h=q.hit;
-    const tHit=h?.age ?? q.contact;
-    const locked=h && d.duration && t>=tHit && t<=tHit+d.duration;
-    if(t>1.68){
-      if(locked){
-        const pt=q.target||h;
-        c.save();c.lineJoin='round';c.lineCap='round';
-        const a=.86*clamp((tHit+d.duration-t)*4);
-        layeredWrap(c,pt.x,pt.y,d.radius,t,palettes[d.material],a,d.material);
-        c.restore();
-      }else if(h&&key==='force_brake'&&t>tHit+d.duration&&t<tHit+d.duration+.52){
-        const q1=(t-tHit-d.duration)/.52, a=clamp(1-q1), pt=q.target||h;
-        c.save();c.lineCap='round';
-        for(let i=0;i<3;i++)line(c,curve(13,p=>[pt.x+q1*p*52,pt.y+(i-1)*6+p*5*Math.sin(p*pi)]),i===1?pale:blue,2.3-i*.6,a);
-        c.restore();
+  // One cast animation, independent live material layers for each confirmed body.
+  function paintContact(c,key,d,hit,pt,t,tHit){
+    const elapsed=t-tHit;if(elapsed<0||elapsed>d.duration+d.aftermath)return;
+    c.save();c.lineJoin='round';c.lineCap='round';
+    if(d.duration&&elapsed<d.duration){
+      const a=.86*clamp(elapsed*9+.15)*clamp((d.duration-elapsed)*4);
+      layeredWrap(c,pt.x,pt.y,d.radius,elapsed,palettes[d.material],a,d.material);
+    }else{
+      const after=elapsed-d.duration;
+      if(key==='force_brake'&&after<.52){
+        const u=clamp(after/.52);
+        for(let i=0;i<3;i++)line(c,curve(13,p=>[pt.x+u*p*52,pt.y+(i-1)*6+p*5*Math.sin(p*pi)]),i===1?pale:blue,2.3-i*.6,1-u);
       }
-      if(h&&!locked&&t<tHit+d.duration+d.aftermath){const pt=q.target||h,elapsed=t-tHit-d.duration;c.save();residue(c,d,pt.x,pt.y,elapsed,.75*clamp(1-elapsed/d.aftermath));c.restore();}
+      if(!d.duration&&after<.96)contactArt(c,d,pt.x,pt.y,after,clamp((.96-after)*3.5));
+      residue(c,d,pt.x,pt.y,after,.75*clamp(1-after/d.aftermath));
+    }
+    c.restore();
+  }
+  const draw=(c,key,q)=>{
+    const {x,y,age:t}=q,d=data[key];if(!d||t<0)return;
+    const contacts=q.contacts??(q.hit?[{hit:q.hit,target:q.target||q.hit}]:[]);
+    const h=contacts[0]?.hit;
+    const paint=()=>{for(const {hit,target} of contacts)if(hit&&target)paintContact(c,key,d,hit,target,t,hit.age??q.contact);};
+    if(t>1.68){
+      paint();
       return;
     }
     const I=clamp((t-q.contact)*2.45),pre=smooth(t/max(.15,q.contact)), env=clamp(t*13)*clamp((1.68-t)*2.75);
@@ -587,19 +628,15 @@ window.BL_SIGNATURES = (() => {
         if(t>.20&&t<.95){const z=clamp((t-.20)/.65);for(let i=0;i<13;i++){const v=(z+i*.077)%1,xx=px+13+v*82,yy=py+(i-6)*v*6;facet(c,xx,yy,2.4+4*rnd(i),.15+i*.17,palettes.frost,a*(1-v*.8));line(c,[[xx-12,yy-v*2],[xx,yy]],cyan,1.2,a*(1-v));}}
         if(after)noise(c,hx,hy,19+56*after,white,a*(1-after),t,18);break;}
     }
-    if(h && t>=tHit){
-      const pt=q.target||h;
-      if(locked)layeredWrap(c,pt.x,pt.y,d.radius,t,palettes[d.material],a*.81,d.material);
-      else {contactArt(c,d,pt.x,pt.y,t-tHit,a*clamp((.96-(t-tHit))*3.5));residue(c,d,pt.x,pt.y,t-tHit,.72*clamp(1-(t-tHit)/d.aftermath));}
-    }
     c.restore();
+    paint();
   };
   function headProgress(t,contact){return smooth((t-contact*.48)/(.35+contact*.48));}
   function narrowBubble(c,x,y,r,k,a){rim(c,x,y,r,k,1.4,a*.86,1.21);rim(c,x,y,r*.73,white,1.2,a*.56,1.13);}
   function sinBeat(x){return .5+.5*Math.cos(x*tau*3.4);}
   function sand(){return '#d6b384';}
   function aColor(i){return i%2?'#dba474':'#baa57c';}
-  function hit(api,key,k,o){
+  function hit(api,key,k,o,age=k.contact??0){
     const d=data[key];
     if(!d)return false;
     const body=o.bd||o.seg;
@@ -608,7 +645,11 @@ window.BL_SIGNATURES = (() => {
     k.signatureHits.add(body);
     let applied=false;
     for(const [mode,value] of d.ops)if(api.damage(o,mode,value,k))applied=true;
-    if(applied){k.hit={x:o.x,y:o.y};k.signatureTarget=o;}
+    if(applied){
+      const hit={x:o.x,y:o.y,age};
+      k.signatureContacts??=new Map();k.signatureContacts.set(body,{hit,target:o});
+      k.hit=hit;k.signatureTarget=o;
+    }
     else k.signatureHits.delete(body);
     return applied;
   }

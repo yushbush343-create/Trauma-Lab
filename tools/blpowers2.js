@@ -271,7 +271,10 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   }
   function draw(c,q){
     if(q.controller){
-      if(signatures)signatures.draw(c,q.spec.key,{x:q.x,y:q.y,age:q.age,contact:q.contact,hit:q.spec.castState.hit,target:q.spec.castState.signatureTarget&&locate?.(q.spec.castState.signatureTarget)});
+      if(signatures){
+        const contacts=Array.from(q.spec.castState.signatureContacts?.values()||[],v=>({hit:v.hit,target:locate?locate(v.target):v.target})).filter(v=>v.target);
+        signatures.draw(c,q.spec.key,{x:q.x,y:q.y,age:q.age,contact:q.contact,contacts});
+      }
       return;
     }
     if( q.age<(q.delay||0))return;
@@ -305,12 +308,12 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     .51,.28,.47,.19,.26, .65,.17,.53,.41,.28, .42,.34,.55,.21,.69,
     .24,.48,.61,.29,.62, .25,.16,.51,.68,.50, .22,.45,.25,.32,.27,
     .31,.31,.39,.36,.47, .44,.45,.46,.32,.48];
-  function hit(spec,o,dx,dy,scale=1,primary=false) {
+  function hit(spec,o,dx,dy,scale=1,primary=false,age=spec.contact) {
     const {castState:k,mode}=spec, body=o.bd || o.seg;
     if(mode==='soft'&&k.main!=='soft')return;
     if(signatures?.data[spec.key]){
       if(!primary && mode!==k.main)return;
-      if(!signatures.hit({damage:signatureDamage},spec.key,k,o))return;
+      if(!signatures.hit({damage:signatureDamage},spec.key,k,o,age))return;
       k.confirmed.add(body);
       report(spec.name+' · '+signatures.data[spec.key].effect.toLowerCase());
       const op=signatures.data[spec.key].ops[0][0];
@@ -374,8 +377,13 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
           const anchor=k.anchor||k;
           const alongX=mode==='pull'?live.x-anchor.x:directDirection?k.dir:center?0:dx;
           const alongY=mode==='pull'?live.y-anchor.y:directDirection?-.20:center?1:dy;
-          hit(q.spec,live,alongX,alongY,1,true);
+          hit(q.spec,live,alongX,alongY,1,true,q.age);
         }
+      }
+      if(signatures?.data[q.spec.key]){
+        const d=signatures.data[q.spec.key];let end=Math.max(1.70,q.resolveEnd);
+        for(const v of k.signatureContacts?.values()||[])end=Math.max(end,v.hit.age+d.duration+d.aftermath+.06);
+        q.dur=end;
       }
       if(!q.summary&&q.age>=(q.resolveEnd??q.dur)-.05){q.summary=true;if(!k.confirmed.size)report(q.spec.name+' · no contact');}
       return;
@@ -389,7 +397,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
           let a=point(q,lerp(start,end,j/subdivisions)), b=point(q,lerp(start,end,(j+1)/subdivisions));
           for(const o of sweep(a[0],a[1],b[0],b[1],q.r,q.seen)){
             if(q.seen.has(o.seg)||reserved(q.spec,o))continue;
-            q.seen.add(o.seg); hit(q.spec,o,b[0]-a[0],b[1]-a[1]);
+            q.seen.add(o.seg); hit(q.spec,o,b[0]-a[0],b[1]-a[1],1,false,q.age);
           }
         }
         q.progress=end;
@@ -400,7 +408,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
       for(const o of segsNear(q.x,q.y,rad)){
         if(reserved(q.spec,o) || q.wave && q.seen.has(o.seg)) continue;
         if(q.wave) q.seen.add(o.seg);
-        hit(q.spec,o,o.x-q.x,o.y-q.y,q.wave || q.interval>q.life?1:.34);
+        hit(q.spec,o,o.x-q.x,o.y-q.y,q.wave || q.interval>q.life?1:.34,false,q.age);
       }
 
     }

@@ -58,3 +58,17 @@ for(const [key,d] of Object.entries(data)){
   assert.equal(depth,0,'canvas save/restore: '+key);
 }
 console.log('40 Pack 2 moves: unique materials, confirmed contact, finite Canvas, 8 sustained states, 6 native-op contracts');
+
+{
+ const a={bd:{},seg:{},x:120,y:-100},b={bd:{},seg:{},x:250,y:-100},k={contact:.4},api={damage:()=>true};
+ assert.ok(hit(api,'silent_decree',k,a,.4));assert.ok(hit(api,'silent_decree',k,b,3));
+ assert.equal(k.signatureContacts.size,2);
+ assert.equal(k.signatureContacts.get(a.bd).hit.age,.4);assert.equal(k.signatureContacts.get(b.bd).hit.age,3);
+ const contacts=Array.from(k.signatureContacts.values());points.length=0;
+ draw(ctx,'silent_decree',{x:0,y:-100,age:20,contact:.4,contacts});
+ assert.ok(points.some(([x])=>Math.abs(x-120)<45)&&points.some(([x])=>Math.abs(x-250)<45),'both contacts persist');
+ points.length=0;draw(ctx,'silent_decree',{x:0,y:-100,age:34,contact:.4,contacts});
+ assert.ok(!points.some(([x])=>Math.abs(x-120)<45)&&points.some(([x])=>Math.abs(x-250)<45),'independent contact expiry');
+ points.length=0;draw(ctx,'silent_decree',{x:0,y:-100,age:20,contact:.4,contacts:[contacts[0]]});
+ assert.ok(!points.some(([x])=>Math.abs(x-250)<45),'removed target not drawn');
+}

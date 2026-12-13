@@ -23,3 +23,7 @@ All 40 Signature moves have individually tuned impact and bounded material after
 ## Canon contact pass
 
 Missed or rejected long single-target restraints now end promptly rather than displaying a false 32-second status. Acid Spit has independently tracked, confirmed contact marks and material rivulets for up to four live targets; a surface-only cast does not fabricate a body mark. Domains discard departed targets from the active list. Focused regressions cover these behaviors; Android visual/device validation remains separate.
+
+## Signature per-contact material pass
+
+All 40 Signature moves now retain individual confirmed-contact times and live poses, rather than replacing the first hit with the last. Controller lifetimes follow actual contact and recovery; a whiff releases its controller promptly. Glass Dragon's layered frost shell and thaw, Force Brake's angular stasis planes, Borrowed Name's fixed glyph seal, and Bell of Tides' flowing droplets are newly differentiated procedural material effects. Focused checks cover per-target expiry and live pose tracking; device visuals remain unverified.

@@ -29,7 +29,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   // ---------- particles ----------
   function puff(x, y, col, cnt, spd, life, r, g) {
     for (let i = 0; i < cnt; i++) { const a = Math.random() * TAU, s = spd * (0.3 + Math.random()); PF.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: life * (0.6 + Math.random() * 0.7), r: r * (0.6 + Math.random() * 0.8), col, g: g || 0 }); }
-    if (PF.length > 900) PF.splice(0, PF.length - 900);
+    trimParticles();
   }
   const spark = (x, y, col, n) => puff(x, y, col, n || 8, 240, 0.35, 1.2, 380);
   const flare = (x, y, col, r) => PF.push({ x, y, vx: 0, vy: 0, t: 0, life: 0.22, r, col, g: 0, big: 1 });
@@ -87,20 +87,28 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     for (const f of STEPS) { try { f(dt); } catch (er) { if (fails++ < 4) err(er); } }
     gravStep();
     for (let i = TM.length - 1; i >= 0; i--) { const q = TM[i]; q.t -= dt; if (q.t <= 0) { TM.splice(i, 1); try { q.f(); } catch (er) { if (fails++ < 4) err(er); } } }
+    trimParticles();
     for (let i = PF.length - 1; i >= 0; i--) { const q = PF[i]; q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t > q.life) PF.splice(i, 1); }
   }
   function drawAll(c) {
     c.save();
     for (const f of DRAWS) { c.save(); try { f(c); } catch (er) { if (fails++ < 4) err(er); } finally { c.restore(); } }
+    trimParticles();
     c.globalCompositeOperation = 'lighter';
     for (const q of PF) { const a = 1 - q.t / q.life; c.fillStyle = rgba(q.col, (q.big ? 0.5 : 0.85) * a); c.beginPath(); c.arc(q.x, q.y, Math.max(0.1, q.r * (q.big ? 1 + 2 * (1 - a) : 0.6 + 0.4 * a)), 0, TAU); c.fill(); }
     c.restore();
+  }
+  // Only cosmetic shared particles are capped; gameplay effect records are untouched.
+  function trimParticles() {
+    const lite = typeof OPT !== 'undefined' && OPT && (OPT.quality === 'low' || OPT.perf === 'weak');
+    const limit = lite ? 300 : 900;
+    if (PF.length > limit) PF.splice(0, PF.length - limit);
   }
   // an effect list: step(q, dt) returns true to remove it; draw(c, q) paints it
   function mkFx(step, draw) {
     const L = mk();
     STEPS.push((dt) => { for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.age = (q.age || 0) + dt; let done = false; try { done = step(q, dt) === true || q.age > q.dur; } catch (er) { done = true; if (fails++ < 4) err(er); } if (done) L.splice(i, 1); } });
-    DRAWS.push((c) => { for (const q of L) draw(c, q); });
+    DRAWS.push((c) => { for (const q of L) { c.save(); try { draw(c, q); } catch (er) { if (fails++ < 4) err(er); } finally { c.restore(); } } });
     return L;
   }
   const fade = (age, dur, edge) => Math.min(1, age / (edge || 0.1), (dur - age) / (edge || 0.1));

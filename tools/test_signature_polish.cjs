@@ -12,7 +12,7 @@ const expected={
   wing:['lift','airSlam'],brass:['rewind','timeEcho'],thread:['pull','threadBind'],
   frost:['shardWounds','break','freeze','frostbite']
 };
-const sustained={transmute_grid:32,silent_decree:32,force_brake:34,magnet_yoke:36,borrowed_name:35,clockwork_hour:34,bargain_thread:33,glass_dragon:32};
+const sustained={transmute_grid:14,silent_decree:14,force_brake:14,magnet_yoke:14,borrowed_name:14,clockwork_hour:14,bargain_thread:14,glass_dragon:14};
 let strokes=0,depth=0;
 const points=[],gradient={addColorStop(){}};
 const ctx={
@@ -27,6 +27,7 @@ for(const [key,d] of Object.entries(data)){
   const body={},seg={},o={bd:body,seg,x:111,y:-113};
   const k={}, ops=[];
   assert.equal(d.duration,sustained[key]||0,key);
+  assert.equal(d.extended,Boolean(sustained[key]),key);
   assert.ok(d.aftermath>=1.4&&d.aftermath<=7.2,key);
   assert.ok(d.ref.includes(':')&&d.effect.length>20,key);
   if(expected[d.material])assert.deepEqual(Array.from(d.ops,([mode])=>mode),expected[d.material],key);
@@ -49,7 +50,7 @@ for(const [key,d] of Object.entries(data)){
   if(d.duration){
     before=strokes;points.length=0;
     draw(ctx,key,{x:95,y:-93,age:d.duration-.10,contact:.43,hit:o,target:{x:290,y:-392}});
-    assert.ok(strokes>before,'status still visible after 30 sec: '+key);
+    assert.ok(strokes>before,'status still visible near 14-second expiry: '+key);
     assert.ok(points.some(([x,y])=>Math.abs(x-290)<70&&Math.abs(y+392)<75),'follow target: '+key);
   }
   before=strokes;
@@ -65,11 +66,11 @@ console.log('40 Pack 2 moves: unique materials, confirmed contact, finite Canvas
  assert.equal(k.signatureContacts.size,2);
  assert.equal(k.signatureContacts.get(a.bd).hit.age,.4);assert.equal(k.signatureContacts.get(b.bd).hit.age,3);
  const contacts=Array.from(k.signatureContacts.values());points.length=0;
- draw(ctx,'silent_decree',{x:0,y:-100,age:20,contact:.4,contacts});
+ draw(ctx,'silent_decree',{x:0,y:-100,age:13,contact:.4,contacts});
  assert.ok(points.some(([x])=>Math.abs(x-120)<45)&&points.some(([x])=>Math.abs(x-250)<45),'both contacts persist');
- points.length=0;draw(ctx,'silent_decree',{x:0,y:-100,age:34,contact:.4,contacts});
+ points.length=0;draw(ctx,'silent_decree',{x:0,y:-100,age:16,contact:.4,contacts});
  assert.ok(!points.some(([x])=>Math.abs(x-120)<45)&&points.some(([x])=>Math.abs(x-250)<45),'independent contact expiry');
- points.length=0;draw(ctx,'silent_decree',{x:0,y:-100,age:20,contact:.4,contacts:[contacts[0]]});
+ points.length=0;draw(ctx,'silent_decree',{x:0,y:-100,age:13,contact:.4,contacts:[contacts[0]]});
  assert.ok(!points.some(([x])=>Math.abs(x-250)<45),'removed target not drawn');
 }
 

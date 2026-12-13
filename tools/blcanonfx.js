@@ -144,7 +144,7 @@ window.BL_CANON_FX = (() => {
     }
   }
   function draw(c,q){
-    const m=materials[q.key];if(!m)return false;
+    const m=materials[q.key];if(!m||q.superseded||q.cancelled)return false;
     const {x,y,age:t,at,dur,key}=q,h=q.track||q.hit;
     const hx=h?.x??x,hy=h?.y??y, impact=q.landed === true;
     const elapsed=impact?Math.max(0,t-(q.firstHit??at)):0;
@@ -208,9 +208,9 @@ window.BL_CANON_FX = (() => {
         fill(c,[[px-hw*.77,bot],[px-hw,coat+11],[px-hw*.38,coat-4],[px+hw*.4,coat-5],[px+hw*.94,coat+10],[px+hw*.71,bot]],shell,b);
         for(let i=0;i<9;i++){const yy=lerp(coat+5,bot,i/9),dd=hw*(.88-i*.028);
           ink(c,pts(11,v=>[px+(v*2-1)*dd,yy+3*Math.sin(v*TAU+i)+2*v]),i%3===0?m.dark:m.hot,i%3===0?1.7:.89,b*(i%3===0?.79:.54));}
-        for(let i=0;i<(q.lite?12:23);i++){const d=pr(i+49),s0=(t*.67+pr(i))%1,ang=t*4+i*TAU/23;
+        for(let i=0;i<(elapsed>1?(q.lite?4:8):(q.lite?12:23));i++){const d=pr(i+49),s0=(t*.67+pr(i))%1,ang=t*4+i*TAU/23;
           const [xx,yy]=p(px,lerp(coat,bot,s0),hw*(.86+d*.36),ang,.18);oval(c,xx,yy,1.2+d*1.8,.50+pr(i+9)*.58,m.hot,b*.66,ang);}
-        if(impact)smoke(c,px,Math.min(bot,coat+12),33,t,m.mid,b*.31,7);break;}
+        if(impact&&elapsed<1.1)smoke(c,px,Math.min(bot,coat+12),33,t,m.mid,b*.31*(1-elapsed/1.1),7);break;}
       case 'planetary_devastation': {
         const px=x,py=y-53, r=8+28*E(t/2.1)+15*u;
         light(c,px,py,r*2.7,m.dark,b*.81,.9);
@@ -388,7 +388,8 @@ window.BL_CANON_FX = (() => {
           smoke(c,px-23,y,33,t,m.mid,b*.23,7);
         }
         if(impact){
-          const f0=C(elapsed*8);light(c,hx,hy,62,m.mid,b*.39,.7);rigGlaze(c,h,m,b*f0,t,'ice');
+          const f0=C(elapsed*8),thaw=C((t-dur+.8)/.8);light(c,hx,hy,62,m.mid,b*.39*(1-thaw),.7);rigGlaze(c,h,m,b*f0*(1-thaw*.6),t,'ice');
+          if(thaw>0)for(let j=0;j<6;j++){const v=(t*2+j*.17)%1;oval(c,hx+(j-2.5)*5,Math.min(floor,hy+v*28),.8,2.2,m.hot,b*thaw*(1-v));}
           for(let i=0;i<12;i++){const px=hx+(pr(i)-.5)*36,py=lerp(h?.top??hy-28,h?.bottom??hy+32,pr(i+8));star(c,px,py,1+(Math.sin(t*6+i)*.5+.5)*3,m.hot,b*.67,t+i,4);}
           cluster(c,hx,hy,elapsed,40,m,b,'ice',q);
           for(const bone of (h?.bones||[]).slice(0,q.lite?8:16)){

@@ -5,7 +5,7 @@ Ronald’s direction (2026-12-13): this applies to the 40 Signature moves, the 2
 - A recognizable reference is more than a name or palette. Keep the source move’s important behavior, silhouette, wind-up and payoff. Give canon moves their actual names and keep original art separate from licensed footage or assets.
 - Author new mechanics and materials where they matter. Acid should cling, corrode armor and props, and erode tissue; it is not fire or poison tinted green. Beam, slash, cold, restraint, and transport should each feel physically different. Reuse an existing native action only when it represents what the fictional move actually does.
 - Give damaging moves real visible consequences on the dummy, not just a log entry or decorative light show. Preserve utility and control powers as non-damaging when that is their role.
-- Give sustained restraints, bindings and domains at least 30 seconds in Sandbox unless a particular action is inherently short. A quick slash or a punch should still be quick. Sandbox timings aren’t claims about exact runtime in the source work.
+- Give sustained direct restraints, bindings and freezes 14 seconds from confirmed contact; domains last 14 seconds from activation. A quick slash or a punch should still be quick. Sandbox timings aren’t claims about exact runtime in the source work.
 - Check the move in a phone-sized game scene from wind-up through aftermath, and measure the native outcome, cleanup on reset, and stability. Prioritize clarity over screen-wide flashes and unbounded particles.
 
 ## Standing user requirements — all existing and future powers
@@ -13,7 +13,7 @@ Ronald’s direction (2026-12-13): this applies to the 40 Signature moves, the 2
 - Do not settle for bland particles, generic knockback, a renamed attack or a color swap. Every power needs a recognizable cast silhouette, a substantial impact where appropriate, and an aftermath that follows the affected subject or world surface.
 - Invent and implement the missing native gameplay effect **and** its original procedural visual when a power requires it. Reuse an existing effect only when it genuinely matches the fiction. For example: ice breath uses a widening crystalline spray, actual freezing, progressive frostbite and thawing; acid uses clinging liquid, corrosion of armor/props and persistent pooling rather than green fire. Water, electricity, restraints, gravity and transport must likewise have their own behavior.
 - Apply the same standard to the entire existing catalog of 40 Signature and 21 Canon moves, not only newly added powers. Keep utility powers non-damaging when the source calls for it. Strong damaging powers must cause clear native body consequences, not just cosmetic effects.
-- Sustained controls and domains should be 30 seconds or longer where appropriate; use natural short durations for immediate attacks. Give residual materials appropriate lifetimes and reset them safely.
+- Sustained controls and domains use the 14-second policy above; use natural short durations for immediate attacks. Give residual materials appropriate lifetimes and reset them safely.
 - Put extra effort into source-faithful motion, texture, shape, damage feedback and mobile readability. Test hit, miss, repeat, expiry, reset and performance; do not label a power complete solely because its animation renders. Keep changes on chatbbt, not main.
 
 ## Material consequence implementation (source pass)
@@ -22,7 +22,7 @@ All 40 Signature moves have individually tuned impact and bounded material after
 
 ## Canon contact pass
 
-Missed or rejected long single-target restraints now end promptly rather than displaying a false 32-second status. Acid Spit has independently tracked, confirmed contact marks and material rivulets for up to four live targets; a surface-only cast does not fabricate a body mark. Domains discard departed targets from the active list. Focused regressions cover these behaviors; Android visual/device validation remains separate.
+Missed or rejected long single-target restraints now end promptly rather than displaying a false extended status. Acid Spit has independently tracked, confirmed contact marks and material rivulets for up to four live targets; a surface-only cast does not fabricate a body mark. Domains discard departed targets from the active list. Focused regressions cover these behaviors; Android visual/device validation remains separate.
 
 ## Signature per-contact material pass
 
@@ -35,3 +35,7 @@ Planetary Devastation now draws actual movable props into a tangential orbit and
 ## Elemental reaction pass
 
 Bell of Tides' wet state is shared by native Signature and Canon effects. Charged water modifies the fictional electrical response for Thunder Caption, Chidori and Force Lightning; wet-to-ice consumes the wet state and strengthens local frost progression for Ice Ball and Glass Dragon. Ordinary heat consumes wetness and stops active local frostbite progression, with distinct steam or thaw cues. It does not cancel unrelated magical restraints, reverse existing injury or extinguish Amaterasu. Each reaction has bounded, target-following geometry; drench refreshes one body record instead of duplicating it. Focused native-adapter and state tests passed; full device verification remains pending.
+
+## 14-second duration revision (approved after research)
+
+The eight extended Signature moves and six Canon moves use 14 seconds, with explicit control metadata. Direct Canon control begins at successful contact; repeat casts replace the previous controller only after success. Unlimited Void is bounded by live occupancy and field expiry. Short attacks, damage cadence, Shambles selection, persistent fire and acid retain their separate clocks. Frost stages are retuned to complete within 14 seconds. Sand settles into a lower-particle sustain phase; Ice Ball has a terminal thaw cue. Native hold, slow, clamp, tether, echo and scheduled release records refresh rather than stack for the same move and target. Device timing, visual quality and frame pacing still require gameplay profiling.

@@ -1,6 +1,8 @@
 // Scene studies for every original Pack 2 move. All art is rendered from original geometry.
 window.BL_SIGNATURES = (() => {
   'use strict';
+  const EXTENDED_CONTROL_SECONDS=14;
+  const extended=new Set(["transmute_grid","silent_decree","force_brake","magnet_yoke","borrowed_name","clockwork_hour","bargain_thread","glass_dragon"]);
   const records=[
     ['meteor_palm','Dragon Ball: Kamehameha','Searing beam launches the body and leaves a thermal burn',[['burn',13],['release',207]],'plasma',13],
     ['eight_gates','Naruto: Eight Inner Gates','Eight escalating blows bruise the target before the final launch',[['barrage',54],['lift',122]],'gates',17],
@@ -9,10 +11,10 @@ window.BL_SIGNATURES = (() => {
     ['ember_forms','Demon Slayer: Rengoku’s Flame Tiger','The flame tiger bites through in a sweeping slash and leaves a lingering burn',[['slice',4.2],['scorch',12]],'flame',15],
     ['panel_break','Bleach: black Getsuga Tenshō','The black crescent opens two crossing cuts with a forceful follow-through',[['crosscut',7.4],['release',104]],'slash',17],
     ['roulette_mark','JoJo: Killer Queen’s coin trap','A marked contact point detonates into burns and heavy localized blunt trauma',[['detonate',48],['burn',7]],'blast',18],
-    ['transmute_grid','Fullmetal Alchemist: stone transmutation','Stone jaws pin the struck limb for 32 seconds; the initial closing strike can fracture it',[['lock',32],['crush',37],['break',1]],'stone',24],
+    ['transmute_grid','Fullmetal Alchemist: stone transmutation','Stone jaws pin the struck limb for 14 seconds; the initial closing strike can fracture it',[['lock',EXTENDED_CONTROL_SECONDS],['crush',37],['break',1]],'stone',24],
     ['orbit_fist','JoJo: Star Platinum’s punch barrage','A tight barrage bruises and batters the limb in place before the last punch throws it',[['barrage',58],['lock',.65],['release',93]],'fists',16],
-    ['silent_decree','Jujutsu Kaisen: Inumaki’s “Don’t Move”','Don’t Move holds the body for 32 seconds without adding wounds',[['hold',32]],'command',15],
-    ['force_brake','Star Wars: Kylo Ren’s Force stasis','Force stasis suspends the body for 34 seconds, then releases it backward',[['hold',34],['release',175]],'stasis',19],
+    ['silent_decree','Jujutsu Kaisen: Inumaki’s “Don’t Move”','Don’t Move holds the body for 14 seconds without adding wounds',[['hold',EXTENDED_CONTROL_SECONDS]],'command',15],
+    ['force_brake','Star Wars: Kylo Ren’s Force stasis','Force stasis suspends the body for 14 seconds, then releases it backward',[['hold',EXTENDED_CONTROL_SECONDS],['release',175]],'stasis',19],
     ['mirror_hall','Doctor Strange: Mirror Dimension','Mirror folds reverse momentum and slam the dummy off its old path',[['reverse',1.28],['bruise',16],['lock',.72]],'mirror',22],
     ['kaiju_crown','Godzilla: atomic breath','Atomic breath sears in repeated ticks, cauterizes shallow cuts where it touches, and drives the body backward',[['scorch',17],['cauterize',.25],['release',187]],'atomic',21],
     ['wizard_return','Harry Potter: Priori Incantatem','Linked spell echoes arc into a painful jolt and short-lived burning embers',[['shock',.86],['scorch',5.5]],'echo',15],
@@ -29,26 +31,26 @@ window.BL_SIGNATURES = (() => {
     ['pixel_stack','Tetris: Tetrimino line clear','Stacked blocks crush the contact point before the line clear sweeps it sideways',[['crush',40],['release',127]],'blocks',21],
     ['redline_vault','The Flash: Speed Force sprint','A Speed Force pass jolts the dummy, bruises the contact point and launches it upward',[['shock',.78],['bruise',19],['lift',172]],'speed',17],
     ['prism_construct','Green Lantern: hard-light fist and cage','Hard-light walls trap the body before a heavy fist strike knocks it out of the cage',[['crush',32],['hold',1.30],['release',153]],'prism',22],
-    ['magnet_yoke','X-Men: Magneto’s metal restraint','Metal yanks the dummy inward and immobilizes the trapped limb for 36 seconds',[['pull',146],['metalClamp',36],['bruise',18]],'metal',19],
+    ['magnet_yoke','X-Men: Magneto’s metal restraint','Metal yanks the dummy inward and immobilizes the trapped limb for 14 seconds',[['pull',146],['metalClamp',EXTENDED_CONTROL_SECONDS],['bruise',18]],'metal',19],
     ['elastic_rebound','Fantastic Four: Mister Fantastic’s stretch punch','The elastic fist leaves bruising on contact and rebounds in two directions',[['rebound',162],['bruise',24]],'stretch',19],
     ['thunder_caption','Shazam!: magic lightning','Magic lightning stuns, sears and launches the dummy',[['shock',2],['burn',12]],'lightning',20],
     ['ornithopter_wake','Dune: dragonfly-wing ornithopter','The crosswash lifts the dummy, then slams it downward with a second pressure front',[['lift',124],['airSlam',24]],'wing',23],
-    ['borrowed_name','Earthsea: true-name magic','True-name magic binds the named body for 35 seconds without injury',[['hold',35]],'runes',17],
-    ['clockwork_hour','The Time Machine: brass-dial time travel','Brass-dial rewind pulls the dummy to its earlier pose and interrupts motion in repeated echoes for 34 seconds',[['rewind',1],['timeEcho',34]],'brass',23],
+    ['borrowed_name','Earthsea: true-name magic','True-name magic binds the named body for 14 seconds without injury',[['hold',EXTENDED_CONTROL_SECONDS]],'runes',17],
+    ['clockwork_hour','The Time Machine: brass-dial time travel','Brass-dial rewind pulls the dummy to its earlier pose and interrupts motion in repeated echoes for 14 seconds',[['rewind',1],['timeEcho',EXTENDED_CONTROL_SECONDS]],'brass',23],
     ['farshore_gate','Earthsea: the Dry Land’s stone boundary','The stone boundary displaces the body, then staggers the limb at the far side',[['blink',120],['lock',1.05]],'wall',19],
     ['paper_constellation','The Paper Magician: animated paper folds','A fan of folded paper opens multiple shallow cuts without a heavy impact',[['crosscut',3.6],['slice',2.8],['slice',2.2]],'paper',18],
     ['foxfire_parade','Kitsune folklore: floating foxfire','Cold-looking foxfire clings and deals distinct successive burns',[['scorch',12.5]],'foxfire',18],
     ['moon_rabbit','Moon Rabbit folklore: lunar pestle and mortar','The pestle bruises hard and launches the dummy above the mortar',[['crush',27],['lift',199]],'mortar',22],
     ['bell_of_tides','Ryūjin folklore: the tide jewels','The first tide crushes, then the return current rolls the body back and leaves slippery footing',[['crush',24],['rebound',163],['drenched',4.2]],'water',23],
-    ['bargain_thread','Rumpelstiltskin: straw spun into gold','Braided gold pulls the target in and keeps the struck limb bound for 33 seconds',[['pull',107],['threadBind',33]],'thread',18],
-    ['glass_dragon','Warcraft: Sindragosa’s frost breath','A crystalline breath fan fractures exposed limbs and leaves 32-second freezing and progressive frostbite',[['shardWounds',4.8],['break',1],['freeze',32],['frostbite',32]],'frost',22]
+    ['bargain_thread','Rumpelstiltskin: straw spun into gold','Braided gold pulls the target in and keeps the struck limb bound for 14 seconds',[['pull',107],['threadBind',EXTENDED_CONTROL_SECONDS]],'thread',18],
+    ['glass_dragon','Warcraft: Sindragosa’s frost breath','A crystalline breath fan fractures exposed limbs and leaves 14-second freezing and progressive frostbite',[['shardWounds',4.8],['break',1],['freeze',EXTENDED_CONTROL_SECONDS],['frostbite',EXTENDED_CONTROL_SECONDS]],'frost',22]
   ];
   const recovery={"meteor_palm":{"style":"heat","after":5.2,"gain":1.28},"eight_gates":{"style":"shockwave","after":2.5,"gain":1.18},"folding_sky":{"style":"fracture","after":3.1,"gain":1.2},"shadow_relay":{"style":"shockwave","after":2.4,"gain":1.14},"ember_forms":{"style":"heat","after":6.4,"gain":1.18},"panel_break":{"style":"edge","after":3.3,"gain":1.2},"roulette_mark":{"style":"heat","after":4.6,"gain":1.18},"transmute_grid":{"style":"debris","after":4.4,"gain":1.14},"orbit_fist":{"style":"shockwave","after":2.7,"gain":1.14},"silent_decree":{"style":"seal","after":1.5,"gain":1},"force_brake":{"style":"seal","after":1.4,"gain":1},"mirror_hall":{"style":"fracture","after":3.7,"gain":1.15},"kaiju_crown":{"style":"heat","after":7.2,"gain":1.22},"wizard_return":{"style":"arc","after":4.3,"gain":1.13},"inversion_lane":{"style":"edge","after":2.8,"gain":1.13},"painted_tunnel":{"style":"ink","after":2.4,"gain":1.1},"rubber_receipt":{"style":"elastic","after":2.1,"gain":1.16},"pocket_piano":{"style":"debris","after":3.6,"gain":1.22},"kitchen_comet":{"style":"shockwave","after":2.2,"gain":1.18},"comic_mute":{"style":"seal","after":1.4,"gain":1},"portal_pinch":{"style":"aperture","after":2.8,"gain":1.12},"savepoint":{"style":"restore","after":3.2,"gain":1},"rail_dash":{"style":"shockwave","after":2.3,"gain":1.17},"hex_notes":{"style":"beat","after":2.6,"gain":1.14},"pixel_stack":{"style":"debris","after":3,"gain":1.18},"redline_vault":{"style":"arc","after":2.9,"gain":1.17},"prism_construct":{"style":"fracture","after":3.4,"gain":1.17},"magnet_yoke":{"style":"metal","after":3.4,"gain":1.12},"elastic_rebound":{"style":"elastic","after":2.5,"gain":1.18},"thunder_caption":{"style":"arc","after":4.1,"gain":1.16},"ornithopter_wake":{"style":"wind","after":3.1,"gain":1.14},"borrowed_name":{"style":"seal","after":1.7,"gain":1},"clockwork_hour":{"style":"clock","after":2.5,"gain":1},"farshore_gate":{"style":"aperture","after":3.3,"gain":1},"paper_constellation":{"style":"edge","after":3,"gain":1.13},"foxfire_parade":{"style":"heat","after":7,"gain":1.16},"moon_rabbit":{"style":"debris","after":3.5,"gain":1.16},"bell_of_tides":{"style":"water","after":4.2,"gain":1.16},"bargain_thread":{"style":"thread","after":2.1,"gain":1},"glass_dragon":{"style":"frost","after":5.5,"gain":1.15}};
   const impactOps=new Set(['bruise','crush','detonate','slice','crosscut','burn','scorch','barrage','beat','release','lift','pull','rebound','airSlam','shardWounds']);
   const data=Object.freeze(Object.fromEntries(records.map(([key,ref,effect,ops,material,radius])=>{
-    const duration=ops.reduce((max,[mode,n])=>/^(hold|lock|slow|freeze|metalClamp|threadBind|timeEcho)$/.test(mode)?Math.max(max,n):max,0);
+    const duration=extended.has(key)?EXTENDED_CONTROL_SECONDS:0;
     const p=recovery[key];const tuned=ops.map(([mode,n])=>[mode,impactOps.has(mode)?Math.round(n*p.gain*100)/100:n]);
-    return [key,Object.freeze({ref,effect,ops:tuned,material,radius,duration:duration>=30?duration:0,aftermath:p.after,finish:p.style})];
+    return [key,Object.freeze({ref,effect,ops:tuned,material,radius,extended:extended.has(key),duration,aftermath:p.after,finish:p.style})];
   })));
   const tau=Math.PI*2, pi=Math.PI, max=Math.max, min=Math.min;
   const clamp=(x,a=0,b=1)=>max(a,min(x,b)), lerp=(l,r,t)=>l+(r-l)*t, smooth=x=>clamp(x)**2*(3-2*clamp(x));
@@ -686,5 +688,5 @@ window.BL_SIGNATURES = (() => {
     }
     c.restore();
   }
-  return Object.freeze({data,draw,hit,elementReaction,drawReaction});
+  return Object.freeze({data,draw,hit,elementReaction,drawReaction,EXTENDED_CONTROL_SECONDS});
 })();

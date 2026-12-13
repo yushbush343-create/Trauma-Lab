@@ -40,11 +40,11 @@ test('checked source is present in Android payload',()=>{
  assert.ok(read('app/src/main/assets/index.html').includes('<script id="blCanon">\n'+read('tools/blcanon.js').trimEnd()+'\n</script>'));
 });
 
-test('control and domain casts last 30+ seconds; acid is a distinct operation',()=>{
+test('control and domain casts target 14 seconds; acid is a distinct operation',()=>{
  const w=world();
  for(const n of ['Sand Coffin','Slave Arrow','Malevolent Shrine','Unlimited Void','Ice Ball','Bloodbending']){
   w.LIST.find(p=>p.n===n).cast(0,-110);
-  const q=w.FX.at(-1);assert.ok(q.dur-q.at>=31.9,n);
+  const q=w.FX.at(-1);assert.ok(Math.abs(q.dur-q.at-14)<1e-8,n);assert.equal(q.controlSeconds,14,n);
  }
  const a=world();
  a.LIST.find(p=>p.n==='Acid Spit').cast(0,-110);
@@ -97,4 +97,19 @@ test('environment-only impact does not require an anatomical target',()=>{
  LIST.find(p=>p.id==='canon_spirit_bomb').cast(0,-100);
  for(let i=0;i<80;i++){const q=FX[0];q.age+=.025;step(q,.025);}
  assert.equal(calls,1);assert.ok(FX[0].worldContact);assert.equal(FX[0].worldMarks.length,1);assert.ok(!FX[0].landed);
+});
+
+test('direct control clocks start at a confirmed late hit, and recast refreshes',()=>{
+ const w=world(),p=w.LIST.find(p=>p.n==='Sand Coffin'),o=w.subjects[0];
+ o.x=500;p.cast(0,-110);w.advance(20);o.x=0;w.advance(7);
+ const q=w.FX[0];assert.ok(q.landed);assert.ok(q.firstHit>q.at);assert.ok(Math.abs(q.dur-q.firstHit-14)<1e-8);
+ w.advance(100);p.cast(0,-110);w.advance(30);assert.equal(w.FX.filter(q=>q.landed&&!q.superseded).length,1);
+ o.removed=true;w.advance(2);assert.equal(w.FX.length,0);
+});
+test('Unlimited Void releases departing targets and admits re-entry until field expiry',()=>{
+ const w=world();w.LIST.find(p=>p.n==='Unlimited Void').cast(0,-110);w.advance(40);
+ const q=w.FX[0];assert.equal(q.controlled.size,1);
+ w.subjects[0].x=500;w.advance(20);assert.equal(q.controlled.size,0);
+ w.subjects[0].x=0;w.advance(20);assert.equal(w.actions.filter(a=>a[0]==='void').length,2);
+ w.advance(600);assert.equal(w.FX.length,0);
 });

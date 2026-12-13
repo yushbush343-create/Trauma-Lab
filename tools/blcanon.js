@@ -44,26 +44,28 @@ window.BL_CANON_WORLD = function canonWorld(q,props){
 // Unrenamed fictional moves, adapted to Bloody Lab's tap controls.
 // Original vector drawings and native simulation; no imported show/game assets.
 window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,worldImpact,corrodeWorld,report,sound,floor,lite}) => {
+  const CONTROL_SECONDS=window.BL_SIGNATURES?.EXTENDED_CONTROL_SECONDS??14;
+  const directControl=new Set(['sand','stone','ice','blood']),domainControl=new Set(['shrine','void']);
   const raw=[
     ['amaterasu','Amaterasu','Naruto','Black flames ignite on the target and keep burning.',.27,Infinity,22,.56,'blackfire','M4 12c5-8 11-8 16 0-5 8-11 8-16 0m8-4v8'],
     ['rasenshuriken','Wind Style: Rasen-Shuriken','Naruto','A thrown wind shuriken blooms into many cutting hits.',.61,1.94,32,.105,'windcut','M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z'],
     ['chidori','Chidori','Naruto','A concentrated lightning thrust pierces and shocks.',.49,1.49,21,9,'chidori','M14 2 5 14l6-1-1 9 9-14-6 1z'],
-    ['sand_coffin','Sand Coffin','Naruto','Sand wraps around the target and immobilizes it for 32 seconds.',.43,32.43,33,9,'sand','M4 7l8-5 8 5-2 14H6zm3 0 10 3-9 4 9 3'],
+    ['sand_coffin','Sand Coffin','Naruto','Sand wraps around the target and immobilizes it for 14 seconds.',.43,CONTROL_SECONDS+.43,33,9,'sand','M4 7l8-5 8 5-2 14H6zm3 0 10 3-9 4 9 3'],
     ['planetary_devastation','Planetary Devastation','Naruto','A gravity core gathers movable objects, pulls targets into orbit, then releases the mass.',.33,4.2,155,.20,'gravity','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM2 6l3 2m14 8 3 2'],
     ['gum_gum_gatling','Gum-Gum Gatling','One Piece','A burst of extending rubber fists hits in succession.',.26,1.84,28,.097,'gatling','M3 12h8l3-5h6v8h-6l-3-2H3m1 5h9'],
     ['shambles','Shambles','One Piece','ROOM swaps two targets: tap the dummy, then a prop or second subject.',.30,1.65,116,9,'swap','M4 7h15l-4-4m5 14H5l4 4M19 7l-4 4m-10 6 4-4'],
-    ['slave_arrow','Slave Arrow','One Piece','Heart-shaped arrows petrify targets they strike for 32 seconds.',.58,32.58,25,9,'stone','M12 19 4 11C0 5 9 3 12 8c3-5 12-3 8 3zm4-13 5-3v5'],
+    ['slave_arrow','Slave Arrow','One Piece','Heart-shaped arrows petrify targets they strike for 14 seconds.',.58,CONTROL_SECONDS+.58,25,9,'stone','M12 19 4 11C0 5 9 3 12 8c3-5 12-3 8 3zm4-13 5-3v5'],
     ['destructo_disc','Destructo Disc','Dragon Ball','A thin spinning energy disc slices through the target.',.55,1.60,22,9,'diskcut','M2 13c0-7 20-10 20-3s-20 10-20 3zm1 0h18'],
     ['special_beam_cannon','Special Beam Cannon','Dragon Ball','A spiraling beam pierces the target along a straight line.',.67,1.76,24,9,'beamshot','M3 6l18 12M3 12h18M3 18 21 6'],
     ['spirit_bomb','Spirit Bomb','Dragon Ball','A gathered sphere descends into a radial blast that scatters nearby props.',.98,2.27,82,9,'spirit','M12 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-8 18h16'],
     ['hollow_purple','Hollow Purple','Jujutsu Kaisen','Red and Blue merge into Purple, sweeping through targets and movable props along its path.',.66,1.88,37,9,'purple','M5 5l14 14m0-14L5 19m7-16a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
     ['dismantle','Dismantle','Jujutsu Kaisen','A nearly invisible ranged cut lands without a visible projectile.',.24,.86,20,9,'dismantle','M3 20 20 3m-8 12 8-8'],
-    ['malevolent_shrine','Malevolent Shrine','Jujutsu Kaisen','An open domain repeatedly cuts targets within its range for 32 seconds.',.51,32.51,127,.36,'shrine','M2 8 12 3l10 5H2m3 4 7-4 7 4H5m2 0v8m10-8v8M8 16h8'],
-    ['unlimited_void','Unlimited Void','Jujutsu Kaisen','The domain overloads targets, leaving them unable to move for 32 seconds.',.66,32.66,100,.34,'void','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12h8m-4-4v8'],
+    ['malevolent_shrine','Malevolent Shrine','Jujutsu Kaisen','An open domain repeatedly cuts targets within its range for 14 seconds.',.51,CONTROL_SECONDS+.51,127,.36,'shrine','M2 8 12 3l10 5H2m3 4 7-4 7 4H5m2 0v8m10-8v8M8 16h8'],
+    ['unlimited_void','Unlimited Void','Jujutsu Kaisen','The domain overloads targets, leaving them unable to move for 14 seconds.',.66,CONTROL_SECONDS+.66,100,.34,'void','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12h8m-4-4v8'],
     ['star_finger','Star Finger','JoJo’s Bizarre Adventure','Two Stand fingers extend abruptly and pierce.',.43,1.30,23,9,'finger','M3 10h12V7h6v4h-7l-1 3h8v4h-7l-3-3H3'],
     ['emerald_splash','Emerald Splash','JoJo’s Bizarre Adventure','An expanding volley of emerald shards pierces the target.',.44,1.76,31,.14,'emerald','M3 7l4-4 4 4-4 6zm10 6 4-4 4 4-4 6z'],
-    ['ice_ball','Ice Ball','Mortal Kombat','Sub-Zero’s ice projectile encases the body for 32 seconds; sustained cold causes progressive extremity frostbite.',.59,32.59,23,9,'ice','M12 2v20M3 7l18 10M3 17 21 7m-9 0 5 5-5 5-5-5z'],
-    ['bloodbending','Bloodbending','Avatar: The Last Airbender','Takes control of the dummy’s limbs without a projectile.',.39,32.39,24,.11,'blood','M12 2c2 6 7 8 7 13a7 7 0 0 1-14 0c0-5 5-7 7-13zm-4 14c1 2 2 3 4 3'],
+    ['ice_ball','Ice Ball','Mortal Kombat','Sub-Zero’s ice projectile encases the body for 14 seconds; sustained cold causes progressive extremity frostbite.',.59,CONTROL_SECONDS+.59,23,9,'ice','M12 2v20M3 7l18 10M3 17 21 7m-9 0 5 5-5 5-5-5z'],
+    ['bloodbending','Bloodbending','Avatar: The Last Airbender','Takes control of the dummy’s limbs without a projectile.',.39,CONTROL_SECONDS+.39,24,.11,'blood','M12 2c2 6 7 8 7 13a7 7 0 0 1-14 0c0-5 5-7 7-13zm-4 14c1 2 2 3 4 3'],
     ['force_lightning','Force Lightning','Star Wars','Sustained blue branches shock and burn the target.',.23,2.77,34,.24,'lightning','M13 2 7 11h6l-4 11 11-14h-7z'],
     ['acid_spit','Acid Spit','Mortal Kombat','Spits acid that clings, pits tissue and armor, and corrodes props.',.48,32.48,23,.29,'acid','M3 13h11m-5-4 5 4-5 4m10-9c2 4 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5 4-9']
   ];
@@ -252,6 +254,9 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     if(dt<=0)return;
     if(q.pick)return;
     if(q.op==='swap')return;
+    if(q.superseded)return true;
+    if(q.landed&&directControl.has(q.op)&&!pose(q.locked[0],false))return true;
+    if(domainControl.has(q.op)&&q.age>=q.dur){q.cancelled=true;return true;}
     const fullRig=['sand','stone','void','ice','blood'].includes(q.op);
     if(q.op==='acid'){
       q.contacts=q.locked.filter(o=>q.perBody?.has(o.bd||o.seg)).map(o=>pose(o,false)).filter(Boolean);
@@ -264,6 +269,9 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     if(q.op==='acid'&&q.age>=q.at){
       q.pool=q.pool||{x:q.x,y:q.floorY-.8};
       if(q.age>=q.next){const amt=corrodeWorld?.(q);if(amt&&!q.landed){q.landed=true;q.firstHit=q.age;q.hit={x:q.x,y:q.y};report('Acid Spit · surface corrosion');}}
+    }
+    if(q.op==='void'&&q.controlled){
+      for(const o of q.locked){const p=pose(o,false);if(!p||Math.hypot(p.x-q.x,p.y-q.y)>q.r)q.controlled.delete(o.bd||o.seg);}
     }
     if(q.age<q.next)return;
     const miss=()=>{
@@ -316,14 +324,20 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     }else if(!area&&!hits&&!q.landed){
       q.locked=[];q.track=null;miss();if(!q.miss)q.next=Math.min(q.next,q.age+.12);
     }
-    if(hits&&!q.landed){q.firstHit=q.age;report(q.name+' · '+q.desc);sound(op==='acid'?'splash':['dismantle','diskcut','windcut','shrine'].includes(op)?'slice':op==='gravity'||op==='spirit'||op==='purple'?'boom':op==='ice'||op==='stone'?'crunch':'thud',.58);}
+    if(hits&&!q.landed){
+      if(directControl.has(op)){
+        q.dur=q.age+q.controlSeconds;
+        const body=q.locked[0]?.bd||q.locked[0]?.seg;
+        for(const prior of FX)if(prior!==q&&prior.op===op&&prior.landed&&prior.locked.some(o=>(o.bd||o.seg)===body))prior.superseded=true;
+      }
+      q.firstHit=q.age;report(q.name+' · '+q.desc);sound(op==='acid'?'splash':['dismantle','diskcut','windcut','shrine'].includes(op)?'slice':op==='gravity'||op==='spirit'||op==='purple'?'boom':op==='ice'||op==='stone'?'crunch':'thud',.58);}
     q.landed=q.landed||hits>0;q.hits+=hits;
     if(hits&&['sand','stone','ice'].includes(op))q.next=Infinity;
     if(['gatling','windcut','emerald'].includes(op)&&(q.hits>=(op==='gatling'?12:op==='windcut'?11:8)))q.next=Infinity;
   },render);
   function add(q){
     if(FX.length>=40){
-      const i=FX.findIndex(f=>f.op!=='blackfire');FX.splice(i<0?0:i,1);
+      const i=FX.findIndex(f=>f.op!=='blackfire');const old=FX.splice(i<0?0:i,1)[0];old.cancelled=true;
     }
     FX.push(q);
   }
@@ -341,8 +355,8 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
           old.other={x:dest.x,y:dest.y};old.hit={x:start.x,y:start.y};old.pick=null;old.landed=true;old.age=.32;old.firstHit=.32;old.dur=1.55;
           sound('whoosh',.65);report('Shambles · positions exchanged');return;
         }
-        if(FX.some(q=>q.key===key&&Math.hypot(q.x-x,q.y-y)<18&&!q.miss&&['blackfire','sand','gravity','stone','shrine','void','ice'].includes(op)))return;
-        add({key,name:names[key],desc,op,x,y,at,dur,r,interval,next:at,age:0,hits:0,locked:[],marks:[],floorY:floor(),lite:lite?.()});
+        if(FX.some(q=>q.key===key&&Math.hypot(q.x-x,q.y-y)<18&&!q.miss&&['blackfire','gravity','shrine','void'].includes(op)))return;
+        add({key,name:names[key],desc,op,x,y,at,dur,controlSeconds:directControl.has(op)||domainControl.has(op)?CONTROL_SECONDS:0,r,interval,next:at,age:0,hits:0,locked:[],marks:[],floorY:floor(),lite:lite?.()});
         sound(key==='amaterasu'||op==='void'?'tick':key==='chidori'||op==='lightning'?'taser':'whoosh',.27);
       }});
   }

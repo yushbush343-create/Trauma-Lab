@@ -17,3 +17,5 @@ Meteor Palm now has a charged white-blue core and wide beam; Eight-Step Vault ha
 ## Test
 
 In Sandbox → Powers → Side view, search or scroll to the five exact names above. Story mode is unchanged. In the repository, run `python3 tools/build_guns.py` and `node --test tools/test_powers2.cjs tools/test_afflictions.cjs`.
+
+The later full-catalog pass is documented separately in [Powers Pack 2: 40 signature moves](PACK-2-SIGNATURES.md).

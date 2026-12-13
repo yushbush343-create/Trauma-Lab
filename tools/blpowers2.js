@@ -1,7 +1,8 @@
 // Original fiction-inspired powers. Art is drawn natively; no borrowed assets.
 window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   'use strict';
-  const { LIST, mkFx, sweep, segsNear, cut, react, locate, report, relieve, hurtAt } = api;
+  const { LIST, mkFx, sweep, segsNear, cut, react, locate, report, relieve, hurtAt, signatureDamage, sigPose } = api;
+  const signatures = signatureDamage ? window.BL_SIGNATURES : null;
   const E = window.BL_MELEE.E, TAU = Math.PI * 2;
   const palettes = [[103,226,255],[255,174,75],[216,138,255],[120,249,155],[255,109,143],[255,224,121],[148,166,255],[227,248,255]];
   const rgba = (c,a) => 'rgba('+c.join(',')+','+Math.max(0,Math.min(1,a))+')';
@@ -269,7 +270,11 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     }
   }
   function draw(c,q){
-    if(q.controller || q.age<(q.delay||0))return;
+    if(q.controller){
+      if(signatures)signatures.draw(c,q.spec.key,{x:q.x,y:q.y,age:q.age,contact:q.contact,hit:q.spec.castState.hit});
+      return;
+    }
+    if( q.age<(q.delay||0))return;
     c.save();
     c.lineCap='round';c.lineJoin='round';
     if(q.impact)impact(c,q);
@@ -280,7 +285,16 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     }
     else if(!q.tether){
       const t=q.age-q.delay,a=Math.max(0,1-t/q.life)**.72;
-      if(q.pts)traceArt(c,q,t,a);else fieldArt(c,q,t,a);
+      if(signatures?.data[q.spec.key]){
+        // Keep collision cues faint and cheap on mobile. The controller draws the authored move.
+        if(q.pts && t<q.travel+.16){
+          const end=Math.min(1,t/q.travel),start=Math.max(0,end-q.tail);
+          lineArt(c,curve(6,p=>point(q,lerp(start,end,p))),q.spec.color,.11*a,Math.min(2,q.width));
+        }else if(!q.pts && q.wave){
+          const r=Math.max(1,q.r*Math.min(1,t/q.life));
+          lineArt(c,curve(15,p=>polar(q.x,q.y,r,p*TAU)),q.spec.color,.17*a,1.5);
+        }
+      }else if(q.pts)traceArt(c,q,t,a);else fieldArt(c,q,t,a);
     }
     c.restore();
   }
@@ -294,6 +308,16 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   function hit(spec,o,dx,dy,scale=1,primary=false) {
     const {castState:k,mode}=spec, body=o.bd || o.seg;
     if(mode==='soft'&&k.main!=='soft')return;
+    if(signatures?.data[spec.key]){
+      if(!primary && mode!==k.main)return;
+      if(!signatures.hit({damage:signatureDamage},spec.key,k,o))return;
+      k.confirmed.add(body);
+      report(spec.name+' · '+signatures.data[spec.key].effect.toLowerCase());
+      const op=signatures.data[spec.key].ops[0][0];
+      sound(op==='burn'||op==='detonate'?'boom':op==='crosscut'||op==='slice'?'slice':op==='hold'||op==='relief'?'whoosh':'thud',.56);
+      if(!['hold','relief','rewind','blink'].includes(op))addFx({spec,x:o.x,y:o.y,a:Math.atan2(dy,dx),impact:true,dur:.30});
+      return;
+    }
     let modes=k.affected.get(body);
     if(!modes){modes=new Set();k.affected.set(body,modes);}
     if(modes.has(mode)&&(!primary||k.confirmed.has(body)))return;
@@ -547,17 +571,19 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     'M4 9h16v7H4zm3 7v4m10-4v4M7 10v3m3-3v3m4-3v3m3-3v3','M4 7h6v6H4zm10 0h6v6h-6zM8 14h8v6H8z',
     'M11 3 4 14h7l-1 7 10-12h-8z','M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z','M4 15q3-9 8-2t8-4l-2 8-4 3'];
   for(const s of catalog){
-    const response=labels[s.mode] + (s.key==='savepoint'?' + lift':s.key==='force_brake'?' after a push':'');
+    const sig = signatures?.data[s.key];
+    const response=sig?.effect || (labels[s.mode] + (s.key==='savepoint'?' + lift':s.key==='force_brake'?' after a push':''));
     const icon='<path d="'+glyphs[s.style]+'"/>';
-    LIST.push({id:s.id,n:s.name,icon,response,desc:response+' · '+s.hint,
-      hint:response+' · Tap the dummy in Side view',cast(x,y){
+    LIST.push({id:s.id,n:s.name,icon,response,desc:sig?sig.ref+' · '+response:response+' · '+s.hint,
+      hint:sig?(response+' · Tap the dummy'):response+' · Tap the dummy in Side view',cast(x,y){
       if(!Number.isFinite(x)||!Number.isFinite(y)) return;
-      const k={x,y,dir:s.key==='inversion_lane'?-1:1,contact:s.contact,aim:segsNear(x,y,24)[0],main:s.mode,affected:new Map(),confirmed:new Set()};
+      const k={x,y,key:s.key,name:s.name,dir:s.key==='inversion_lane'?-1:1,contact:s.contact,aim:segsNear(x,y,24)[0],main:s.mode,affected:new Map(),confirmed:new Set()};
+      if(signatures && k.aim && sigPose && ['inversion_lane','clockwork_hour'].includes(s.key))k.sigPose=sigPose(k.aim);
       const spec={...s,castState:k};
       const start=FX.length;
       s.cast(spec,x,y);
       const end=FX.slice(Math.max(0,start-12)).reduce((m,q)=>q.spec.castState===k?Math.max(m,q.dur):m,s.contact+.4);
-      addFx({spec,controller:true,x,y,contact:s.contact,dur:end+.13});
+      addFx({spec,controller:true,x,y,contact:s.contact,dur:Math.max(end+.13,signatures?1.70:0)});
       sound(s.style===3?'tick':'whoosh',.28);
     }});
   }

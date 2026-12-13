@@ -805,7 +805,121 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       V.pain=Math.max(0,(V.pain||0)-amount);
       V.fear=Math.max(0,(V.fear||0)-0.24);
     });
-    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt });
+    const SIGFX=mkFx((q,dt)=>{
+      if(dt<=0)return;
+      return inBody(q.o.bd,()=>{
+        if(!segs.includes(q.o.seg)||q.o.seg.gone||q.o.bd.caged||V.dead)return true;
+        if(q.kind==='hold'||q.kind==='slow'){
+          if(q.kind==='hold'){
+            for(let i=0;i<q.pose.length&&i<P.length;i++){
+              const b=q.pose[i],p=P[i];p.x=p.px=b[0];p.y=p.py=b[1];
+            }
+            V.riseCD=Math.max(V.riseCD||0,T+.10);
+          }else for(const p of P){p.px=p.x+(p.px-p.x)*.62;p.py=p.y+(p.py-p.y)*.62;}
+          return;
+        }
+        if(q.age<q.next)return;
+        if(q.kind==='release'){react(q.o,q.dir,-.24,Math.max(147,q.n),'push');return true;}
+        if(q.kind==='rebound'){react(q.o,-q.dir,-.19,q.n*.94,'spin');return true;}
+        if(q.kind==='scorch'){
+          const s=q.o.seg,l=toLocal(s,q.o.x,q.o.y);
+          burnHit(s,clampv(l.s,0,s.len),0,q.n,zOf(s),false);
+        }else signatureBruise(q.o,q.n, q.kind==='beat'?.64:.44, q.tick);
+        q.tick++;
+        q.next+=q.interval;
+        if(q.tick>=q.count)return true;
+      });
+    },()=>{});
+    const motorSignature=new WeakMap(), sigMuscleBase=muscleBase;
+    muscleBase=function signaturesMuscles(j){
+      const base=sigMuscleBase.apply(this,arguments),a=motorSignature.get(segs[j.p]),b=motorSignature.get(segs[j.c]);
+      return Math.max(a||0,b||0)>T?base*.11:base;
+    };
+    const sigAlive=o=>segs.includes(o.seg)&&!o.seg.gone&&!o.bd.caged&&o.seg.connected&&!V.dead&&!OPT.god;
+    const sigPose=o=>inBody(o.bd,()=>sigAlive(o)?P.map(p=>[p.x,p.y]):null);
+    const limitRecord=q=>{if(SIGFX.length>=40)SIGFX.shift();SIGFX.push({tick:0,age:0,...q});};
+    function signatureBruise(o,n,size,tick=0){
+      const s=o.seg,l=toLocal(s,o.x,o.y),sp=clampv(l.s+(tick%3-1)*2,0,s.len);
+      addWound(s,{type:'bruise',s:sp,w:clampv(l.w,-s.ra,s.ra),r:Math.min(7,1.4+n*.09),ang:.27+tick*.73,z:zOf(s),abr:size>.6?1:0});
+      hurt(s,sp,0,n*size);
+    }
+    function signatureDamage(o,mode,n,k){
+      return inBody(o.bd,()=>{
+        if(!sigAlive(o))return false;
+        const s=o.seg,l=toLocal(s,o.x,o.y),sp=clampv(l.s,0,s.len),w=clampv(l.w,-s.ra,s.ra);
+        const dir=k.dir||1;
+        if(mode==='bruise'||mode==='crush'||mode==='detonate'){
+          signatureBruise(o,n,mode==='crush'?.82:.61);
+          if(mode==='crush'||mode==='detonate')react(o,mode==='crush'?dir*.12:dir,mode==='crush'?1:-.29,Math.min(241,n*(mode==='crush'?5.8:5.0)),mode==='crush'?'drop':'push');
+        }else if(mode==='slice'||mode==='crosscut'){
+          cut(o,.62,n,.48+n*.08);
+          if(mode==='crosscut')cut(o,-.70,n*.84,.39+n*.06);
+          hurt(s,sp,w,8+n*.55);
+        }else if(mode==='burn'||mode==='scorch'){
+          burnHit(s,sp,w,n,zOf(s),false);
+          if(mode==='scorch')limitRecord({o,kind:mode,n:n*.62,next:.31,interval:.32,count:4,dur:1.5});
+        }else if(mode==='barrage'||mode==='beat'){
+          const count=mode==='beat'?3:k.key==='eight_gates'?8:k.key==='shadow_relay'||k.key==='kitchen_comet'?3:6;
+          signatureBruise(o,n*.40,.68);
+          limitRecord({o,kind:mode,n:n/(mode==='beat'?2.3:3.6),count:count-1,next:.09,interval:mode==='beat'?.18:.085,dur:1.20});
+          react(o,k.key==='eight_gates'?.17:dir,-.32,n*2.3,'push');
+        }else if(mode==='lock'||mode==='freeze'){
+          const isArm=['uarm','farm','hand'].includes(s.kind),isLeg=['thigh','shin','foot'].includes(s.kind);
+          for(const sg of segs){
+            const same=s===sg || sg.side===s.side&&(isArm&&['uarm','farm','hand'].includes(sg.kind)||isLeg&&['thigh','shin','foot'].includes(sg.kind));
+            if(same&&sg.connected)motorSignature.set(sg,Math.max(motorSignature.get(sg)||0,T+n));
+          }
+          if(mode==='freeze')limitRecord({o,kind:'slow',dur:n});
+        }else if(mode==='break'){
+          const bone=s.bones.find(b=>b.limb&&!b.minor&&!b.broken&&b.pts)
+            || (['head','chest','abd','neck'].includes(s.kind)?null:s.bones.find(b=>!b.minor&&!b.broken&&b.pts));
+          if(bone){
+            const xs=bone.pts.map(a=>a[0]),lo=Math.min(...xs),hi=Math.max(...xs);
+            hitBone(bone,Math.max(110,bone.hp+1),[],{s:clampv(sp,lo+.2*(hi-lo),hi-.2*(hi-lo)),w:0,z:zOf(s)});
+          }else signatureBruise(o,23,.67);
+        }else if(mode==='hold'||mode==='slow'){
+          limitRecord({o,kind:mode,dur:n,pose:mode==='hold'?P.map(p=>[p.x,p.y]):null});
+          k.hold=n;
+        }else if(mode==='release'){
+          if(k.hold)limitRecord({o,kind:mode,n,dir:k.key==='force_brake'?-dir:dir,next:k.hold+.04,dur:k.hold+.12});
+          else react(o,dir,-.22,n,'push');
+        }else if(mode==='lift'){
+          react(o,dir*.21,-1,n,'lift');
+        }else if(mode==='pull'){
+          const d=Math.hypot(k.x-o.x,k.y-o.y);
+          react(o,d>6?(k.x-o.x)/d:-dir,d>6?(k.y-o.y)/d:-.22,n,'pull');
+        }else if(mode==='rebound'){
+          react(o,dir,-.20,n,'spin');
+          limitRecord({o,kind:mode,n,dir,next:.24,dur:.31});
+        }else if(mode==='reverse'){
+          for(const p of P){p.px=p.x+(p.x-p.px)*n;p.py=p.y+(p.y-p.py)*n;}
+          react(o,-dir,-.20,82,'push');
+        }else if(mode==='rewind'||mode==='blink'){
+          const a=P[s.a], b=P[s.b], tx=(a.x+b.x)*.5;
+          const delta=clampv((mode==='blink'?k.x+dir*n*.68:tx-dir*(18+18*n))-tx,-122,122);
+          const minX=Math.min(...P.map(p=>p.x)),maxX=Math.max(...P.map(p=>p.x));
+          const move=clampv(delta,-ROOM+14-minX,ROOM-14-maxX);
+          if(mode==='rewind'&&k.sigPose&&k.aim&&k.aim.bd===o.bd&&k.sigPose.length===P.length){
+            const standingStill=Math.hypot(k.sigPose[s.a][0]-a.x,k.sigPose[s.a][1]-a.y)<6;
+            const kickback=standingStill?clampv(dir*-18,-ROOM+14-minX,ROOM-14-maxX):0;
+            for(let i=0;i<P.length;i++){const p=P[i],pre=k.sigPose[i],dx=clampv(pre[0]-p.x,-48,48),dy=clampv(pre[1]-p.y,-37,37);
+              p.x=p.px=p.x+dx+kickback;p.y=p.py=Math.min(0,p.y+dy);}
+            react(o,-dir,-.12,64,'push');
+          }else for(const p of P){p.x+=move;p.px+=move;}
+        }else if(mode==='relief'){
+          V.pain=Math.max(0,(V.pain||0)-n);
+        }else if(mode==='seal'){
+          for(const sg of segs)for(const w0 of sg.wounds||[])if(w0.type==='cut'&&w0.bleed>0&&w0.bleed<1.4)w0.bleed*=n;
+        }else if(mode==='shock'){
+          driveStun(s,sp,w,zOf(s),k.name||'Signature power');
+          V.flinch=Math.max(V.flinch||0,Math.min(.79,n*.57));
+          signatureBruise(o,7+n*4,.43);
+          if(n>=1)react(o,dir*.12,-.53,97,'lift');
+        }else return false;
+        return true;
+      });
+    }
+    window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
     const motor = new WeakMap();

@@ -807,6 +807,78 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     });
     window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt });
   }
+  if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
+    const motor = new WeakMap();
+    const motorBase = muscleBase;
+    muscleBase = function afflictionMuscles(j) {
+      const base = motorBase.apply(this, arguments), a=motor.get(segs[j.p]), b=motor.get(segs[j.c]);
+      return Math.max(a||0,b||0)>T ? base*.095 : base;
+    };
+    const valid = o => !o.bd.caged && segs.includes(o.seg) && o.seg.connected && !o.seg.gone;
+    const affRig = o => inBody(o.bd, () => {
+      if (!valid(o)) return null;
+      const s=o.seg,a=P[s.a],b=P[s.b];
+      if(!a||!b)return null;
+      const nodes=[];
+      for(const name of ['head','neck','chest','abd','nearUpperArm','farUpperArm','nearForearm','farForearm','nearThigh','farThigh','nearShin','farShin']){
+        const seg=SEG[name];
+        if(!seg||seg.gone||!seg.connected)continue;
+        const aa=P[seg.a],bb=P[seg.b];
+        if(aa&&bb)nodes.push({x:(aa.x+bb.x)*.5,y:(aa.y+bb.y)*.5});
+      }
+      const t=s.kind==='head'?.59:clampv(o.t??.5,.1,.9);
+      return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t, ax:a.x,ay:a.y,bx:b.x,by:b.y,r:(s.ra+s.rb)*.5||8,nodes};
+    });
+    const motorLimb = (s, ms) => {
+      const kinds=['uarm','farm','hand'].includes(s.kind)?['uarm','farm','hand']:['thigh','shin','foot'];
+      for(const sg of segs)if(sg.connected&&sg.side===s.side&&kinds.includes(sg.kind)) motor.set(sg,Math.max(motor.get(sg)||0,T+ms));
+    };
+    const affDamage = (o, mode, n) => inBody(o.bd, () => {
+      const s=o.seg;
+      if(!valid(o)||V.dead||OPT.god)return false;
+      const loc=toLocal(s,o.x,o.y);
+      const sp=clampv(loc.s,Math.max(0,s.len*.12),s.len*.94),w=0;
+      if(mode==='poison'){
+        const amount=.32+n*1.1;
+        for(const key of ['liver','kidneyL','kidneyR'])if(ORG[key])ORG[key].hp=Math.max(0,ORG[key].hp-amount*(key==='liver'?3.4:2.0));
+        V.pain=Math.min(100,(V.pain||0)+1.8+3.5*n);
+        if(n>.61){V.rise=Math.min(.16,V.rise);V.riseCD=Math.max(V.riseCD||0,T+.85);}
+      }else if(mode==='inject'){
+        for(const a of [-1.25,1.25]) addWound(s,{type:'cut',s:sp+a,w,s2:sp+a+.6,w2:w+.42,r:.27,len:.75,bleed:.23,dw:1,ds:0,z:zOf(s)});
+        hurt(s,sp,w,6);
+      }else if(mode==='venom'){
+        motorLimb(s,.56);
+        V.pain=Math.min(100,(V.pain||0)+.9);
+        if(['thigh','shin','foot'].includes(s.kind)){V.rise=Math.min(.28,V.rise);V.riseCD=Math.max(V.riseCD||0,T+.55);}
+      }else if(mode==='freeze'){
+        motorLimb(s,.12);
+        for(const p of [P[s.a],P[s.b]]){p.px=p.x+(p.px-p.x)*.52;p.py=p.y+(p.py-p.y)*.52;}
+      }else if(mode==='fracture'){
+        const bn=s.bones.find(b=>!b.broken&&b.limb&&!b.minor&&b.pts);
+        if(!bn)return false;
+        const points=bn.pts,min=Math.min(...points.map(p=>p[0])),max=Math.max(...points.map(p=>p[0]));
+        hitBone(bn,Math.max(100,bn.hp+1),[],{s:clampv(sp,min+(max-min)*.18,max-(max-min)*.18),w,z:zOf(s)});
+        motorLimb(s,.55);
+        hurt(s,sp,w,18);
+      }else if(mode==='burn'){
+        burnHit(s,sp,w,n,zOf(s),false);
+        if(s.len>=15)burnHit(s,Math.min(s.len*.93,sp+3.8),w,n*.58,zOf(s),false);
+      }else if(mode==='burst'){
+        if(s.kind!=='head')return false;
+        const joint=joints.find(j=>j.c===s.idx&&!j.broken);
+        if(!joint)return false;
+        sever(joint,[]);
+        s.gone=true;
+        if(ORG.brain)ORG.brain.hp=0;
+        die('Pressure Crown');
+      }else return false;
+      return true;
+    });
+    window.BL_INSTALL_AFFLICTIONS({LIST,mkFx,
+      targets:(x,y,r)=>segsNear(x,y,r), rig:affRig, damage:affDamage,
+      report:s=>say(s,'info'), sound:(key,vol)=>{try{emitSound(key,vol);}catch(_){}}
+    });
+  }
   window.BL_POWERS = { sweep, LIST, REG, TM, PF, LISTS, nearest, segsNear, hit, hurtAt, cut, push, mkFx, puff, spark, flare, later };
   // ---------- registration ----------
   function register() {

@@ -15,7 +15,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   const ivory=[255,243,216], inkDark=[19,20,27];
   const shape=(c,pts,color,alpha)=>{outline(c,pts);c.closePath();c.fillStyle=rgba(color,alpha);c.fill();};
   const lineArt=(c,pts,color,a,w)=>{outline(c,pts);c.lineWidth=w;c.strokeStyle=rgba(color,a);c.stroke();};
-  const oval=(c,x,y,w,h,color,a)=>{c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fillStyle=rgba(color,a);c.fill();};
+  const oval=(c,x,y,w,h,color,a,angle=0)=>{c.beginPath();c.ellipse(x,y,Math.max(.1,w),Math.max(.1,h),angle,0,TAU);c.fillStyle=rgba(color,a);c.fill();};
   const block=(c,x,y,w,h,color,a)=>{c.fillStyle=rgba(color,a);c.fillRect(x,y,w,h);};
   function piano(c,x,y,t,a,col){
     c.save();c.translate(x,y);c.rotate(-.18*(1-t)+.05);
@@ -51,7 +51,12 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
     const w=q.width,z=Math.sin(t*26);
     if(k==='ember_forms'){
-      for(let i=0;i<3;i++){const v=(i-1)*6;shape(c,[[12,0],[1,v+6],[-12,v+7],[-25,z*6+v],[-10,v-4],[2,v-3]],i===1?ivory:col,a*(.79-i*.14));}
+      for(let i=0;i<6;i++){
+        const v=(i-2)*4.7, l=19+i%3*7;
+        const curl=curve(12,p=>[-l*p,v+Math.sin(p*Math.PI)*((i%3)-1)*13+z*4*p]);
+        shape(c,[[13,0],[4,v+6],...curl,[-5,v-7],[4,v-5]],i%3===0?[216,47,36]:i%3===1?[255,126,41]:[255,219,98],a*(.90-i*.065));
+        if(i<4)shape(c,[[5,v],[-13,v+3],[-21,z*3+v],[-8,v-1]],ivory,a*.47);
+      }
     }else if(k==='kitchen_comet'){
       oval(c,-5,0,12,7,[98,47,46],a);oval(c,-5,-1,10,6,col,a);oval(c,-2,-3,5,2,ivory,a*.7);
       shape(c,[[3,-3],[14,-5],[15,-2],[4,1]],col,a);
@@ -77,9 +82,13 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
       const arrow=k==='inversion_lane'?-1:1;
       for(let i=0;i<3;i++)shape(c,[[arrow*(10-i*7),0],[arrow*(-3-i*7),7+i*2],[arrow*(1-i*7),0],[arrow*(-3-i*7),-7-i*2]],i?col:ivory,a*(.89-i*.21));
     }else if(k==='pixel_stack'){
-      for(let i=0;i<4;i++){
-        const px=(i%2)*8-10,py=i*5-12;
-        block(c,px,py,8,8,inkDark,a);block(c,px+1,py+1,6,6,col,a);block(c,px+2,py+1,5,1,ivory,a*.65);
+      const pieces=[[[0,1],[1,1],[1,0],[2,0]],[[0,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[0,1],[1,1]]];
+      const n=Math.round(q.delay/.1)%pieces.length,shade=[[255,69,75],[76,125,248],[255,208,61]][n];
+      c.rotate(Math.PI/2);
+      for(const [i,j] of pieces[n]){
+        const px=i*9-13,py=j*9-9;
+        block(c,px,py,9,9,inkDark,a);block(c,px+1,py+1,7,7,shade,a);
+        block(c,px+2,py+1,6,1,ivory,a*.78);block(c,px+1,py+2,1,5,ivory,a*.40);
       }
     }else if(k==='orbit_fist'){
       for(let i=0;i<4;i++){block(c,1+i*2,-8+i*4,9,3,col,a);block(c,5+i*2,-8+i*4,4,1,ivory,a);}
@@ -118,7 +127,16 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
       }
       return true;
     }
-    if(k==='hex_notes'||k==='eight_gates'||k==='magnet_yoke'){
+    if(k==='eight_gates'){
+      const t0=Math.min(1,t/q.life),rise=10+30*t0;
+      for(let j=0;j<9;j++){
+        const n=j-4,d=(.2+.11*(j%4))*r, wobble=Math.sin(j*2.4+t*17)*r*.24;
+        shape(c,[[x+n*r*.23-d,y+r*.19],[x+n*r*.25+wobble,y-rise*(.55+j%3*.22)],[x+n*r*.23+d,y-r*.12]],j%3===0?[255,170,144]:[156+j*9,21+j*3,31],a*(.5+j%3*.11));
+      }
+      lineArt(c,curve(15,p=>[x+(p*2-1)*r,y+Math.sin(p*Math.PI)*r*.34]),[255,103,83],a*.85,2.4);
+      return true;
+    }
+    if(k==='hex_notes'||k==='magnet_yoke'){
       for(let i=0;i<(k==='magnet_yoke'?2:3);i++){
         const cx=x+(i-1)*r*.17, d=r*(.46+i*.19);
         const pts=glyph(cx,y,d,k==='hex_notes'?6:4,Math.PI/4+t*.65);
@@ -153,6 +171,17 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
         ...[...bands].reverse().map(([px,py,u,v,r])=>[px-u*r*size,py-v*r*size])],color,a*opacity);
     }
     if(s.key==='pocket_piano'&&w>=8&&head<.99){piano(c,x,y,head,a,col);return;}
+    if(s.key==='meteor_palm'&&w>8){
+      const length=Math.hypot(x-pts[0][0],y-pts[0][1]),p1=pts[0],f=Math.min(1,head*5);
+      for(let j=0;j<9;j++){
+        const k=j-4,off=k*w*.46,stretch=.22+(j%4)*.14,glow=j%3===0?ivory:col;
+        const px=p1[0]+dx*length*stretch,py=p1[1]+dy*length*stretch;
+        lineArt(c,[[px-dy*off,py+dx*off],[x-dy*off*.58,y+dx*off*.58]],glow,a*(.25+.10*(j%3)),1.1+(j%3)*.65);
+      }
+      oval(c,x-dx*3,y-dy*3,w*1.35*f,w*1.05*f,col,a*.79,Math.atan2(dy,dx));
+      oval(c,x+dx*2,y+dy*2,w*.93*f,w*.71*f,ivory,a*.95,Math.atan2(dy,dx));
+      return;
+    }
     traceHero(c,q,t,a,x,y,dx,dy);
     if(s.style===4 && s.key==='hex_notes'){
       for(let i=0;i<4;i++){const off=(i+.4)*w*.86;block(c,x-dx*off-dy*(i%2?4:-4)-3,y-dy*off+dx*(i%2?4:-4)-3,6,6,i%2?col:ivory,a);}
@@ -173,6 +202,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
       }
     }
   }
+  const dotPortal=(c,x,y,col,a)=>oval(c,x,y,1.35,2.2,col,a*.78);
   function fieldArt(c,q,t,a){
     const {spec:s,x,y}=q,col=s.color, u=Math.min(1,t/q.life);
     const r=Math.max(3,q.r*(q.wave?Math.min(1,u*1.1):(.68+.32*Math.min(1,u*5))));
@@ -191,8 +221,25 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
         lineArt(c,[[x+side*r*.9,y+j*r*.49],[x+side*r*.9,y+j*r*.71],[x+side*r*.66,y+j*r*.71]],col,a*.74,2);}
       return;
     }
+    if(k==='painted_tunnel'){
+      const w=r*.73,h=r*.78;
+      const arch=curve(18,u=>[x+w*Math.cos(Math.PI+Math.PI*u),y-h*.19+h*Math.sin(Math.PI+Math.PI*u)]);
+      const opening=[[x-w,y+h*.68],...arch,[x+w,y+h*.68]];
+      shape(c,opening,inkDark,a*.94);
+      lineArt(c,[[x-w,y+h*.64],...arch,[x+w,y+h*.64]],[207,183,145],a*.86,3.2);
+      for(let i=1;i<8;i++){const j=i*Math.PI/8;lineArt(c,[[x+Math.cos(j)*w,y-h*.19-Math.sin(j)*h],
+        [x+Math.cos(j)*(w+6),y-h*.19-Math.sin(j)*(h+6)]],[221,195,154],a*.82,1.15);}
+      for(let i=0;i<3;i++)lineArt(c,[[x-w*.9,y+h*.66+i*2.7],[x+w*.91,y+h*.63+i*2.7]],i%2?col:ivory,a*(.66-i*.13),1.25);
+      return;
+    }
     if(k.includes('portal')||k.includes('tunnel')||k.includes('gate')){
       oval(c,x,y,r*.71,r,inkDark,a*.82);oval(c,x,y,r*.45,r*.8,col,a*.2);
+      if(k==='portal_pinch'){
+        const flames=curve(36,p=>[x+Math.cos(p*TAU)*r*.55*(1+.08*Math.sin(p*TAU*7+t*8)), y+Math.sin(p*TAU)*r]);
+        lineArt(c,flames,col,a*.96,3.8);lineArt(c,flames,ivory,a*.55,.85);
+        for(let i=0;i<7;i++){const j=rot+i*TAU/7;const px=x+Math.cos(j)*r*.62,py=y+Math.sin(j)*r*1.13;dotPortal(c,px,py,col,a);}
+        return;
+      }
       for(let i=0;i<4;i++){const a0=rot+i*TAU/4,v=curve(7,j=>[x+Math.cos(a0+j*.96)*r*.74,y+Math.sin(a0+j*.96)*r]);
         lineArt(c,v,i%2?col:ivory,a*(i%2?.84:.57),3);}
       return;
@@ -215,7 +262,11 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
       if(!q.wave||i%2===0)shape(c,[polar(x,y,d*.76,t0+.38),polar(x,y,d*1.08,t0+.13),polar(x,y,d*.99,t0+.5)],i%2?col:ivory,a*.68);
     }
     if(!q.wave && sides>2&&s.style!==0) lineArt(c,glyph(x,y,r*.43,sides,-rot*.5,q.sides<0),col,a*.49,1.3);
-    if(s.key==='meteor_palm'){oval(c,x,y,r*.38,r*.38,col,a*.5);oval(c,x,y,r*.21,r*.21,ivory,a*.84);}
+    if(s.key==='meteor_palm'){
+      const b=r*(.26+.48*Math.min(1,t*3.4));oval(c,x,y,b*1.7,b*1.7,col,a*.21);
+      oval(c,x,y,b,b,col,a*.88);oval(c,x,y,b*.62,b*.62,ivory,a*.96);
+      for(let j=0;j<7;j++){const g=j*TAU/7+t*2;shape(c,[polar(x,y,b*.92,g-.12),polar(x,y,b*(2.2+j%2*.2),g),polar(x,y,b*.98,g+.14)],ivory,a*.83);}
+    }
   }
   function draw(c,q){
     if(q.controller || q.age<(q.delay||0))return;
@@ -353,11 +404,11 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   }
 
   // Anime action: charge, spacing, feints and readable wind-ups.
-  power('meteor_palm','Meteor Palm',0,'push',96,'Charge a bead, then launch a wide energy strike.',(s,x,y)=>{
-    field(tint(s,'soft'),x-105,y,23,{life:.48,sides:-10}); line(s,x-135,y,x+122,y,{delay:.36,travel:.31,width:8,r:15,tail:.58});
+  power('meteor_palm','Meteor Palm',0,'push',96,'Dragon Ball: charge a blue-white sphere, then release a wide beam.',(s,x,y)=>{
+    field(tint(s,'soft'),x-113,y,37,{life:.59,sides:-10}); line(s,x-121,y,x+132,y,{delay:.36,travel:.31,width:13,r:17,tail:.80,keep:.25});
   });
-  power('eight_gates','Eight-Step Vault',1,'lift',44,'Eight rising impacts climb a diagonal staircase.',(s,x,y)=>{
-    for(let i=0;i<8;i++)field(s,x+(i-3.5)*13,y+(3.5-i)*14,18,{delay:i*.065,life:.38,sides:4,spin:5});
+  power('eight_gates','Eight-Step Vault',4,'lift',44,'Naruto: eight rising hits wrapped in red vapor.',(s,x,y)=>{
+    for(let i=0;i<8;i++)field(s,x+(i-3.5)*9,y+(3.5-i)*13,19+i*1.65,{delay:i*.065,life:.43,sides:4,spin:5});
   });
   power('folding_sky','Folding Sky',2,'pull',78,'Two crooked seams fold the space between them inward.',(s,x,y)=>{
     for(const d of [-1,1])curveCast(s,22,t=>[x+d*(94*(1-t)+4),y-80+160*t+Math.sin(t*TAU)*16],{travel:.62,width:4}); field(s,x,y,49,{delay:.49,life:.75,interval:.19,sides:4});
@@ -365,8 +416,8 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   power('shadow_relay','Shadow Relay',6,'push',56,'Three feints arrive at the same point from different angles.',(s,x,y)=>{
     [[-96,62],[99,35],[-62,-82]].forEach(([a,b],i)=>line(s,x+a,y+b,x-a*.35,y-b*.35,{delay:i*.18,travel:.23,tail:.25,width:4}));
   });
-  power('ember_forms','Ember Forms',1,'glow',31,'A low flame arc turns into a delayed overhead return.',(s,x,y)=>{
-    curveCast(s,18,t=>[x+200*(t-.5),y+56*Math.sin(t*Math.PI)],{travel:.47,width:5}); curveCast(s,18,t=>[x-160*(t-.5),y-36*Math.sin(t*TAU)],{delay:.45,travel:.26,width:3});
+  power('ember_forms','Ember Forms',1,'glow',31,'Demon Slayer: a fire crescent and a delayed flaming return slash.',(s,x,y)=>{
+    curveCast(s,18,t=>[x+200*(t-.5),y+56*Math.sin(t*Math.PI)],{travel:.47,width:8,tail:.56}); curveCast(s,18,t=>[x-160*(t-.5),y-36*Math.sin(t*TAU)],{delay:.45,travel:.26,width:6,tail:.57});
   });
   // Manga: panel geometry, strange rules and stylized movement.
   power('panel_break','Panel Break',7,'edge',48,'A rectangular panel closes into an X-shaped splice.',(s,x,y)=>{
@@ -404,7 +455,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     line(s,x+136,y,x-136,y,{delay:.45,travel:.55,width:5,tail:.6});
   });
   // Cartoons: elastic motion, props, impossible drops and comic timing.
-  power('painted_tunnel','Painted Tunnel',4,'pull',67,'One tunnel mouth draws in; a wider exit throws outward.',(s,x,y)=>{
+  power('painted_tunnel','Painted Tunnel',4,'pull',67,'Looney Tunes: a painted black arch draws in and throws out the dummy.',(s,x,y)=>{
     field(s,x-37,y,39,{life:1.14,interval:.22,sides:0}); field(tint(s,'push',84),x+55,y,53,{delay:.68,life:.66,wave:true}); line(tint(s,'soft'),x-37,y,x+55,y,{delay:.66});
   });
   power('rubber_receipt','Rubber Receipt',5,'spin',52,'A rubber ribbon ricochets in tightening zigzags.',(s,x,y)=>{
@@ -422,8 +473,14 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
     field(tint(s,'push',30),x,y,37,{delay:.59,life:.44,wave:true});
   });
   // Games: movement tech, bullet-hell lines, rhythm lanes and puzzle geometry.
-  power('portal_pinch','Portal Pinch',0,'slide',81,'Offset portals fire alternating top and bottom lanes.',(s,x,y)=>{
-    for(let i=0;i<4;i++){const d=i%2?1:-1; field(tint(s,'soft'),x+d*94,y+d*24,19,{delay:i*.17,life:.37,sides:0});line(s,x+d*92,y+d*24,x-d*94,y+d*24,{delay:i*.17+.1,travel:.24,width:4});}
+  power('portal_pinch','Portal Pinch',0,'slide',81,'Portal: blue and orange doors fire alternating lanes.',(s,x,y)=>{
+    const blue={...s,color:[71,160,254]}, orange={...s,color:[255,139,38]};
+    field(tint(blue,'soft'),x-89,y,29,{life:1.05,sides:0,spin:1.7});
+    field(tint(orange,'soft'),x+89,y,29,{life:1.05,sides:0,spin:-1.7});
+    for(let i=0;i<4;i++){
+      const d=i%2?1:-1;
+      line(d>0?orange:blue,x+d*89,y+(i<2?-13:13),x-d*89,y+(i<2?-13:13),{delay:i*.19+.13,travel:.22,width:4,tail:.26});
+    }
   });
   power('savepoint','Savepoint Pulse',5,'soft',0,'A checkpoint briefly eases pain, then lifts nearby limbs clear.',(s,x,y)=>{
     field(s,x,y,55,{life:1.65,interval:.28,sides:4,spin:0}); field(tint(s,'lift',26),x,y,75,{delay:1.15,life:.48,wave:true});
@@ -434,7 +491,7 @@ window.BL_INSTALL_POWERS2 = function installPowers2(api) {
   power('hex_notes','Hex Notes',2,'lift',53,'Six rhythm notes land in pairs, with a final center beat.',(s,x,y)=>{
     for(let i=0;i<6;i++){const a=i*TAU/6;field(s,x+61*Math.cos(a),y+50*Math.sin(a),21,{delay:Math.floor(i/2)*.21,life:.52,sides:6});} field(s,x,y,41,{delay:.68,life:.46,sides:6});
   });
-  power('pixel_stack','Pixel Stack',3,'drop',63,'Puzzle blocks settle in three columns and sweep the bottom row.',(s,x,y)=>{
+  power('pixel_stack','Pixel Stack',3,'drop',63,'Tetris: colored blocks fall and sweep the completed row.',(s,x,y)=>{
     for(const [i,h] of [[-1,48],[1,75],[0,106]])line(s,x+33*i,y-h,x+33*i,y+26,{delay:(i+1)*.1,travel:.41,width:6,r:12});line(tint(s,'slide',47),x-55,y+26,x+64,y+26,{delay:.66,travel:.24});
   });
   // Comics: kinetic spectacle and powers with trade-offs.

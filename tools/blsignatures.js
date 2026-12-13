@@ -653,5 +653,38 @@ window.BL_SIGNATURES = (() => {
     else k.signatureHits.delete(body);
     return applied;
   }
-  return Object.freeze({data,draw,hit});
+  // Elemental combinations use active native effect records, not global flags.
+  function elementReaction(records,o,mode){
+    const active=records.filter(q=>q.o?.bd===o.bd&&q.age<q.dur);
+    const wet=active.filter(q=>q.kind==='drenched'),ice=active.filter(q=>q.kind==='frostbite'&&q.o.seg===o.seg);
+    const finish=list=>{for(const q of list)q.dur=q.age;};
+    if(mode==='shock'&&wet.length)return {kind:'conduct',gain:1.35};
+    if(mode==='cold'&&wet.length){finish(wet);return {kind:'rime',gain:1.4};}
+    if(mode==='heat'){
+      finish(wet);finish(ice);
+      if(wet.length)return {kind:'steam',gain:1};
+      if(ice.length)return {kind:'thaw',gain:1};
+    }
+    return {kind:null,gain:1};
+  }
+  function drawReaction(c,key,x,y,t,dur){
+    const u=clamp(t/dur),a=clamp(1-u)*clamp(t*12+.22);
+    c.save();c.lineCap='round';
+    if(key==='steam'||key==='thaw'){
+      for(let i=0;i<6;i++){
+        const z=(u+i*.16)%1,xx=x+(i-2.5)*5+Math.sin(t*4+i)*4*z,yy=y-29*z;
+        disk(c,xx,yy,2+z*5,key==='thaw'?'#b6eafa':'#e9edf2',a*(1-z)*.56,.68);
+        if(key==='thaw')disk(c,xx,y+12*z,1.2,'#75cfe8',a*(1-z),1.6);
+      }
+    }else if(key==='conduct'){
+      for(let i=0;i<5;i++){
+        const g=i*tau/5+t*3,rr=8+14*(1-u),p=curve(6,v=>pc(x,y,rr*v,g+Math.sin(v*19+i+t*12)*.27));
+        line(c,p,'#367bea',2.7,a*.68);line(c,p,'#eafaff',.85,a);
+      }
+    }else if(key==='rime'){
+      for(let i=0;i<6;i++){const g=i*tau/6,[xx,yy]=pc(x,y,5+8*u,g);facet(c,xx,yy,4+5*u,g,palettes.frost,a);}
+    }
+    c.restore();
+  }
+  return Object.freeze({data,draw,hit,elementReaction,drawReaction});
 })();

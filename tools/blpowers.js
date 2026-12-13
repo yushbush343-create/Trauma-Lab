@@ -811,11 +811,12 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       return inBody(q.o.bd,()=>{
         if(!segs.includes(q.o.seg)||q.o.seg.gone||!q.o.seg.connected||q.o.bd.caged||V.dead||OPT.god)return true;
         if(q.age>=q.dur)return true;
+        if(q.kind==='reaction')return;
         if(q.kind==='frostbite'){
           if(q.age<q.next)return;
           q.next+=2.5;
           const s=q.o.seg,sp=clampv(q.sp,0,s.len),level=Math.min(3,Math.floor(q.age/9));
-          hurt(s,sp,0,1.4+level*1.6);
+          hurt(s,sp,0,(1.4+level*1.6)*(q.coldGain||1));
           if(level>q.level){q.level=level;addWound(s,{type:'bruise',s:sp,w:0,r:1.8+level*.9,ang:.2,z:zOf(s),abr:0});}
           return;
         }
@@ -869,8 +870,9 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(q.tick>=q.count)return true;
       });
     },(c,q)=>{
-      if(q.kind!=='frostbite'&&q.kind!=='drenched')return;
+      if(!['frostbite','drenched','reaction'].includes(q.kind)||q.age>=q.dur)return;
       const p=locate(q.o);if(!p)return;
+      if(q.kind==='reaction'){window.BL_SIGNATURES?.drawReaction(c,q.reaction,p.x,p.y,q.age,q.dur);return;}
       const u=Math.min(1,q.age/27),a=clampv((q.dur-q.age)*2,0,1);
       c.save();c.globalAlpha=.75*a;
       if(q.kind==='frostbite'){
@@ -888,6 +890,14 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     const sigAlive=o=>segs.includes(o.seg)&&!o.seg.gone&&!o.bd.caged&&o.seg.connected&&!V.dead&&!OPT.god;
     const sigPose=o=>inBody(o.bd,()=>sigAlive(o)?P.map(p=>[p.x,p.y]):null);
     const limitRecord=q=>{if(SIGFX.length>=40)SIGFX.shift();SIGFX.push({tick:0,age:0,...q});};
+    function element(o,mode){
+      const r=window.BL_SIGNATURES?.elementReaction(SIGFX,o,mode)||{kind:null,gain:1};
+      if(r.kind&&!SIGFX.some(q=>q.kind==='reaction'&&q.reaction===r.kind&&q.o.bd===o.bd&&q.age<q.dur)){
+        if(SIGFX.length<40)limitRecord({o,kind:'reaction',reaction:r.kind,dur:r.kind==='conduct'?.72:1.4});
+        say(({conduct:'Element reaction · charged water',rime:'Element reaction · flash rime',steam:'Element reaction · steam',thaw:'Element reaction · local thaw'})[r.kind],'info');
+      }
+      return r;
+    }
     function signatureBruise(o,n,size,tick=0){
       const s=o.seg,l=toLocal(s,o.x,o.y),sp=clampv(l.s+(tick%3-1)*2,0,s.len);
       addWound(s,{type:'bruise',s:sp,w:clampv(l.w,-s.ra,s.ra),r:Math.min(7,1.4+n*.09),ang:.27+tick*.73,z:zOf(s),abr:size>.6?1:0});
@@ -906,6 +916,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           if(mode==='crosscut')cut(o,-.70,n*.84,.39+n*.06);
           hurt(s,sp,w,8+n*.55);
         }else if(mode==='burn'||mode==='scorch'){
+          if(['meteor_palm','ember_forms','roulette_mark','kaiju_crown','wizard_return','foxfire_parade'].includes(k.key))element(o,'heat');
           burnHit(s,sp,w,n,zOf(s),false);
           if(mode==='scorch'){const long=['ember_forms','kaiju_crown','foxfire_parade'].includes(k.key);limitRecord({o,sp,kind:mode,n:n*(long?.33:.62),next:.31,interval:long?.72:.32,count:long?8:4,dur:long?6.2:1.5});}
         }else if(mode==='barrage'||mode==='beat'){
@@ -914,7 +925,12 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           limitRecord({o,kind:mode,n:n/(mode==='beat'?2.3:3.6),count:count-1,next:.09,interval:mode==='beat'?.18:.085,dur:1.20});
           react(o,k.key==='eight_gates'?.17:dir,-.32,n*2.3,'push');
         }else if(mode==='frostbite'||mode==='drenched'){
-          if(!SIGFX.some(q=>q.kind===mode&&q.o.seg===s&&q.o.bd===o.bd))limitRecord({o,kind:mode,sp,dur:n,next:mode==='frostbite'?2.5:.22,level:0});
+          const active=SIGFX.find(q=>q.kind===mode&&q.o.bd===o.bd&&q.age<q.dur&&(mode==='drenched'||q.o.seg===s));
+          const coldGain=mode==='frostbite'?(k.wetCold??element(o,'cold').gain):1;
+          if(active){
+            active.dur=Math.max(active.dur,active.age+n);
+            if(mode==='frostbite')active.coldGain=Math.max(active.coldGain||1,coldGain);
+          }else limitRecord({o,kind:mode,sp,dur:n,next:mode==='frostbite'?2.5:.22,level:0,coldGain});
         }else if(mode==='lock'||mode==='freeze'){
           const isArm=['uarm','farm','hand'].includes(s.kind),isLeg=['thigh','shin','foot'].includes(s.kind);
           for(const sg of segs){
@@ -984,6 +1000,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         }else if(mode==='seal'){
           for(const sg of segs)for(const w0 of sg.wounds||[])if(w0.type==='cut'&&w0.bleed>0&&w0.bleed<1.4)w0.bleed*=n;
         }else if(mode==='shock'){
+          if(k.key==='thunder_caption')n*=element(o,'shock').gain;
           driveStun(s,sp,w,zOf(s),k.name||'Signature power');
           V.flinch=Math.max(V.flinch||0,Math.min(.79,n*.57));
           signatureBruise(o,7+n*4,.43);
@@ -992,7 +1009,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         return true;
       });
     }
-    canonShared={damage:signatureDamage};
+    canonShared={damage:signatureDamage,element};
     window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose });
   }
   if (typeof window.BL_INSTALL_AFFLICTIONS === 'function') {
@@ -1068,7 +1085,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     });
   }
   if (typeof window.BL_INSTALL_CANON === 'function' && canonShared) {
-    const {damage:sig}=canonShared;
+    const {damage:sig,element}=canonShared;
     const live=(o,corpse=false)=>o&&o.bd&&!o.bd.caged&&segs.includes(o.seg)&&!o.seg.gone&&(corpse||o.seg.connected&&!V.dead)&&!OPT.god;
     const poseCanon=(o,detailed=true)=>{
       if(!o)return null;
@@ -1179,10 +1196,11 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           hurt(s,bonePos,0,3.6);
           if(tick===0){sig(hit0,'lock',1.12,origin);canonRecoil(s,180,-92,.72);canonImpactCue(.31);}
           break;
-        case 'chidori':
-          puncture(4.4,2.45);driveStun(s,bonePos,0,side,'Chidori');hurt(s,bonePos,0,8);
+        case 'chidori':{
+          const gain=element(hit0,'shock').gain;
+          puncture(4.4,2.45);driveStun(s,bonePos,0,side,'Chidori');hurt(s,bonePos,0,8*gain);
           addWound(s,{type:'hole',s:bonePos,w:-.6,r:1.03,bleed:.90,ds:0,dw:-1,z:-side,exit:true});
-          canonRecoil(s,223,-110,.86);canonImpactCue(.32);break;
+          canonRecoil(s,223,-110,.86);canonImpactCue(.32);break;}
         case 'sand':
           return sig(hit0,'hold',hold,origin);
         case 'gravity':{
@@ -1250,6 +1268,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
           if(tick===0||tick===5)canonRecoil(s,tick===5?177:94,-35,.38);
           else hitPush(s,.5,.54,-.09,23);break;
         case 'ice':
+          origin.wetCold=element(hit0,'cold').gain;
           for(const l of segs.filter(z=>z.connected&&!z.gone&&['hand','foot'].includes(z.kind)&&!z.pros)){
             const a=P[l.a],b=P[l.b];if(!a||!b)continue;
             sig({...hit0,seg:l,t:.5,x:(a.x+b.x)/2,y:(a.y+b.y)/2},'frostbite',hold,origin);
@@ -1265,11 +1284,12 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
               p.px=p.x-Math.sin(u)*d*87;p.py=p.y-(dy+46*Math.cos(u))*d;
             }
           }break;}
-        case 'lightning':
+        case 'lightning':{
+          const gain=element(hit0,'shock').gain;
           if(tick%2===0)driveStun(s,bonePos,0,side,'Force Lightning');
-          burnHit(s,bonePos,0,tick?2.8:11,side,true);
+          burnHit(s,bonePos,0,(tick?2.8:11)*gain,side,true);
           if(tick===0||tick%4===0){canonRecoil(s,129+6*(tick%3),-42,.47);canonImpactCue(.22);}
-          break;
+          break;}
         case 'acid':
           return canonCorrosion(s,bonePos,side,q,hit0);
         default:return false;

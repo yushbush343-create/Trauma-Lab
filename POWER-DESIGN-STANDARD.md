@@ -31,3 +31,7 @@ All 40 Signature moves now retain individual confirmed-contact times and live po
 ## Environmental interaction pass
 
 Planetary Devastation now draws actual movable props into a tangential orbit and releases the captured mass in a separate phase. Spirit Bomb scatters nearby movable props with distance falloff; Hollow Purple sweeps a narrow corridor. These three native sandbox prop operations work independently of dummy contact and render local contact cues. Fixed objects and liquid pools are excluded; velocity and visual counts are bounded. No claim of destructible geometry or on-device performance is made.
+
+## Elemental reaction pass
+
+Bell of Tides' wet state is shared by native Signature and Canon effects. Charged water modifies the fictional electrical response for Thunder Caption, Chidori and Force Lightning; wet-to-ice consumes the wet state and strengthens local frost progression for Ice Ball and Glass Dragon. Ordinary heat consumes wetness and stops active local frostbite progression, with distinct steam or thaw cues. It does not cancel unrelated magical restraints, reverse existing injury or extinguish Amaterasu. Each reaction has bounded, target-following geometry; drench refreshes one body record instead of duplicating it. Focused native-adapter and state tests passed; full device verification remains pending.

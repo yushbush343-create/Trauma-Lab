@@ -72,3 +72,19 @@ console.log('40 Pack 2 moves: unique materials, confirmed contact, finite Canvas
  points.length=0;draw(ctx,'silent_decree',{x:0,y:-100,age:20,contact:.4,contacts:[contacts[0]]});
  assert.ok(!points.some(([x])=>Math.abs(x-250)<45),'removed target not drawn');
 }
+
+{
+ const bd={},seg={},o={bd,seg,x:0,y:-40},p=kind=>({kind,o,age:1,dur:10});
+ const wet=p('drenched'),ice=p('frostbite'),hold=p('hold'),other={...p('frostbite'),o:{...o,seg:{}}};
+ const a=[wet,ice,hold,other],e=signatures.elementReaction;
+ assert.equal(e([],o,'shock').gain,1);
+ assert.equal(e(a,o,'shock').kind,'conduct');assert.equal(wet.dur,10);
+ assert.equal(e(a,o,'heat').kind,'steam');assert.equal(wet.dur,wet.age);assert.equal(ice.dur,ice.age);
+ assert.equal(hold.dur,10);assert.equal(other.dur,10);assert.equal(e(a,o,'heat').kind,null);
+ const fresh=p('drenched');assert.equal(e([fresh],o,'cold').kind,'rime');assert.equal(fresh.dur,fresh.age);
+ assert.equal(e([fresh],o,'cold').gain,1);
+ assert.equal(e([{...p('drenched'),o:{...o,bd:{}}}],o,'shock').kind,null);
+ for(const key of ['conduct','steam','thaw','rime']){
+   const before=strokes;signatures.drawReaction(ctx,key,0,-40,.35,1.4);assert.ok(strokes>before,key);assert.equal(depth,0);
+ }
+}

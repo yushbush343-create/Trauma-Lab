@@ -179,3 +179,33 @@ test('throwing power renderer does not leak the wrapper canvas state to later ef
  const f=sharedLoopFixture();f.sandbox.drawAll(f.c);assert.equal(f.stats().errors,1);
  assert.equal(f.stats().observed,'source-over');assert.equal(f.stats().depth,0);assert.equal(f.c.globalCompositeOperation,'source-over');
 });
+
+function overlapFixture(){
+ const start=original.indexOf('  function stepAll(dt) {'),end=original.indexOf('  const fade =',start);
+ assert.ok(start>=0&&end>start);
+ const errors=[],stack=[],seen=[],PF=[],OPT={quality:'low'};
+ const sandbox={STEPS:[],DRAWS:[],PF,TM:[],OPT,gravStep(){},mk:()=>[],err:e=>errors.push(e),fails:0,rgba:()=>'',TAU:Math.PI*2};
+ const c={globalAlpha:1,globalCompositeOperation:'source-over',
+  save(){stack.push([this.globalAlpha,this.globalCompositeOperation]);},
+  restore(){[this.globalAlpha,this.globalCompositeOperation]=stack.pop();},beginPath(){},arc(){},fill(){}};
+ vm.createContext(sandbox);vm.runInContext(original.slice(start,end),sandbox);
+ const emit=(from,to)=>{for(let i=from;i<to;i++)PF.push({id:i,t:0,life:5,vx:0,vy:0,x:0,y:0,g:0,r:1,col:[0,0,0]});};
+ return {sandbox,c,errors,stack,seen,PF,OPT,emit};
+}
+test('overlapping power effects isolate opacity and survive a failed sibling draw',()=>{
+ const f=overlapFixture(),L=f.sandbox.mkFx(()=>{},(c,q)=>{
+  f.seen.push([q.id,c.globalAlpha]);c.globalAlpha=.2;if(q.id===2)throw Error('test');
+ });
+ L.push({id:1,dur:2},{id:2,dur:2},{id:3,dur:2});f.sandbox.drawAll(f.c);
+ assert.deepEqual(f.seen,[[1,1],[2,1],[3,1]]);
+ assert.equal(f.errors.length,1);assert.equal(f.stack.length,0);assert.equal(f.c.globalAlpha,1);
+ assert.equal(L.length,3,'cosmetic isolation does not remove gameplay effects');
+});
+test('direct cosmetic particle emitters obey the shared quality budget in both update and draw',()=>{
+ const f=overlapFixture();f.emit(0,1000);f.sandbox.stepAll(.01);
+ assert.equal(f.PF.length,300);assert.equal(f.PF[0].id,700);
+ f.OPT.quality='high';f.emit(1000,2000);f.sandbox.drawAll(f.c);
+ assert.equal(f.PF.length,900);assert.equal(f.PF[0].id,1100);
+ f.OPT.perf='weak';f.sandbox.drawAll(f.c);
+ assert.equal(f.PF.length,300);assert.equal(f.PF[0].id,1700);
+});

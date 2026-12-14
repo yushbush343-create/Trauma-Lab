@@ -227,3 +227,115 @@ test('native power particle switch defaults off, persists and resets with existi
  box.OPT={...box.defaults,...JSON.parse(stored)};assert.equal(box.OPT.powerParticleOpt,true);
  box.OPT={...box.defaults};assert.equal(box.OPT.powerParticleOpt,false);
 });
+
+// Fusion is loaded after the menu script in the Android bundle.
+function fusionLab(){
+ const window={};
+ vm.runInNewContext(original.slice(0,original.indexOf('// Bloody Lab powers pack:')),{window});
+ vm.runInNewContext(read('tools/blfusion.js'),{window});
+ const LIST=[],fields=[],actions=[],log=[],props=[],surfaces=[],bodies=[];
+ let step,draw,low=false;
+ const F=window.BL_FUSION;
+ F.install({LIST,mkFx(s,d){step=s;draw=d;return fields;},
+   targets:(x,y,r)=>bodies.filter(o=>Math.hypot(x-o.x,y-o.y)<=r),
+   apply(o,m,n,k){actions.push([m,n,k.key]);return !o.reject;},
+   world:q=>F.affectProps(q,props,s=>surfaces.push(s.kind),()=>{},p=>p.mat),
+   sound(){},report:s=>log.push(s),lite:()=>low});
+ function tick(dt=.02){
+  for(let i=fields.length-1;i>=0;i--){
+   const f=fields[i];f.age+=dt;
+   if(step(f,dt)||f.age>f.dur)fields.splice(i,1);
+  }
+ }
+ function render(lite){
+  low=lite;let count=0;
+  const c=new Proxy({}, {get(_,p){return (...args)=>{
+    for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n),p);
+    if(p==='fill')count++;
+    if(p==='createRadialGradient')return {addColorStop(){}};
+  };},set(_,p,v){if(typeof v==='number')assert.ok(Number.isFinite(v),p);return true;}});
+  for(const f of fields)draw(c,f);
+  return count;
+ }
+ function cast(key,x=0,y=-90){LIST.find(p=>p.id==='fusion_'+key).cast(x,y);}
+ return {window,F,LIST,fields,actions,log,props,surfaces,bodies,tick,render,cast};
+}
+test('Fusion registers 20 selectable powers, icons and working recipe hints in the actual Elementals filter',()=>{
+ const {window,F,LIST}=fusionLab();
+ assert.equal(LIST.length,20);assert.equal(new Set(LIST.map(v=>v.icon)).size,20);
+ const tools=Object.fromEntries(LIST.map(p=>[p.id,{...p,cat:'power'}]));
+ assert.equal(window.BL_ELEMENTALS.collect(tools)[0][1].length,20);
+ assert.equal(F.recipes.size,20);
+ assert.ok(LIST.every(p=>p.desc.includes('Mix with')&&p.hint.includes('8s')));
+ assert.ok(bundled.includes('<script id="blFusion">\n'+read('tools/blfusion.js').trimEnd()+'\n</script>'));
+ assert.ok(bundled.includes('LIST,mkFx,targets:segsNear,apply:sig'));
+});
+test('190 distinct pairings work in both orders with one dispatch per body, and render at both quality levels',()=>{
+ const w=fusionLab(),bd={},seg={connected:true};
+ w.bodies.push({bd,seg,x:0,y:-90},{bd,seg:{connected:true},x:2,y:-90},{bd:{},seg,x:140,y:-90});
+ const unique=new Set();let specials=0;
+ for(const [i,a] of w.F.elements.entries()){
+  w.cast(a.key);w.tick();assert.equal(w.actions.length,1);
+  assert.ok(w.render(true)>0);w.fields.length=w.actions.length=0;
+  for(const b of w.F.elements.slice(i+1)){
+   const results=[];
+   for(const [one,two] of [[a,b],[b,a]]){
+    w.cast(one.key);w.tick();w.tick(3);w.actions.length=0;
+    w.cast(two.key);w.tick();w.tick(.3);
+    assert.equal(w.fields.length,1);
+    const q=w.fields[0];unique.add(q.name);
+    if(q.recipe)specials++;
+    assert.equal(w.actions.length,q.recipe?3:2);
+    assert.deepEqual(w.actions.slice(0,2).map(v=>v[0]),[a.mode,b.mode]);
+    assert.ok(w.render(false)>=w.render(true)&&w.render(true)>0);
+    results.push(JSON.stringify(w.actions));
+    w.tick(1.5);assert.equal(w.fields.length,0);w.actions.length=0;
+   }
+   assert.equal(results[0],results[1]);
+  }
+ }
+ assert.equal(unique.size,190);assert.equal(specials,40);
+});
+test('Fusion handles misses, paused casts, repeat, range boundary, nearest field, expiry and reset',()=>{
+ const w=fusionLab();
+ w.cast('water');w.tick(0);assert.equal(w.log.length,0);
+ w.tick();w.cast('water');assert.equal(w.fields.length,1);
+ w.cast('fire',57);assert.equal(w.fields.length,2);
+ w.cast('wind',54);assert.equal(w.fields[1].name,'Fire Tornado');
+ w.cast('spark',-56);assert.equal(w.fields[1].name,'Chain Surge');
+ w.tick();assert.equal(w.actions.length,0);
+ w.fields.length=0;w.cast('earth');w.tick(8);w.cast('water');w.tick();
+ assert.equal(w.fields.at(-1).parts.length,1);
+ w.fields.length=0;w.cast('fire');assert.equal(w.fields[0].parts.length,1);
+ for(let i=0;i<60;i++)w.cast('life',i*80);
+ assert.equal(w.fields.length,18);w.tick(9);assert.equal(w.fields.length,0);
+});
+test('Fusion surface effects respect material, distance and fixed props',()=>{
+ const w=fusionLab(),p={x:5,y:-90,mat:'metal'};
+ w.props.push(p,{...p,fixed:true},{...p,x:180},{...p,mat:'wood'});
+ w.cast('metal');w.tick();assert.deepEqual(w.surfaces,['magnet']);assert.ok(p.vx<0);
+ w.cast('spark');w.tick();
+ assert.deepEqual(w.surfaces,['magnet','charged','magnet','charged']);
+ assert.equal(w.props[1].vx,undefined);assert.equal(w.props[2].vx,undefined);
+});
+
+test('native Signature adapter accepts every Fusion operation and preserves healing and control clocks',()=>{
+ const {F,window}=fusionLab();
+ vm.runInNewContext(read('tools/blsignatures.js'),{window});
+ const V={pain:70},SIGFX=[],seg={connected:true,len:12,ra:5,kind:'chest',wounds:[{type:'cut',bleed:1}]};
+ const o={seg,bd:{},x:1,y:-60,t:.5},noop=()=>{};
+ const ctx={window,V,SIGFX,P:[{x:1,y:-60,px:0,py:-61}],segs:[seg],T:1,motorSignature:new Map(),
+   inBody:(_,fn)=>fn(),sigAlive:()=>true,locate:o=>o,nativeProfile:()=>({}),toLocal:()=>({s:3,w:0}),
+   clampv:(x,a,b)=>Math.max(a,Math.min(b,x)),react:noop,say:noop,cut:noop,hurt:noop,addWound:noop,
+   zOf:()=>0,burnHit:noop,driveStun:noop};
+ const start=original.indexOf('    const limitRecord=q=>window.BL_SIGNATURES.enqueueStatus'),end=original.indexOf('    const secondaryFX=',start);
+ assert.ok(start>0&&end>start);
+ vm.runInNewContext(original.slice(start,end),ctx);
+ for(const effect of [...F.elements,...F.recipes.values()]){
+  SIGFX.length=0;
+  const k={key:'fusion_test',dir:1,x:0,y:-60};
+  assert.equal(ctx.signatureDamage(o,effect.mode,effect.n,k),true,effect.mode);
+  if(['hold','freeze','metalClamp','threadBind'].includes(effect.mode))assert.ok(SIGFX.some(r=>r.dur===14),effect.mode);
+ }
+ assert.equal(V.pain,0);assert.ok(seg.wounds[0].bleed<1);
+});

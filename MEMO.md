@@ -606,3 +606,34 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Aligned five repeating animations with the native strike intervals. Updated crossing, falling and return paths, portal height, cage proportions, waves, and control cues. Existing native hit areas, damage, duration and opt-in particle setting are unchanged.~~
 - [x] ~~Two new size and timing regressions reproduced before edits. All 107 tests passed locally. Repeat bundle generation was byte-identical. 1,680 Signature drawing checks cover both quality modes, three horizontal positions and seven sample times per move.~~
 - [ ] Inspect rendered pixels, clipping, actual gameplay timing and frame pacing on device. The drawing checks use simulated canvas calls. No APK verification claimed.
+
+## Elemental Fusion — 2026-12-14
+
+- [x] ~~20 new powers in Powers → Elementals → Fusion · mix two. Original powers retain their own casts.~~
+- [x] ~~Cast one Fusion power in Side view, then another inside its 56-unit ring within eight simulation seconds. Nearest ring wins, newest on a tie. Recasting the same power refreshes it. A combination consumes the ring.~~
+- [x] ~~190 two-power combinations. Each fusion applies both component effects at the second tap in canonical order. Any first cast already resolved stays applied. Ordinary combinations reach 76 units. The 20 named recipes reach 94 and add a third effect.~~
+- [x] ~~112 local tests passed, including 380 ordered pairs on simulated targets, native operation dispatch with stubbed game services, prop filtering, reset, expiry, menu and both quality modes.~~
+- [ ] Confirm Android build, small-screen menu, visuals and frame pacing on a real phone.
+
+| First power | Second power | Reaction | Extra effect |
+| --- | --- | --- | --- |
+| Cinder Bloom | Tidal Pulse | Steam Burst | lift |
+| Cinder Bloom | Cyclone | Fire Tornado | scorch |
+| Fault Rise | Tidal Pulse | Quicksand | slow |
+| Arc Flash | Tidal Pulse | Chain Surge | release |
+| Rime Crown | Cyclone | Whiteout | freeze |
+| Briar Coil | Tidal Pulse | Wild Growth | relief |
+| Solar Flare | Briar Coil | Sun Garden | seal |
+| Iron Tide | Arc Flash | Magnetic Storm | pull |
+| Cinder Bloom | Dune Break | Glass Cyclone | slice |
+| Magma Vent | Tidal Pulse | Obsidian Cage | hold |
+| Veil Mist | Solar Flare | Rainbow Spring | relief |
+| Prism Shard | Resonance | Shatterwave | release |
+| Gravity Well | Null Eclipse | Singularity | crush |
+| Verdant Spring | Tidal Pulse | Healing Rain | seal |
+| Glacier Seal | Storm Column | Hail Hammer | bruise |
+| Ashfall | Cyclone | Cinder Gale | release |
+| Fault Rise | Magma Vent | Caldera | lift |
+| Prism Shard | Rime Crown | Glacial Spires | lift |
+| Veil Mist | Null Eclipse | Phantom Fog | hold |
+| Resonance | Storm Column | Thunderclap | detonate |

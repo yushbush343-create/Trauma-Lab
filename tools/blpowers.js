@@ -1,11 +1,13 @@
 // Elementals is a menu-only filter; IDs, native casts and permissions remain unchanged.
 window.BL_ELEMENTALS=(()=>{
   const groups=Object.freeze({"Fire & heat":["fireball","geyser","firewhip","p2_ember_forms","p2_foxfire_parade","canon_amaterasu"],"Water & ice":["tidal","hail","icewall","freeze","p2_bell_of_tides","p2_glass_dragon","canon_ice_ball"],"Air & wind":["windcutter","whirl","suffocate","p2_ornithopter_wake","canon_rasenshuriken"],"Earth, stone & sand":["sandstorm","stalagmite","boulder","p2_transmute_grid","canon_sand_coffin","canon_slave_arrow"],"Lightning & electricity":["lightning","p2_thunder_caption","canon_chidori","canon_force_lightning"],"Nature & plants":["vines","thornburst","spores","bloom"],"Light & energy":["solar","p2_meteor_palm","p2_kaiju_crown"],"Metal & magnetism":["p2_magnet_yoke"],"Acid & corrosion":["canon_acid_spit","acid"]});
+  // The renderer module is injected after this script and before the load event.
+  const fusionIds=()=>window.BL_FUSION?.ids||[];
   const ids=new Set(Object.values(groups).flat());
-  const contains=t=>!!t&&t.cat==='power'&&ids.has(t.id);
+  const contains=t=>!!t&&t.cat==='power'&&(ids.has(t.id)||fusionIds().includes(t.id));
   const isTab=(cat,section)=>cat==='power'&&section==='Elementals';
   const sections=()=>[['All Powers',['power']],['Elementals',['power']]];
-  const collect=tools=>Object.entries(groups).map(([name,keys])=>[name,keys.filter(id=>contains(tools[id]))]).filter(([,keys])=>keys.length);
+  const collect=tools=>[["Fusion · mix two",fusionIds()],...Object.entries(groups)].map(([name,keys])=>[name,keys.filter(id=>contains(tools[id]))]).filter(([,keys])=>keys.length);
   return Object.freeze({contains,isTab,sections,collect});
 })();
 // Bloody Lab powers pack: 40 powers added to the Powers tab, each with its own from-scratch effect.
@@ -1330,6 +1332,12 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     });
     const addSurface=q=>window.BL_POWER_SURFACE_ADD(propSurfaces,q,64);
     environmentCast=(q,elapsed)=>window.BL_POWER_WORLD_ADVANCE(q,elapsed,PROPS,damageWorldProp,addSurface);
+    window.BL_FUSION?.install({
+      LIST,mkFx,targets:segsNear,apply:sig,
+      world:q=>window.BL_FUSION.affectProps(q,PROPS,addSurface,damageWorldProp,window.BL_POWER_PROP_MATERIAL),
+      report:s=>say(s,'info'),sound:key=>{try{emitSound(key,.38);}catch(_){}},
+      lite:()=>OPT.quality==='low'||OPT.perf==='weak'
+    });
     const corrodeWorld=q=>{
       const x=q.pool?.x??q.x,y=q.pool?.y??0;
       let contact=false;

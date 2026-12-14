@@ -92,3 +92,8 @@ Size powers relative to a full standing dummy, not the previous generic projecti
 ## Source-material correction pass (Signature)
 
 The 40 Signature moves have individual larger contact-following material shapes layered over their existing wind-up and impact animation. Secondary recovery now has 15 new bounded response policies across 12 Signature and 3 Canon powers, acting on actual pain, motor, balance or local Verlet momentum. Existing utility/long-control semantics are unchanged. Confirmed contact, live target, expiry and lite-mode regressions were added. Exact fictional reference matching and physical-device rendering are not yet verified.
+
+
+## Canon material correction pass
+
+All 21 Canon source residue silhouettes are now individually authored at confirmed live contacts. Ten additional distinct recovery policies replace generic damage-recovery presets; non-damaging moves and direct native control durations are preserved. Status indicators have an explicit color for every registered recovery kind. This is a source-code refinement; visual sizes and source resemblance remain subject to device review. No new hit radius is implied by cosmetic outer wakes.

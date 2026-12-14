@@ -341,3 +341,21 @@ test('source-specific recovery responses have distinct real state outcomes and e
  }
  assert.equal(traces.size,Object.keys(pairs).length);
 });
+
+test('all Canon damaging secondary policies are individual and every native response has a visible cue',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const P=window.BL_POWER_SECONDARY,A=window.BL_POWER_SECONDARY_ADD,S=window.BL_POWER_SECONDARY_STEP;
+ const keys=['amaterasu','rasenshuriken','chidori','planetary_devastation','gum_gum_gatling','destructo_disc','special_beam_cannon','spirit_bomb','hollow_purple','dismantle','star_finger','emerald_splash','force_lightning'];
+ assert.equal(new Set(keys.map(k=>P[k][0])).size,keys.length);
+ const traces=new Set();
+ for(const key of keys){
+  const o={bd:{},seg:{}},list=[],q=A(list,key,o),motors=[],b={V:{pain:0,rise:1,flinch:0,fear:0},points:[{x:0,y:-10,px:-1,py:-9},{x:8,y:-7,px:7,py:-7}],local:[0,1],feet:[1],motor:(...n)=>motors.push(n)};
+  q.age=.12;assert.equal(S(q,b,2,.02),false);traces.add(JSON.stringify([b.V,b.points,motors]));
+  const prior=JSON.stringify([b.V,b.points,motors]);q.age=q.dur;assert.equal(S(q,b,3,.02),true);
+  assert.equal(JSON.stringify([b.V,b.points,motors]),prior);
+ }
+ assert.equal(traces.size,keys.length);
+ for(const v of Object.values(P))if(v)assert.match(window.BL_POWER_SECONDARY_COLOR(v[0]),/^#[0-9a-f]{6}$/i);
+ assert.equal(window.BL_POWER_SECONDARY_COLOR('unknown'),'#d6cbdc');
+ assert.ok(read('tools/blpowers.js').includes('window.BL_POWER_SECONDARY_COLOR(q.kind)'));
+});

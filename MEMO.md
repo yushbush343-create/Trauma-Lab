@@ -724,3 +724,12 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Added 15 source-specific secondary rig responses (12 Signature, 3 Canon), replacing generic recovery presets for the affected moves. Existing 14-second sustained controls and non-damaging utilities are unchanged.~~
 - [x] ~~Added regression contracts for distinct 40-power residue geometry, light mode, live position, expiry, missing targets, and real native response state.~~
 - [ ] Run new CI, inspect actual APK on device; the source-material silhouettes are original interpretations, not verified screen matches. Remaining Canon-specific visual redesigns and broader individual native mechanic work are still pending.
+
+
+## Canon material and native response pass — 2026-12-14
+
+- [x] ~~Signature source-material commit 0bc80cf passed Actions (run 49211013163).~~
+- [x] ~~All 21 Canon powers now have a distinct larger source-material recovery silhouette at confirmed live contacts. Kept Dismantle nearly invisible and Unlimited Void/Shambles non-impact visual states. Strengthened visual silhouettes of Rasenshuriken, Chidori, Gatling, Destructo Disc, Special Beam Cannon, Ice Ball and Acid Spit.~~
+- [x] ~~Added 10 distinct native secondary rig responses for previously generic damaging Canon powers. All 13 non-null Canon secondary policies are now different; other Canon powers retain their existing direct native control/corrosion/domain mechanics.~~
+- [x] ~~Fixed missing status-cue colors for the new recovery kinds, with a safe fallback. Added coverage for all 21 source-material traces, live target following, lite mode, expiry, native state differentiation and status colors.~~
+- [ ] New CI and actual APK visual reference comparisons remain pending. Larger cosmetic wakes are not wider native hitboxes. All 111 (40 Signature + 21 Canon + 50 Fiction) have had a dedicated visual refinement pass, not a verified full source-faithful reconstruction. Continue native differentiation for the newer Fiction moves and remaining shared Signature responses.

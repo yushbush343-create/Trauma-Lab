@@ -137,3 +137,29 @@ test('Emerald Splash continues through its final pulse and clears the flight pat
   assert.equal(sample(1.75).lines.length,0,'no frozen projectiles');
  }
 });
+
+test('all 21 source residues have independent material geometry, follow live contact and expire',()=>{
+ const fx=load(),traces=new Set();
+ for(const key of keys){
+  const commands=[],g={addColorStop(){}};
+  let depth=0;
+  const c=new Proxy({},{get(_,k){return (...args)=>{
+    for(const v of args)if(typeof v==='number')assert.ok(Number.isFinite(v),key);
+    if(k==='save')depth++;if(k==='restore')depth--;
+    if(['moveTo','lineTo','ellipse','bezierCurveTo','fillRect'].includes(k))commands.push([k,...args]);
+    if(k==='createLinearGradient'||k==='createRadialGradient')return g;
+  };},set(){return true;}});
+  const life=fx.aftermathDuration(key),point={x:20,y:-100};
+  assert.equal(fx.drawSourceResidue(c,key,point,life*.32,false),true,key);
+  assert.equal(depth,0,key);assert.ok(commands.length>=3&&commands.length<160,key);
+  const trace=JSON.stringify(commands),n=commands.length;traces.add(trace);commands.length=0;
+  fx.drawSourceResidue(c,key,point,life*.32,true);
+  assert.ok(commands.length<=n,key+' lite');commands.length=0;
+  fx.drawSourceResidue(c,key,{x:90,y:-100},life*.32,false);
+  assert.notEqual(JSON.stringify(commands),trace,key+' follows target');commands.length=0;
+  assert.equal(fx.drawSourceResidue(c,key,null,.1,false),false);
+  assert.equal(fx.drawSourceResidue(c,key,point,life,false),false);
+  assert.equal(commands.length,0,key+' expired/missing');
+ }
+ assert.equal(traces.size,21);
+});

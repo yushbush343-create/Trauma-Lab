@@ -231,6 +231,74 @@ window.BL_CANON_FX = (() => {
   const aftermathPaths=Object.freeze({"amaterasu":[3.2,"rise",[[[-13,8],[-16,-3],[-8,-12],[-6,2]],[[0,8],[-2,-5],[5,-15],[8,-2]],[[9,8],[13,-2],[12,-9]]]],"rasenshuriken":[1.5,"spin",[[[-12,-2],[-9,-8],[0,-12],[5,-10]],[[4,-11],[12,-5],[11,5],[7,9]],[[5,10],[-4,12],[-12,6]]]],"chidori":[1.6,"spread",[[[-13,-6],[-5,-3],[0,0],[6,-7],[13,-9]],[[-8,9],[-3,2],[0,0],[4,6],[10,9]]]],"sand_coffin":[1.5,"fall",[[[-15,-6],[-8,-8],[-5,-1],[-12,2],[-15,-6]],[[4,-7],[13,-4],[10,4],[3,2],[4,-7]],[[-8,8],[-3,11],[4,9],[12,11]]]],"planetary_devastation":[1.8,"spin",[[[-15,-3],[-10,-10],[-2,-13]],[[9,-9],[15,-2],[10,7]],[[4,12],[-6,10],[-12,4]]]],"gum_gum_gatling":[1.2,"spread",[[[-13,-7],[-8,-9],[-4,-5],[-6,-1]],[[1,-3],[6,-5],[10,-1],[8,3]],[[-4,5],[1,5],[4,9],[0,11]]]],"shambles":[1.4,"spread",[[[-11,-12],[-15,-6],[-15,5],[-10,11]],[[11,-12],[15,-6],[15,5],[10,11]],[[-5,0],[5,0]]]],"slave_arrow":[1.8,"fall",[[[-12,-9],[-3,-12],[-4,-3],[-12,0],[-12,-9]],[[3,-7],[12,-10],[15,-1],[7,3],[3,-7]],[[-3,4],[5,6],[0,12],[-3,4]]]],"destructo_disc":[1.35,"spin",[[[-16,2],[-7,-3],[7,-4],[16,-2]],[[-13,6],[0,4],[13,2]]]],"special_beam_cannon":[1.8,"back",[[[-16,-4],[-10,1],[-4,-4],[2,1],[8,-4],[15,1]],[[-16,4],[-10,-1],[-4,4],[2,-1],[8,4],[15,-1]]]],"spirit_bomb":[2,"spread",[[[-4,-4],[-10,-10],[-15,-13]],[[4,-4],[10,-10],[15,-13]],[[-5,4],[-11,8],[-16,11]],[[5,4],[11,8],[16,11]]]],"hollow_purple":[1.7,"collapse",[[[-15,-8],[-8,-5],[-3,0],[-8,5],[-15,8]],[[15,-8],[8,-5],[3,0],[8,5],[15,8]],[[-3,-1],[3,1]]]],"dismantle":[0.85,"spread",[[[-12,-8],[-3,-2],[7,5],[12,8]]]],"malevolent_shrine":[0.7,"spread",[[[-13,-9],[-5,-3],[5,4],[11,7]],[[-9,10],[-2,3],[7,-5],[13,-10]]]],"unlimited_void":[1.5,"collapse",[[[-12,-5],[-12,-11],[-5,-11]],[[12,-5],[12,-11],[5,-11]],[[-9,4],[-2,0],[5,4],[10,0]]]],"star_finger":[1.2,"back",[[[-16,-3],[-4,-3],[7,-3]],[[-16,3],[-4,3],[7,3]],[[8,-5],[11,-3],[8,-1]],[[8,1],[11,3],[8,5]]]],"emerald_splash":[1.6,"fall",[[[-12,-8],[-7,-13],[-2,-5],[-7,0],[-12,-8]],[[5,-7],[11,-11],[15,-3],[9,2],[5,-7]],[[-3,6],[3,3],[6,10],[0,13],[-3,6]]]],"ice_ball":[2.4,"fall",[[[0,-13],[0,12]],[[-12,-7],[12,7]],[[-12,7],[12,-7]],[[-4,-9],[0,-5],[4,-9]],[[-4,9],[0,5],[4,9]]]],"bloodbending":[1.4,"collapse",[[[-15,-7],[-8,-4],[-3,0],[-8,4],[-15,7]],[[15,-7],[8,-4],[3,0],[8,4],[15,7]]]],"force_lightning":[1.8,"wave",[[[-15,-6],[-9,1],[-4,-5],[2,3],[8,-3],[15,1]],[[-12,6],[-5,2],[1,9],[8,4]]]],"acid_spit":[2.5,"fall",[[[-12,-8],[-10,-1],[-11,8]],[[0,-9],[2,0],[0,12]],[[11,-6],[9,1],[11,7]]]]});
   const aftermathDuration=key=>aftermathPaths[key]?.[0]||0;
   // Hand-authored late-stage silhouettes, transformed without any gameplay writes.
+
+  // Distinct, readable source-material silhouettes at confirmed live contacts.
+  // These are cosmetic aftermath; the native effect clock is not extended.
+  function drawSourceResidue(c,key,point,age,lite=false){
+    const m=materials[key],life=aftermathDuration(key);
+    if(!m||!point||![point.x,point.y,age].every(Number.isFinite)||age<0||age>=life)return false;
+    const {x,y}=point,u=age/life,a=(1-u)*C(age*8+.3),n=lite?3:5;
+    const L=(v,k=m.hot,w=2,alpha=1)=>ink(c,v.map(([X,Y])=>[x+X,Math.min(0,y+Y)]),k,w,a*alpha);
+    const P=(v,k=m.mid,alpha=1)=>fill(c,v.map(([X,Y])=>[x+X,Math.min(0,y+Y)]),k,a*alpha);
+    const D=(X,Y,r,k=m.mid,alpha=1,sy=1)=>oval(c,x+X,Math.min(0,y+Y),r,r*sy,k,a*alpha);
+    const R=(X,Y,r,k=m.hot,w=2,alpha=1,sy=1,t0=0,span=TAU)=>L(pts(14,v=>p(X,Y,r,t0+span*v,sy)),k,w,alpha);
+    c.save();c.lineJoin='round';c.lineCap='round';
+    try{
+      switch(key){
+        case 'amaterasu':
+          for(let j=0;j<n;j++){const xx=(j-(n-1)/2)*10,h=32+pr(j)*19;P([[xx-6,12],[xx-10,0],[xx-2,-h],[xx+5,-h*.46],[xx+7,8]],'#110815',.98);L([[xx-6,12],[xx-10,0],[xx-2,-h]],'#a53b4b',1.5);D(xx+4,-h-8*u,1.5,m.dark,.9);}break;
+        case 'rasenshuriken':
+          for(let j=0;j<n;j++){const g=j*TAU/n+age*8;L(pts(12,v=>p(0,0,12+v*(27+u*12),g+v*1.7)),m.mid,4,.75);L(pts(12,v=>p(0,0,12+v*(27+u*12),g+v*1.7)),m.hot,1.2);}break;
+        case 'chidori':
+          for(let j=0;j<n;j++){const g=j*TAU/n,z=[p(0,0,3,g),p(0,0,13,g+.21),p(0,0,25,g-.18),p(0,0,37,g+.11)];L(z,m.mid,5,.65);L(z,m.hot,1.6);L([z[1],p(0,0,25,g+.6)],m.hot,.9);}break;
+        case 'sand_coffin':
+          for(let j=0;j<n;j++){const xx=(j-(n-1)/2)*13,yy=-12+u*u*35;P([[xx-7,yy],[xx-4,yy-9],[xx+5,yy-5],[xx+7,yy+4]],m.mid,.92);L([[xx-4,yy-9],[xx+5,yy-5],[xx+7,yy+4]],m.hot,1.1);D(xx,yy+12,2,m.dark,.7,.6);}break;
+        case 'planetary_devastation':
+          for(let j=0;j<n;j++){const g=j*TAU/n+age*3,[xx,yy]=p(0,0,19+u*32,g,.72);P([[xx-6,yy-2],[xx-3,yy-7],[xx+6,yy-4],[xx+4,yy+5]],m.dark,.9);L([[xx-3,yy-7],[xx+6,yy-4],[xx+4,yy+5]],m.hot,1.2);L(pts(8,v=>p(0,0,(19+u*32)*(1+.24*v),g-v*.8,.72)),m.mid,1.4);}break;
+        case 'gum_gum_gatling':
+          for(let j=0;j<n;j++){const xx=(j%2?1:-1)*(14+j*5),yy=(j-2)*9;P([[xx-9,yy-5],[xx-3,yy-9],[xx+7,yy-8],[xx+10,yy+2],[xx+1,yy+7],[xx-9,yy+5]],m.mid,.75);L([[xx-3,yy-7],[xx-1,yy+2],[xx+3,yy-7],[xx+5,yy+2]],m.hot,1.3);L([[xx-22,yy],[xx-10,yy]],m.dark,3);}break;
+        case 'shambles':
+          for(const s of [-1,1]){L([[s*30,-24],[s*18,-24],[s*18,24],[s*30,24]],m.hot,2);L([[s*13,-14],[s*6,0],[s*13,14]],m.mid,2);}
+          L([[-16,0],[16,0]],m.hot,1.2,.5);break;
+        case 'slave_arrow':
+          for(let j=0;j<n;j++){const xx=(j-2)*13,yy=-11+u*u*33+j%2*9;P([[xx-7,yy-5],[xx+1,yy-10],[xx+8,yy-3],[xx+5,yy+7],[xx-5,yy+6]],'#77717a',.92);L([[xx-7,yy-5],[xx+1,yy-10],[xx+8,yy-3]],'#e0dcd7',1.3);L([[xx+1,yy-10],[xx,yy],[xx-5,yy+6]],'#49434d',1.2);}break;
+        case 'destructo_disc':
+          R(0,0,29+12*u,m.mid,5,.75,.20,-.65+age*4,4.7);R(0,0,29+12*u,m.hot,1.6,1,.20,-.65+age*4,4.7);L([[-34,2],[0,-2],[38,2]],m.hot,.9);break;
+        case 'special_beam_cannon':
+          for(const s of [-1,1]){L(pts(20,v=>[-47+94*v,s*Math.sin(v*TAU*2-age*12)*(9+7*v)]),m.mid,4,.8);L(pts(20,v=>[-47+94*v,s*Math.sin(v*TAU*2-age*12)*(9+7*v)]),m.hot,1.2);}L([[-48,0],[48,0]],m.hot,2,.86);break;
+        case 'spirit_bomb':
+          for(let j=0;j<n;j++){const g=j*TAU/n;P([p(0,0,18+u*24,g-.22),p(0,0,47+u*43,g),p(0,0,18+u*24,g+.22)],m.mid,.66);L([p(0,0,12+u*26,g),p(0,0,47+u*43,g)],m.hot,1.5);}
+          D(0,0,16*(1-u)+1,m.hot,.78);break;
+        case 'hollow_purple':
+          for(const s of [-1,1]){L(pts(16,v=>[s*(9+54*v),s*20*Math.sin(v*PI+age*2)]),s<0?'#468dff':'#f85a8d',4,.68);L(pts(16,v=>[s*(9+54*v),s*20*Math.sin(v*PI+age*2)]),m.hot,1.3);}
+          R(0,0,19+u*11,m.mid,3,.8);L([[-23,0],[23,0]],m.hot,1.5);break;
+        case 'dismantle':
+          // Keep the signature nearly invisible: thin interrupted cuts, never a projectile.
+          L([[-24,-14],[-8,-4],[1,1]],m.hot,.75,.45);L([[5,3],[20,12]],m.hot,.6,.40);break;
+        case 'malevolent_shrine':
+          for(let j=0;j<3;j++){const g=j*PI/3+age*2;L([p(0,0,30,g+PI),p(0,0,5,g+.7),p(0,0,30,g)],m.dark,4,.8);L([p(0,0,30,g+PI),p(0,0,5,g+.7),p(0,0,30,g)],m.mid,1.4);}break;
+        case 'unlimited_void':
+          // Sensory overload: many little convergent signal brackets, no physical impact.
+          for(let j=0;j<n;j++){const g=j*TAU/n;L([p(0,0,25,g-.2),p(0,0,15,g-.2),p(0,0,15,g+.2),p(0,0,25,g+.2)],m.hot,1.3);D(...p(0,0,9+u*10,g),1.3,m.mid,.85);}break;
+        case 'star_finger':
+          for(const s of [-1,1]){const yy=s*5;L([[-38,yy],[-9,yy],[14+u*10,yy]],m.mid,3.5);L([[-34,yy],[14+u*10,yy]],m.hot,.9);L([[12,yy-3],[18+u*10,yy],[12,yy+3]],m.hot,1.2);}break;
+        case 'emerald_splash':
+          for(let j=0;j<n;j++){const g=j*TAU/n,[xx,yy]=p(0,0,13+u*32,g);P([[xx-5,yy],[xx,yy-10],[xx+6,yy],[xx,yy+8]],m.mid,.92);P([[xx-5,yy],[xx,yy-10],[xx,yy+8]],m.dark,.75);L([[xx,yy-10],[xx+6,yy],[xx,yy+8]],m.hot,1.2);}break;
+        case 'ice_ball':
+          for(let j=0;j<n;j++){const g=j*TAU/n,rr=18+u*10;P([p(0,0,7,g-.45),p(0,0,rr,g),p(0,0,7,g+.45)],m.mid,.64);L([[0,0],p(0,0,rr,g)],m.hot,1.8);L([p(0,0,rr*.6,g),p(0,0,rr*.8,g+.32)],m.hot,1.1);}break;
+        case 'bloodbending':
+          for(let j=0;j<4;j++){const g=j*PI/2;L([p(0,0,33,g-.26),p(0,0,12,g),p(0,0,33,g+.26)],m.mid,2.2);L([p(0,0,19,g),p(0,0,5,g)],m.hot,1.2);}break;
+        case 'force_lightning':
+          for(let j=0;j<n;j++){const yy=(j-2)*10,z=[[-31,yy],[-13,yy+7],[0,yy-5],[21,yy+3]];L(z,m.mid,4,.7);L(z,m.hot,1.2);L([z[2],[10,yy-14]],m.hot,1);}break;
+        case 'acid_spit':
+          // Viscous material tracks and drops rather than flame or sparks.
+          for(let j=0;j<n;j++){const xx=(j-2)*9,dy=12+u*24;L(pts(8,v=>[xx+3*Math.sin(v*PI+j),-13+v*dy]),m.dark,6,.9);L(pts(8,v=>[xx+3*Math.sin(v*PI+j),-13+v*dy]),m.mid,3.2);D(xx,dy-13,2.5,m.hot,.9,1.65);}
+          break;
+      }
+    }finally{c.restore();}
+    return true;
+  }
+
   function drawAftermath(c,key,point,age,lite=false){
     const entry=aftermathPaths[key];if(!entry||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||!Number.isFinite(age))return false;
     const [life,motion,paths]=entry;
@@ -253,7 +321,9 @@ window.BL_CANON_FX = (() => {
       });
       ink(c,pts,colors[0],1.8,a*.48);ink(c,pts,colors[1],.75,a*.86);
     }
-    c.restore();return true;
+    c.restore();
+    drawSourceResidue(c,key,point,age,lite);
+    return true;
   }
   function draw(c,q){
     const m=materials[q.key];if(!m||q.superseded||q.cancelled)return false;
@@ -292,8 +362,8 @@ window.BL_CANON_FX = (() => {
           for(let j=2;j>=0;j--)rot(c,px-j*4,py+j*1.2,t*21-j*.58,()=>{
             const opacity=b*(j?.26/j:1);
             for(let i=0;i<4;i++){const g=i*TAU/4;
-              const f0=pts(13,(v,j0)=>p(0,0,lerp(13,72,v),g+Math.sin(v*PI)*.32-v*.26));
-              const f1=pts(13,v=>p(0,0,lerp(72,13,v),g-.26+Math.sin(v*PI)*.33+v*.44));
+              const f0=pts(13,(v,j0)=>p(0,0,lerp(13,89,v),g+Math.sin(v*PI)*.32-v*.26));
+              const f1=pts(13,v=>p(0,0,lerp(89,13,v),g-.26+Math.sin(v*PI)*.33+v*.44));
               fill(c,[...f0,...f1],linear(c,-32,-21,30,12,[[0,m.dark],[.42,m.mid],[1,m.hot]]),opacity);
               ink(c,f0,m.hot,1.2,opacity*.9);
             }
@@ -311,7 +381,7 @@ window.BL_CANON_FX = (() => {
           streak(c,px-tail,py+i*15,px,py+i*4,3,m,b*.82,i);
         }
         light(c,px,py,50,m.mid,b*.62,.75);fist(c,px-13,py+3,11,{...m,hot:'#ffe0bf',mid:'#c48368',dark:'#4c2e3a'},b);
-        const r=9+12*pre;
+        const r=12+17*pre;
         for(let i=0;i<(q.lite?5:9);i++){const [ex,ey]=p(px,py,r*(1.7+pr(i)*1.3),i*TAU/(q.lite?5:9)+t*3.7);
           arcBolt(c,px,py,ex,ey,1.1+(i%3)*.33,m,b*.87,i*19+Math.floor(t*19));}
         globe(c,px,py,r,m,t,b);
@@ -375,7 +445,7 @@ window.BL_CANON_FX = (() => {
           const ax=x-161,ay=y+side*(19+pr(i)*26),r=11+5*z;
           const xx=lerp(ax,hx-r,z),yy=lerp(ay,hy+(i%3-1)*6,z);
           const arm=pts(13,v=>[lerp(ax,xx,v),lerp(ay,yy,v)+Math.sin(v*PI)*side*(17-12*z)]);
-          ink(c,arm,m.dark,15,b*z);ink(c,arm,m.mid,11,b*z);
+          ink(c,arm,m.dark,19,b*z);ink(c,arm,m.mid,14,b*z);
           if(!q.lite)ink(c,arm,m.hot,2,b*z*.72);
           fist(c,xx,yy,r,m,b*z);
         }
@@ -420,7 +490,7 @@ window.BL_CANON_FX = (() => {
         }
         break;}
       case 'destructo_disc': {
-        const a=S((t-.22)/.59),px=x-103+235*a,py=y-12+12*a,r=23+39*pre;
+        const a=S((t-.22)/.59),px=x-103+235*a,py=y-12+12*a,r=26+48*pre;
         light(c,px,py,r*1.75,m.mid,b*.61,.48);
         const pg=radial(c,px,py,r,[[0,m.hot],[.32,m.mid],[.61,m.hot],[.74,m.mid],[1,rgba(m.mid,0)]]);
         oval(c,px,py,r*1.13,r*.22,pg,b*.95,-.09);ovalBand(c,px,py,r,m.hot,1.8,b*.88,-t*5,.19);
@@ -432,7 +502,7 @@ window.BL_CANON_FX = (() => {
         if(dx<.56){globe(c,sx,y,5+10*pre,m,t,b);rim(c,sx,y,12+17*pre,m.mid,1.4,b*.75,.71,t*6,t*6+5.1);}
         if(dx>.01){
           light(c,lerp(sx,ex,.60),y,65,m.mid,b*.38,.38);
-          streak(c,sx,y,ex,y,13.5,m,b,2);ink(c,[[sx,y],[ex,y]],'#fffdd8',4.5,b);
+          streak(c,sx,y,ex,y,18,m,b,2);ink(c,[[sx,y],[ex,y]],'#fffdd8',4.5,b);
           for(const phase of [0,PI]){
             const z=pts(42,i=>[lerp(sx,ex,i),y+Math.sin(i*20-t*23+phase)*(13+10*i)*Math.sin(i*PI)]);
             ink(c,z,m.mid,3.4,b*.83);ink(c,z,m.hot,1.07,b*.91);
@@ -584,7 +654,7 @@ window.BL_CANON_FX = (() => {
       case 'ice_ball': {
         const d=S((t-.12)/.47),px=x-143+143*d;
         if(!impact||elapsed<.17){
-          globe(c,px,y,16+7*pre,m,t,b);for(let i=0;i<9;i++){const th=t*5.8+i*TAU/9,[xx,yy]=p(px,y,23+i%3*2,th,.88);crystal(c,xx,yy,3+i%3*1.4,m,b,th);}
+          globe(c,px,y,20+10*pre,m,t,b);for(let i=0;i<9;i++){const th=t*5.8+i*TAU/9,[xx,yy]=p(px,y,23+i%3*2,th,.88);crystal(c,xx,yy,3+i%3*1.4,m,b,th);}
           for(let i=0;i<(q.lite?7:13);i++){const v=(t*4+pr(i+20))%1,spread=(i-(q.lite?3:6))*2.5;crystal(c,px-10-v*47,y+spread*v+Math.sin(i+t*8)*2,1.5+pr(i)*2.4,m,b*(1-v)*.83,i+t);}
           smoke(c,px-23,y,33,t,m.mid,b*.23,7);
         }
@@ -623,7 +693,7 @@ window.BL_CANON_FX = (() => {
             const [xx,yy]=q0[i],fall=(1-i/16)**2*pre;
             oval(c,xx,yy+fall*(10+pr(i)*27),1.7,2.9,m.hot,b*.81);
           }
-          ink(c,q0,m.dark,12,b*.89);ink(c,q0,m.mid,6.4,b*.95);ink(c,q0,m.hot,1.8,b*.92);globe(c,px,py,8+4*pre,m,t,b);
+          ink(c,q0,m.dark,16,b*.89);ink(c,q0,m.mid,9,b*.95);ink(c,q0,m.hot,1.8,b*.92);globe(c,px,py,8+4*pre,m,t,b);
         }
         if(q.pool){
           const xx=q.pool.x, yy=q.pool.y, r=15+31*E((t-at)/.75);
@@ -690,5 +760,5 @@ window.BL_CANON_FX = (() => {
     }
     c.restore();return true;
   }
-  return Object.freeze({materials,draw,drawDetail,drawAftermath,aftermathDuration});
+  return Object.freeze({materials,draw,drawDetail,drawAftermath,drawSourceResidue,aftermathDuration});
 })();

@@ -1108,7 +1108,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     },(c,q)=>{
       const p=locate(q.o);if(!p||q.age>=q.dur)return;
       const a=clampv((q.dur-q.age)*1.6,0,1)*.55,phase=(q.age/q.interval)%1,r=5+phase*3;
-      c.save();c.globalAlpha=a;c.lineWidth=.8;c.strokeStyle=({thermal:'#efb17d',fatigue:'#d6c3a2',compression:'#bca6d5',guard:'#d1a5a7',balance:'#e6d5b3',orientation:'#b6d6e8',recoil:'#e4c7b2',shock:'#c8dcff',slip:'#8ad6e8'})[q.kind];
+      c.save();c.globalAlpha=a;c.lineWidth=.8;c.strokeStyle=window.BL_POWER_SECONDARY_COLOR(q.kind);
       // Small status cue at the actual affected part; avoid a second large impact burst.
       for(const d of [-1,1]){c.beginPath();c.moveTo(p.x+d*r,p.y-3);c.lineTo(p.x+d*(r+2),p.y);c.lineTo(p.x+d*r,p.y+3);c.stroke();}
       c.restore();

@@ -1113,7 +1113,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       for(const d of [-1,1]){c.beginPath();c.moveTo(p.x+d*r,p.y-3);c.lineTo(p.x+d*(r+2),p.y);c.lineTo(p.x+d*r,p.y+3);c.stroke();}
       c.restore();
     });
-    secondaryCast=(key,o)=>window.BL_POWER_SECONDARY_ADD(secondaryFX,key,o,48);
+    secondaryCast=(key,o,spec)=>window.BL_POWER_SECONDARY_ADD(secondaryFX,key,o,48,spec);
     canonShared={damage:signatureDamage,element};
     window.BL_INSTALL_POWERS2({ LIST, mkFx, sweep, segsNear, cut, react, locate, report:s=>say(s,'info'), relieve, hurtAt, signatureDamage, sigPose, environment:(q,elapsed)=>environmentCast?.(q,elapsed)||0, impactFeedback:(key,o,point)=>feedbackCast?.(key,o,point), secondaryContact:(key,o)=>secondaryCast?.(key,o), lite:()=>OPT.quality==='low'||OPT.perf==='weak' });
   }
@@ -1355,7 +1355,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     const addSurface=q=>window.BL_POWER_SURFACE_ADD(propSurfaces,q,64);
     environmentCast=(q,elapsed)=>window.BL_POWER_WORLD_ADVANCE(q,elapsed,PROPS,damageWorldProp,addSurface);
     window.BL_FICTION?.install({
-      LIST,mkFx,targets:segsNear,apply:sig,pose:poseCanon,
+      LIST,mkFx,targets:segsNear,apply:sig,pose:poseCanon,secondary:secondaryCast,impact:canonImpactCue,
       world:q=>window.BL_FICTION.affectProps(q,PROPS,damageWorldProp,addSurface),
       report:s=>say(s,'info'),sound:key=>{try{emitSound(key,.44);}catch(_){}},
       lite:()=>OPT.quality==='low'||OPT.perf==='weak'

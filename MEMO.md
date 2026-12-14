@@ -698,3 +698,11 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | Comics | DC | Heat Vision | Twin red rays sear a precise lane. |
 | Comics | DC | Freeze Breath | A widening icy gust locks and chills exposed limbs. |
 | Comics | Marvel | Thunderclap | Opposing pressure plates collide in a concussive ring. |
+
+## Fiction impact and recovery — 2026-12-14
+
+- [x] ~~All 50 moves have tuned contact art, radius and recovery timing. Added emitter charge, beam highlights, displaced air, ground breaks, contact-local sparks, debris, motion trails, and release fragments for long restraints.~~
+- [x] ~~36 moves now trigger native follow-up reactions on confirmed contact. Each cast dispatches once per body and existing effects refresh by move and segment. Utility and direct-control moves retain their own effects. Camera cues honor shake and reduced-motion settings.~~
+- [x] ~~Black Hole and Blue now spin loose props in opposite directions while pulling them inward. Bounded prop fragments expire after 0.52 seconds. Heat residue follows live targets for up to 5.4 seconds without extending damage ticks.~~
+- [x] ~~118 local tests passed. [20-second preview](docs/Fiction-Impact.mp4) replays drawing commands on simulated targets. The video excludes audio and game physics.~~
+- [ ] Verify the new effects in the Android build, including menu layout, low-quality mode, overlapping casts and frame pacing on the Tecno Spark 10 Pro.

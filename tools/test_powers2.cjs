@@ -346,7 +346,11 @@ function fictionLab(){
  vm.runInNewContext(original.slice(0,original.indexOf('// Bloody Lab powers pack:')),{window});
  vm.runInNewContext(read('tools/blfiction.js'),{window});
  const F=window.BL_FICTION;let step,draw,low;
+ vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const recovery=[],shakes=[],events=[];
  F.install({LIST,mkFx(s,d){step=s;draw=d;return casts;},
+  secondary(key,o,spec){events.push(key);window.BL_POWER_SECONDARY_ADD(recovery,key,o,48,spec);},
+  impact:n=>shakes.push(n),
   targets:(x,y,r)=>subjects.filter(o=>Math.hypot(x-o.x,y-o.y)<=r),
   apply(o,mode,n,k){if(o.reject)return false;calls.push([mode,n,k.key]);return true;},
   pose:o=>o.removed?null:o,world:q=>F.affectProps(q,props,(p,b)=>damage.push(p.op),s=>surfaces.push(s.kind)),
@@ -372,7 +376,7 @@ function fictionLab(){
  }
  function cast(key){LIST.find(d=>d.id==='fiction_'+key).cast(0,-90);}
  function body(x=0,y=-90){const o={x,y,bd:{},seg:{connected:true},bones:[[x,y,x,y+16,11]]};subjects.push(o);return o;}
- return {F,LIST,casts,subjects,calls,props,surfaces,damage,menu:window.BL_ELEMENTALS,tick,paint,cast,body};
+ return {F,LIST,casts,subjects,calls,recovery,events,shakes,window,props,surfaces,damage,menu:window.BL_ELEMENTALS,tick,paint,cast,body};
 }
 test('Fiction tabs isolate all 50 registrations and the generated bundle passes the active section',()=>{
  const {F,LIST,menu}=fictionLab(),tools=Object.fromEntries(LIST.map(o=>[o.id,{...o,cat:'power'}]));
@@ -425,4 +429,55 @@ test('perimeter only, late entrants, lane width, utility, props, rejected contro
  b.reject=false;l.cast('web');l.tick(.4);l.cast('web');l.tick(.4);assert.equal(l.casts.filter(q=>q.marks.size).length,1);
  l.casts.length=l.calls.length=0;for(let i=0;i<70;i++)l.cast('final');
  assert.equal(l.casts.length,32);l.casts.length=0;l.tick(2);assert.equal(l.calls.length,0);
+});
+
+test('all 50 recovery profiles have distinct traces and dispatch at most one response per body per cast',()=>{
+ const l=fictionLab(),traces=new Set(),kinds=new Set();
+ for(const d of l.F.moves){
+  const o=l.body(d.key==='veigar'?92:0);
+  l.cast(d.key);l.tick(d.at+.01);l.tick(.15);
+  traces.add(l.paint(false));l.paint(true);
+  for(let i=0;i<24;i++)l.tick(.1);
+  assert.equal(l.events.length,d.response?1:0,d.name);
+  assert.equal(l.recovery.length,d.response?1:0,d.name);
+  if(d.response){
+   const r=l.recovery[0];kinds.add(r.kind);
+   const state={V:{rise:1},local:[0],feet:[0],points:[{x:0,y:0,px:-1,py:-1}],motor(){}};
+   r.age=.12;
+   const run=l.window.BL_POWER_SECONDARY_STEP;
+   assert.equal(run(r,state,3,.02),false);
+   assert.equal(r.tick,1);
+   l.cast(d.key);l.tick(d.at+.01);
+   assert.equal(l.recovery.length,1,'refresh '+d.name);
+   r.age=r.dur;assert.equal(run(r,state,9,.02),true);
+  }
+  if(['wish','warp','bamf','pull','web','veigar'].includes(d.key)){
+    assert.equal(l.shakes.length,0,d.name);assert.equal(l.events.length,0,d.name);
+  }
+  l.casts.length=l.subjects.length=l.events.length=l.recovery.length=l.shakes.length=0;
+  o.reject=true;l.subjects.push(o);l.cast(d.key);l.tick(d.at+.1);
+  assert.equal(l.events.length+l.shakes.length,0,d.name);
+  l.casts.length=l.subjects.length=0;
+ }
+ assert.equal(kinds.size,9);assert.equal(traces.size,50);
+});
+test('opposing vortex spin and prop debris respect the contact radius, cap and expiry',()=>{
+ for(const key of ['hole','blue']){
+  const l=fictionLab(),p={x:55,y:-90,vx:0,vy:0,av:0,R:8};
+  const fixed={...p,fixed:true},far={...p,x:290};
+  l.props.push(p,fixed,far,...Array.from({length:24},()=>({...p})));
+  l.cast(key);l.tick(.55);
+  assert.ok(p.vx<0);assert.equal(Math.sign(p.vy),key==='blue'?-1:1);
+  assert.equal(fixed.av,0);assert.equal(far.av,0);
+  assert.equal(l.casts[0].propMarks.length,12);l.paint(false);
+  l.props.length=0;l.tick(.6);assert.equal(l.casts[0].propMarks.length,0);
+ }
+});
+test('hot residue follows the current subject, expires on removal and does not grow on a miss',()=>{
+ const l=fictionLab(),o=l.body();
+ l.cast('nova');l.tick(.95);l.tick(2.2);
+ const previous=l.paint(false);o.x=85; l.tick(.02);
+ assert.equal(l.casts[0].marks.get(o.bd).point.x,85);
+ assert.notEqual(previous,l.paint(false));o.removed=true;l.tick(.02);assert.equal(l.casts.length,0);
+ l.subjects.length=0;l.cast('nova');l.tick(1);l.tick(1.3);assert.equal(l.casts.length,0);
 });

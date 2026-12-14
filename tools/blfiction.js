@@ -59,7 +59,7 @@ window.BL_FICTION=(()=>{
   function move(key,name,color,at,w,h,ops,material,description,pulses=[0]){
     const actions=ops.split(' ').map(token=>{const [op,n]=token.split(':');return [op,+n];});
     moves.push({id:'fiction_'+key,key,name,group,series,color:'#'+color,at,w,h,actions,material,description,pulses,
-      control:actions.some(([op])=>['hold','freeze','threadBind'].includes(op))});
+      control:actions.some(([op,n])=>['freeze','threadBind'].includes(op)||op==='hold'&&n>=14)});
   }
   group='Anime';series='Naruto';
   move('push','Almighty Push','d9f7ff',.36,147,0,'out:244 bruise:20','impact','An expanding pressure front repels bodies and props.');
@@ -69,11 +69,11 @@ window.BL_FICTION=(()=>{
   move('inferno','Great Fire Annihilation','ff7426',.64,141,56,'burn:12 scorch:9 release:83','hot','A broad wall of flame sears on contact and leaves lingering burns.');
   move('warp','Kamui','b4a6cf',.66,32,0,'blink:145',null,'A pinwheel distortion displaces one nearby subject.');
   series='Dragon Ball Z';
-  move('final','Final Flash','ffe53d',.92,178,44,'burn:22 release:245','hot','Twin gold charges converge into a wide sustained beam.');
-  move('hellzone','Hellzone Grenade','f1dc65',.86,72,0,'detonate:13','impact','Suspended energy spheres converge in four volleys.',[0,.12,.24,.36]);
+  move('final','Final Flash','ffe53d',.92,220,56,'burn:22 release:245','hot','Twin gold charges converge into a wide sustained beam.');
+  move('hellzone','Hellzone Grenade','f1dc65',.86,72,0,'detonate:52','impact','Suspended energy spheres surround the target, then converge in a synchronized detonation.');
   move('death','Death Beam','ff54ac',.27,173,7,'pierce:16','shear','A pencil-thin magenta line pierces along its axis.');
   move('bang','Big Bang Attack','77e3ff',.56,89,0,'detonate:38 burn:11','heat','A dense blue sphere erupts in a radial blast.');
-  move('galick','Galick Gun','cc76ff',.72,169,31,'release:190 burn:14','heat','Violet currents twist around a concentrated beam.');
+  move('galick','Galick Gun','cc76ff',.72,194,38,'release:190 burn:14','heat','Violet currents twist around a concentrated beam.');
   move('tri','Neo Tri-Beam','fff692',.5,64,58,'crush:16','impact','Three triangular pressure strikes drive targets down.',[0,.32,.64]);
   series='Jujutsu Kaisen';
   move('black','Black Flash','ff2947',.24,29,0,'bruise:39 release:186','impact','A close impact splits into black and red sparks.');
@@ -91,7 +91,7 @@ window.BL_FICTION=(()=>{
   move('lux','Final Spark','fff5a0',.83,190,21,'burn:23','heat','A thin aiming ray blooms into a prismatic laser.');
   move('nami','Tidal Wave','37dccb',.67,121,61,'drenched:8 lift:154 slow:3','wet','A breaking crest lifts targets and slows their recovery.');
   move('veigar','Event Horizon','b16bff',.52,92,0,'hold:14',null,'Only crossing the violet perimeter triggers 14 seconds of stasis.');
-  move('anivia','Flash Frost','82cfff',.56,56,0,'frostbite:6 slow:3 bruise:8','cold','A spinning ice orb bursts into a slowing snowfield with a solid initial impact.');
+  move('anivia','Flash Frost','82cfff',.56,56,0,'frostbite:6 slow:3 bruise:8 hold:1.1','cold','A traveling ice sphere chills its path, then bursts and briefly stuns the detonation area.');
   move('swain','Nevermove','e73451',.61,47,0,'pull:146 threadBind:14',null,'A returning crimson claw catches and binds a limb.');
   move('zyra','Grasping Roots','bf608d',.49,121,22,'threadBind:14','wood','Thorny roots travel along a narrow path and bind.');
   move('brand','Pillar of Flame','fc6f23',.74,39,105,'scorch:8 lift:79','hot','A ground warning erupts into a column of flame.');
@@ -100,7 +100,7 @@ window.BL_FICTION=(()=>{
   move('chogath','Rupture','c24eb1',.69,58,0,'lift:181 bruise:19','impact','Jagged spikes erupt under the marked area.');
   series='Dota 2';
   move('fissure','Fissure','e9a358',.46,155,29,'lift:92 bruise:17','impact','A linear ridge of split rock jolts bodies upward.');
-  move('hole','Black Hole','9451df',.54,108,0,'pull:84 bruise:4','pull','A spinning vortex draws in and compresses nearby matter.',[0,.29,.58,.87,1.16,1.45,1.74,2.03]);
+  move('hole','Black Hole','9451df',.54,108,0,'pull:64 bruise:2 hold:0.5','pull','A channeled singularity pulls and restrains nearby bodies for 14 seconds.',Array.from({length:28},(_,i)=>i*.5));
   move('strike','Sun Strike','ffb245',1.12,42,0,'burn:25 detonate:18','heat','A small warning circle calls down a solar strike.');
   move('path','Ice Path','aff7ff',.53,146,24,'freeze:14 frostbite:14','frozen','A line of ice spikes freezes limbs and causes progressive frostbite along its length.');
   move('tornado','Tornado','cdedff',.45,56,88,'airSlam:24','wind','A narrow funnel lifts bodies before dropping them.');
@@ -190,7 +190,8 @@ window.BL_FICTION=(()=>{
     if(d.key==='veigar')return Math.abs(Math.hypot(x,y)-d.w)<=8+pad;
     if(!d.h)return Math.hypot(x,y)<=d.w+pad;
     if(Math.abs(x)>d.w+pad)return false;
-    if(['breath','inferno','voice','fus'].includes(d.key))return Math.abs(y)<=d.h*(.62+.38*x/d.w)+pad;
+    if(d.key==='tri')return y>=-d.h-pad&&y<=d.h+pad&&Math.abs(x)<=d.w*clamp((y+d.h)/(2*d.h))+pad;
+    if(['breath','inferno','voice','fus'].includes(d.key))return Math.abs(y)<=d.h*(.12+.88*clamp((x+d.w)/(2*d.w)))+pad;
     return Math.abs(y)<=d.h+pad;
   }
   function affectProps(q,props,damage,coat){
@@ -230,6 +231,20 @@ window.BL_FICTION=(()=>{
     }
   }
   function install({LIST,mkFx,targets,apply,pose,world,sound,report,lite,secondary,impact}){
+    function flight(q){
+      if(q.d.key!=='anivia'||q.age<q.d.at*.36||q.flightDone)return;
+      const d=q.d,travel=smooth((Math.min(q.age,d.at)-d.at*.36)/(.64*d.at));
+      const left=q.flightX,right=-152*(1-travel);q.flightX=right;
+      // Sweep the ice orb's previous/current centers so slow frames cannot skip the path.
+      for(const o of targets(q.x-76,q.y,105)){
+        if(!o.bd||!o.seg?.connected||o.seg.gone||q.flightSeen.has(o.bd))continue;
+        const dx=o.x-q.x,dy=o.y-q.y;
+        if(dx>=-d.w||dx<left-24||dx>right+24||Math.abs(dy)>21)continue;
+        const k={key:d.id,name:d.name,x:q.x,y:q.y,dir:1};
+        if(apply(o,'slow',1.5,k)){q.flightSeen.add(o.bd);apply(o,'bruise',4,k);}
+      }
+      if(q.age>=d.at)q.flightDone=true;
+    }
     function pulse(q){
       const {d,x,y}=q,seen=new Set(),ring=d.key==='veigar';
       const candidates=targets(x,y,Math.hypot(d.w,d.h)+(ring?9:0));
@@ -265,6 +280,7 @@ window.BL_FICTION=(()=>{
     const casts=mkFx((q,dt)=>{
       if(!(dt>0))return;
       const {d}=q;
+      flight(q);
       while(q.propMarks.length&&q.age-q.propMarks[0].t>.52)q.propMarks.shift();
       if(q.age>=q.end&&d.key==='veigar')return true;
       if(d.key==='veigar'){
@@ -292,8 +308,8 @@ window.BL_FICTION=(()=>{
             if(disposable<0){report('Active power limit · wait for a cast to finish');return;}
             casts.splice(disposable,1);
           }
-          const end=d.at+(ring?14:d.pulses[d.pulses.length-1]);
-          casts.push({d,x,y,age:0,index:0,next:d.at,marks:new Map(),responded:new WeakSet(),propMarks:[],coated:new Set(),end,dur:ring?end:end+d.life});
+          const end=d.at+(ring?14:d.pulses[d.pulses.length-1]+(d.key==='hole'?.5:0));
+          casts.push({d,x,y,age:0,index:0,next:d.at,marks:new Map(),responded:new WeakSet(),propMarks:[],coated:new Set(),flightSeen:new WeakSet(),flightX:-152,flightDone:false,end,dur:ring?end:end+d.life});
         }});
     }
   }
@@ -425,8 +441,9 @@ window.BL_FICTION=(()=>{
           oval(0,0,13*p,ink);ring(0,0,15*p,white);break;
         case 'dragon':{
           const x=-171+152*travel+94*u,y=-37*sin(travel*pi);
-          const spine=curve(27,v=>[x-157*v,y+sin(v*9-t*7)*v*54]);
-          line(spine,'#174672',36);line(spine,k,28);line(spine,white,5,a*.82);
+          const spine=curve(32,v=>[x-194*v,y+sin(v*9-t*7)*v*62]);
+          line(spine,'#153c63',49);line(spine,k,37);line(spine,'#83e5ff',17,a*.9);line(spine,white,5,a*.82);
+          for(let i=4;i<spine.length;i+=4){const [X,Y]=spine[i];line([[X-12,Y-11],[X-2,Y-24],[X+13,Y-11]],'#99edff',2,a*.7);}
           for(let i=3;i<27;i+=3)ring(...spine[i],12,white,1,a*.73,.87,1.5,3);
           poly([[x-19,y],[x-34,y-37],[x-5,y-21],[x+16,y-15],[x+38,y-3],[x+9,y],[x+26,y+14],[x-16,y+19]]);
           line([[x-17,y-11],[x+6,y-7],[x+14,y-11]],white,3);
@@ -445,7 +462,7 @@ window.BL_FICTION=(()=>{
           for(let i=0;i<count;i++){
             const side=2*i/(count-1)-1;
             const flame=curve(22,z=>[-w+2*w*travel*z,side*h*(.21+.79*z)+sin(z*9+t*12+i)*8*z]);
-            line(flame,'#b42213',25,a*.68);line(flame,k,15);line(flame,gold,4,a*.87);
+            line(flame,'#9f2312',34,a*.68);line(flame,k,23);line(flame,gold,8,a*.87);line(flame,white,1.7,a*.55);
           }break;
         case 'warp':
           for(let i=0;i<5;i++){
@@ -454,21 +471,23 @@ window.BL_FICTION=(()=>{
           }
           oval(0,0,25*p*(1-u),night);break;
         case 'final':{
-          const gap=88*(1-smooth(t/(at*.68)));
+          const gap=105*(1-smooth(t/(at*.68)));
           for(const side of [-1,1])orb(-w+22,gap*side,13+22*p);
           if(t>at*.63){
             const end=-w+2*w*smooth((t-at*.63)/(.37*at));
-            ray(-w,0,end,0,84-27*u);
+            ray(-w,0,end,0,112-38*u);
+            // Dense white-gold core, broad corona and irregular golden outer flares.
+            for(const side of [-1,1]){const z=curve(24,v=>[-w+(end+w)*v,side*(42+14*sin(v*21-t*26))*Math.sin(v*pi*.85)]);line(z,'#e9a820',16,a*.45);line(z,gold,4,a*.85);}
             for(let i=-2;i<=2;i++)line([[-w,i*12],[end,i*15+4*sin(t*20+i)]],white,2,a*.71);
             if(!lite)for(const side of [-1,1])arc(-w,side*30,end,side*36,gold,2,side);
           }break;}
         case 'hellzone':
           for(let i=0;i<12;i++){
-            const g=i*2.4+t*.45,v=smooth((dt+.33-d.pulses[i%4])/.33),r=(95+22*sin(i))*(1-v);
+            const g=i*2.4+t*.12,deploy=smooth(t/(at*.58)),v=smooth((dt+.23)/.23),r=(95+22*sin(i))*(.25+.75*deploy)*(1-v);
             const z=pt(g,r,0,0,.79);
             line([pt(g,r+v*37,0,0,.79),z],k,5,a*(1-v));orb(...z,8+i%4,k,a*(1-v));
           }
-          star(0,0,76*flash,white,a,12);break;
+          if(dt>=0){star(0,0,92*flash,gold,a,15);star(0,0,64*flash,white,a,12);ring(0,0,72*u,white,4,a*(1-u));}break;
         case 'death':
           orb(-w,0,3+8*p);
           ray(-w,0,-w+2*w*smooth((dt+.09)/.09),0,4.7,k,a*(1-smooth(dt/.21)));
@@ -479,13 +498,14 @@ window.BL_FICTION=(()=>{
           if(dt>=0)debris(w);break;
         case 'galick':{
           const end=-w+2*w*travel;
-          ray(-w,0,end,0,51);
+          ray(-w,0,end,0,76);
+          for(const side of [-1,1])line(curve(24,v=>[-w+(end+w)*v,side*(30+7*sin(v*17-t*19))*sin(v*pi*.88)]),'#a842ee',9,a*.63);
           for(const side of [-1,1])line(curve(45,v=>[-w+(end+w)*v,side*31*sin(v*27-t*22)]),side<0?'#852bce':white,4);
           orb(-w,0,26*p);break;}
         case 'tri':
           for(let i=0;i<3;i++){
-            const r=86*(1-smooth((dt+.24-d.pulses[i])/.51));
-            const triangle=curve(3,v=>pt(v*tau-pi/2,r));
+            const r=1-smooth((dt+.24-d.pulses[i])/.51);
+            const triangle=[[0,-h*r],[-w*r,h*r],[w*r,h*r],[0,-h*r]];
             poly(triangle,k,a*.16);line(triangle,k,6);line(triangle,white,1.6);
           }
           if(flash)ring(0,28,w*(1-flash),white,3,a,.29);break;
@@ -496,11 +516,12 @@ window.BL_FICTION=(()=>{
             line(bolt,k,8);line(bolt,night,5);
           }break;
         case 'red':
-          orb(0,0,7+12*p);ring(0,0,20+86*u,k,8,a*(1-u*.71));
+          orb(0,0,7+17*p);ring(0,0,20+86*u,k,8,a*(1-u*.71));
+          if(dt>=0)for(const side of [-1,1])ring(0,0,22+85*u,'#ff888f',3,a*(1-u),.92,side*t,pi*.9);
           for(let i=0;i<count;i++)line([pt(i*2.4,18+65*u),pt(i*2.4,23+104*u)],i%2?k:white,3);
           break;
         case 'blue':
-          oval(0,0,39*p,'#112588');orb(0,0,24*p);
+          glow(0,0,62*p,'#287cff',a*.7);oval(0,0,42*p,'#0b1e75');orb(0,0,27*p);
           for(let i=0;i<count;i++){
             const g=i*2.4+t*4;
             line(curve(20,z=>pt(g+z*1.85,w*(1-.77*z))),i%2?k:'#95ffff',i%3+1,a*.8);
@@ -543,7 +564,8 @@ window.BL_FICTION=(()=>{
           if(dt>=0){
             const bands=['#ff6781','#ffc357','#f7ff80','#4ce4d4','#8196ff','#d57cff'];
             bands.forEach((v,i)=>line([[-w,(i-2.5)*3],[w,(i-2.5)*7]],v,8,a*(1-u)));
-            ray(-w,0,w,0,15,white,a*(1-u));
+            ray(-w,0,w,0,34,white,a*(1-u));
+            for(const side of [-1,1])line([[-w,side*20],[w,side*20]],'#fff7c3',2,a*(1-u));
           }break;
         case 'nami':{
           const x=px*.75;
@@ -561,12 +583,13 @@ window.BL_FICTION=(()=>{
             line(curve(12,z=>pt(g+z*tau/6,w*p+sin(z*12+t*7)*4)),k,2);
           }break;
         case 'anivia':
-          orb(-152*(1-travel),0,24*(1-u));
+          orb(-152*(1-travel),0,29*(1-u));
+          if(dt<0){const X=-152*(1-travel);for(let j=0;j<(lite?3:6);j++){const v=(t*3+j*.19)%1;shard(X-10-v*43,((j%3)-1)*10*v,4+3*v,-.5,k,a*(1-v));}}
           for(let i=0;i<8;i++){
             const g=t*4+i*tau/8;
             shard(...pt(g,19+35*u,-152*(1-travel)),17,g,k);
           }
-          ring(0,0,56*u,white,2);break;
+          if(dt>=0){ring(0,0,56*u,white,3,a*(1-u));for(let j=0;j<(lite?5:9);j++)shard(...pt(j*tau/9,56*u),8*(1-u)+2,j*tau/9,k,a*(1-u));}break;
         case 'swain':{
           const x=dt<0?-155+238*smooth(t/.34)-83*smooth((t-.34)/.27):-94*u;
           for(let i=-2;i<=2;i++){
@@ -614,12 +637,14 @@ window.BL_FICTION=(()=>{
             line([[x-7,y+8],[x+2,y+13],[x-4,19]],k,1.3);
           }break;
         case 'hole':
-          oval(0,0,w*p,night,a*.75);
+          oval(0,0,w*p,night,a*.89);
+          ring(0,0,w*p,'#6c45b6',5,a*.65,.97);
           for(let i=0;i<(lite?5:9);i++){
             const spiral=curve(31,z=>pt(i*.71-t*4+z*5,w*p*(1-z*.8),0,0,.72));
             line(spiral,i%2?'#553798':k,8,a*.52);line(spiral,i%3?gold:white,1.2);
           }
-          oval(0,0,36*p,night);ring(0,0,37*p,gold,2);ring(0,0,77*p,k,3,a,.16);break;
+          oval(0,0,40*p,'#020208');ring(0,0,43*p,'#bf8aff',3,a*.88);ring(0,0,77*p,k,3,a,.16);
+          for(let j=0;j<(lite?5:10);j++){const v=(t*.74+j*.31)%1,g=j*2.4-t*3;shard(...pt(g,w*p*(1-v)*.9+7),3+4*(1-v),g,'#776b92',a*(1-v));}break;
         case 'strike':
           ring(0,0,w,k,1.4,a,.79);ring(0,0,w*(1-p),gold,2,a,.79);
           for(let i=0;i<8;i++)line([pt(i*pi/4,33),pt(i*pi/4,46)],gold,1);
@@ -727,7 +752,7 @@ window.BL_FICTION=(()=>{
           poly([[-w,0],[w*(2*travel-1),-h*travel],[w*(2*travel-1),h*travel]],'#6daff0',a*.48);
           for(let i=-3;i<=3;i++){
             const stream=curve(20,z=>[-w+2*w*z*travel,z*travel*(i*14+sin(z*16+t*10+i)*9)]);
-            line(stream,k,6,a*.52);line(stream,white,1.2,a*.84);
+            line(stream,'#619fcf',10,a*.36);line(stream,k,6,a*.66);line(stream,white,1.8,a*.9);
           }
           for(let i=0;i<count;i++){
             const v=(i/count+t*2)%1,X=-w+2*w*v*travel,Y=h*sin(i*4)*v*travel;

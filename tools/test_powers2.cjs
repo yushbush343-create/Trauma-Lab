@@ -401,7 +401,7 @@ test('50 moves respect contact times, segment deduplication, native pulses, miss
   assert.equal(l.calls.length,d.actions.length,d.name);
   const hit=l.paint(false);assert.ok(hit.length>50,d.name);
   const lite=l.paint(true);assert.ok(lite.length>50,d.name);traces.add(windup+hit);
-  for(let i=0;i<26;i++)l.tick(.1);
+  for(let i=0;i<Math.max(26,Math.ceil(d.pulses.at(-1)*10)+1);i++)l.tick(.1);
   assert.equal(l.calls.length,d.actions.length*d.pulses.length,d.name);
   if(d.control){assert.ok(Math.abs(l.casts[0].dur-d.at-14)<1e-5);l.paint(true);}
   l.tick(15);assert.equal(l.casts.length,0,d.name);
@@ -497,6 +497,39 @@ test('source choreography covers every Fiction move and updated native material 
    assert.equal(l.calls.length,0,key+' rejected contact');
    l.casts.length=l.subjects.length=0;
  }
- assert.equal(l.F.byId.get('fiction_final').h,44);
- assert.equal(l.F.byId.get('fiction_galick').h,31);
+ assert.equal(l.F.byId.get('fiction_final').h,56);
+ assert.equal(l.F.byId.get('fiction_galick').h,38);
+});
+
+test('Hellzone converges in one volley; Flash Frost chills its flight lane and stuns only at detonation',()=>{
+ const l=fictionLab(),d=l.F.byId.get('fiction_hellzone');
+ assert.equal(d.pulses.length,1);const o=l.body();l.cast('hellzone');l.tick(d.at-.01);assert.equal(l.calls.length,0);
+ l.tick(.02);assert.deepEqual(l.calls.map(a=>a[0]),['detonate']);l.tick(.5);assert.equal(l.calls.length,1);
+ l.casts.length=l.calls.length=l.subjects.length=0;
+ const pass=l.body(-120),center=l.body(0),off=l.body(-120,-145),a=l.F.byId.get('fiction_anivia');
+ l.cast('anivia');l.tick(.31);
+ assert.deepEqual(l.calls.map(v=>v[0]),['slow','bruise']);assert.ok(l.casts[0].flightSeen.has(pass.bd));
+ assert.ok(!l.casts[0].flightSeen.has(center.bd)&&!l.casts[0].flightSeen.has(off.bd));
+ l.tick(a.at-.31+.01);
+ assert.equal(l.calls.filter(v=>v[0]==='hold').length,1);
+ assert.equal(l.calls.find(v=>v[0]==='hold')[1],1.1);l.paint(false);l.paint(true);
+});
+test('Black Hole restrains while pulling for a 14-second channel; outside bodies are not trapped',()=>{
+ const l=fictionLab(),d=l.F.byId.get('fiction_hole'),near=l.body(45),far=l.body(140);
+ assert.equal(d.pulses.length,28);assert.equal(d.pulses.at(-1)+.5,14);
+ l.cast('hole');l.tick(d.at+.01);assert.ok(l.calls.some(v=>v[0]==='hold'&&v[1]===.5));
+ assert.ok(l.casts[0].marks.has(near.bd));assert.ok(!l.casts[0].marks.has(far.bd));
+ for(let i=0;i<26;i++)l.tick(.5);
+ assert.equal(l.calls.filter(v=>v[0]==='hold').length,27);
+ l.paint(true);l.tick(.5);assert.equal(l.calls.filter(v=>v[0]==='hold').length,28);
+ l.tick(3);assert.equal(l.casts.length,0);
+ assert.ok(read('tools/blpowers.js').includes("mode==='vortex'"));
+});
+test('precision masks retain a needle beam, a triangular strike and a tapering breath cone',()=>{
+ const l=fictionLab(),F=l.F;
+ function hit(key,x,y){l.casts.length=l.calls.length=l.subjects.length=0;l.body(x,y-90);l.cast(key);l.tick(F.byId.get('fiction_'+key).at+.01);return l.calls.length>0;}
+ assert.ok(hit('final',205,50));assert.ok(!hit('final',205,60));
+ assert.ok(hit('death',140,6));assert.ok(!hit('death',140,9));
+ assert.ok(hit('tri',0,-45));assert.ok(!hit('tri',55,-45));assert.ok(hit('tri',48,45));
+ assert.ok(!hit('breath',-95,20));assert.ok(hit('breath',90,40));assert.ok(!hit('breath',90,52));
 });

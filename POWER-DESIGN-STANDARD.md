@@ -97,3 +97,8 @@ The 40 Signature moves have individual larger contact-following material shapes 
 ## Canon material correction pass
 
 All 21 Canon source residue silhouettes are now individually authored at confirmed live contacts. Ten additional distinct recovery policies replace generic damage-recovery presets; non-damaging moves and direct native control durations are preserved. Status indicators have an explicit color for every registered recovery kind. This is a source-code refinement; visual sizes and source resemblance remain subject to device review. No new hit radius is implied by cosmetic outer wakes.
+
+
+## Fiction reference precision corrections
+
+Hellzone Grenade: one coordinated multi-orb convergence, not four unrelated explosions. Flash Frost: swept cold projectile lane and short endpoint stun. Black Hole: bounded native inward motion and restraint renewed through a 14-second sandbox channel; no global hold or teleport. Large beam collision widths were updated alongside visible cores for Final Flash and Galick Gun; Death Beam remains narrow. Tri-Beam uses a triangle and sprays use a tapered native mask. Reference timing and damage remain lab adaptations. The duplicated Canon aftermath layer was removed rather than relaxing its performance budget.

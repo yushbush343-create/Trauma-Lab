@@ -299,31 +299,9 @@ window.BL_CANON_FX = (() => {
     return true;
   }
 
+  // The new material silhouette replaces the old path layer instead of stacking it.
   function drawAftermath(c,key,point,age,lite=false){
-    const entry=aftermathPaths[key];if(!entry||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||!Number.isFinite(age))return false;
-    const [life,motion,paths]=entry;
-    if(age<0||age>=life)return false;
-    const u=age/life,a=(1-u)*Math.min(1,.25+age*8),r=1;
-    const m=materials[key],colors=[m.mid,m.hot];
-    const n=lite?Math.min(2,paths.length):paths.length;
-    c.save();c.lineCap='round';c.lineJoin='round';
-    for(let i=0;i<n;i++){
-      const path=paths[i],side=i%2?1:-1,g=motion==='spin'?u*1.8:0,co=Math.cos(g),si=Math.sin(g);
-      const pts=path.map(([x,y])=>{
-        let px=x,py=y;
-        if(motion==='rise'){px+=Math.sin(u*3+i)*u*4;py-=u*(13+i*3);}
-        if(motion==='fall'){px+=side*u*4;py+=u*u*(12+i*4);}
-        if(motion==='spread'){px*=1+u*.7;py*=1+u*.3;}
-        if(motion==='collapse'){px*=1-u*.72;py*=1-u*.45;}
-        if(motion==='back'){px-=u*(11+i*3);py+=side*u*3;}
-        if(motion==='wave'){py+=Math.sin(x*.22+u*9+i)*(1-u)*3;}
-        return [point.x+(px*co-py*si)*r,Math.min(0,point.y+(px*si+py*co)*r)];
-      });
-      ink(c,pts,colors[0],1.8,a*.48);ink(c,pts,colors[1],.75,a*.86);
-    }
-    c.restore();
-    drawSourceResidue(c,key,point,age,lite);
-    return true;
+    return drawSourceResidue(c,key,point,age,lite);
   }
   function draw(c,q){
     const m=materials[q.key];if(!m||q.superseded||q.cancelled)return false;

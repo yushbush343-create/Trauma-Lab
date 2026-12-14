@@ -845,7 +845,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
       V.pain=Math.max(0,(V.pain||0)-amount);
       V.fear=Math.max(0,(V.fear||0)-0.24);
     });
-    const nativeProfile=key=>window.BL_SIGNATURES?.nativeProfiles?.[key]||{};
+    const nativeProfile=key=>key==='fiction_hole'?{holdMode:'vortex'}:window.BL_SIGNATURES?.nativeProfiles?.[key]||{};
     const SIGFX=mkFx((q,dt)=>{
       if(dt<=0)return;
       return inBody(q.o.bd,()=>{
@@ -875,6 +875,14 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(q.kind==='hold'||q.kind==='slow'){
           if(q.kind==='hold'){
             const mode=q.holdMode||'stasis';
+            if(mode==='vortex'){
+              // Channel restraint follows the singularity, not a frozen pose. Move by bounded velocity, never teleport.
+              const h=clampv(dt,0,.05),aim=locate(q.o);if(!aim)return true;
+              const dx=q.cx-aim.x,dy=q.cy-aim.y,len=Math.hypot(dx,dy)||1,speed=Math.min(72,len*2.2);
+              for(const p of P){if(p.gone)continue;p.px=p.x-(p.x-p.px)*.14-dx/len*speed*h;p.py=p.y-(p.y-p.py)*.14-dy/len*speed*h;}
+              for(const l of segs)if(l.connected&&!l.gone)motorSignature.set(l,Math.max(motorSignature.get(l)||0,T+.06));
+              V.riseCD=Math.max(V.riseCD||0,T+.10);return;
+            }
             // Commands and name bindings stop motion in place, rather than teleporting the body back after external movement.
             if(mode==='command'||mode==='name'){
               for(const p of P){p.px=p.x;p.py=p.y;}
@@ -1025,7 +1033,7 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
             hitBone(bone,Math.max(110,bone.hp+1),[],{s:clampv(sp,lo+.2*(hi-lo),hi-.2*(hi-lo)),w:0,z:zOf(s)});
           }else signatureBruise(o,23,.67);
         }else if(mode==='hold'||mode==='slow'){
-          const record=controlRecord(o,mode,n,k,{holdMode:profile.holdMode,pose:mode==='hold'?P.map(p=>[p.x,p.y]):null});
+          const record=controlRecord(o,mode,n,k,{holdMode:profile.holdMode,cx:k.x,cy:k.y,pose:mode==='hold'&&profile.holdMode!=='vortex'?P.map(p=>[p.x,p.y]):null});
           if(!record)return false;k.hold=n;
         }else if(mode==='release'){
           if(k.hold)controlRecord(o,mode,k.hold+.12,k,{n,dir:k.key==='force_brake'?-dir:dir,next:k.hold+.04});

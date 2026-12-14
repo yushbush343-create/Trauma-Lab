@@ -733,3 +733,14 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Added 10 distinct native secondary rig responses for previously generic damaging Canon powers. All 13 non-null Canon secondary policies are now different; other Canon powers retain their existing direct native control/corrosion/domain mechanics.~~
 - [x] ~~Fixed missing status-cue colors for the new recovery kinds, with a safe fallback. Added coverage for all 21 source-material traces, live target following, lite mode, expiry, native state differentiation and status colors.~~
 - [ ] New CI and actual APK visual reference comparisons remain pending. Larger cosmetic wakes are not wider native hitboxes. All 111 (40 Signature + 21 Canon + 50 Fiction) have had a dedicated visual refinement pass, not a verified full source-faithful reconstruction. Continue native differentiation for the newer Fiction moves and remaining shared Signature responses.
+
+
+## Fiction reference & precision correction — 2026-12-14
+
+- [x] ~~Identified previous Canon CI failure: stacked Rasenshuriken aftermath exceeded existing 150-path rendering budget. New material silhouette now replaces the duplicate old layer across all 21 Canon powers; budget regression retained.~~
+- [x] ~~Final Flash (half-width 220, half-height 56, 112 core), Galick Gun (194/38, 76 core), Water Dragon, Great Fire Annihilation, Red/Blue, Final Spark, Flash Frost, Black Hole and Freeze Breath visual improvements. The needle Death Beam remains narrow; Tri-Beam uses a triangular native contact mask, and widening cones match their cast silhouettes.~~
+- [x] ~~Hellzone Grenade now deploys encircling orbs before one synchronized convergence; Flash Frost sweeps its flight lane with chill and detonates with a short stun. Black Hole uses a 14-second native channel with 28 half-second restraint/pull pulses and bounded inward velocity, not teleporting frozen poses. These are sandbox duration/damage adaptations.~~
+- [x] ~~Added regressions for simultaneous convergence, flight and detonation separation, native Black Hole channel and precision masks.~~
+- [ ] New CI and on-device visual comparison still pending. Other 111-power reference passes remain iterative, not certified exact recreations.
+
+Reference notes: Dragon Ball official Piccolo techniques (https://en.dragon-ball-official.com/news/01_210.html); Riot Anivia ability (https://www.leagueoflegends.com/en-ph/champions/anivia/); Valve Enigma (https://www.dota2.com/hero/enigma); Final Flash secondary reference (https://dragonball.fandom.com/wiki/Final_Flash). All art original, no copied assets.

@@ -87,3 +87,8 @@ Fifteen Signature finishing operations now dispatch at authored later contact-re
 
 ## Source-faithful scale acceptance (2026-12-14)
 Size powers relative to a full standing dummy, not the previous generic projectile. Large-form Hollow Purple uses a 76-unit radius and an authored swept corridor; preserve the core silhouette when optional particle optimization is enabled. Large-area abilities should dominate the room, while precision attacks, contact-only controls, and nearly invisible slashes should retain their source silhouettes. Tune each of the 61 powers independently. Compare wind-up, flight, impact and aftermath at phone resolution; verify the native footprint where practical, not just the glow. Do not mark an individual device visual audit complete without a real capture.
+
+
+## Source-material correction pass (Signature)
+
+The 40 Signature moves have individual larger contact-following material shapes layered over their existing wind-up and impact animation. Secondary recovery now has 15 new bounded response policies across 12 Signature and 3 Canon powers, acting on actual pain, motor, balance or local Verlet momentum. Existing utility/long-control semantics are unchanged. Confirmed contact, live target, expiry and lite-mode regressions were added. Exact fictional reference matching and physical-device rendering are not yet verified.

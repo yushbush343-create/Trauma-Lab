@@ -324,3 +324,20 @@ test('Shambles sends the actual swap limit to the renderer and accepts its bound
  p.cast(112.01,-110);assert.equal(w.actions.length,0);
  p.cast(112,-110);assert.deepEqual(w.actions,[['swap']]);
 });
+
+test('source-specific recovery responses have distinct real state outcomes and expire cleanly',()=>{
+ const window={};vm.runInNewContext(read('tools/blcanon.js'),{window});
+ const P=window.BL_POWER_SECONDARY,A=window.BL_POWER_SECONDARY_ADD,S=window.BL_POWER_SECONDARY_STEP;
+ const pairs={meteor_palm:'jetBurn',eight_gates:'gateExhaustion',folding_sky:'spatialCrush',shadow_relay:'cloneStagger',ember_forms:'flameTrail',panel_break:'crescentShear',roulette_mark:'blastRebound',mirror_hall:'mirrorDisorientation',kaiju_crown:'atomicHeat',inversion_lane:'reverseInertia',portal_pinch:'portalVertigo',bell_of_tides:'tidalSlip',rasenshuriken:'windShear',hollow_purple:'voidWake',force_lightning:'arcSpasm'};
+ const traces=new Set();
+ for(const [key,kind] of Object.entries(pairs)){
+  assert.equal(P[key][0],kind,key);
+  const o={bd:{},seg:{}},list=[],q=A(list,key,o);
+  const motors=[],b={V:{rise:1,pain:0,flinch:0,fear:0},points:[{x:0,y:-10,px:-1,py:-9},{x:8,y:-7,px:7,py:-7}],local:[0,1],feet:[1],motor:(...n)=>motors.push(n)};
+  q.age=.12;assert.equal(S(q,b,2,.02),false);
+  const now=JSON.stringify([b.V,b.points,motors]);traces.add(now);
+  assert.equal(A(list,key,o),q);assert.equal(list.length,1);
+  q.age=q.dur;assert.equal(S(q,b,3,.02),true);assert.equal(JSON.stringify([b.V,b.points,motors]),now);
+ }
+ assert.equal(traces.size,Object.keys(pairs).length);
+});

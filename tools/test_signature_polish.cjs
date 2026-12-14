@@ -187,3 +187,29 @@ checkSignatureAftermath(signatures,assert);
  assert.equal(S.executeFinisher(r,()=>null,()=>{throw Error('removed body')}),true);
  assert.equal(S.planFinisher({},'release',20,{key:'force_brake',hold:14}),null);
 }
+
+{
+ const S=signatures,shapes=new Set();
+ for(const [key,d] of Object.entries(S.data)){
+  const commands=[],state={},grad={addColorStop(){}};
+  let depth=0;
+  const c=new Proxy(state,{get(_,p){return (...args)=>{
+    for(const v of args)if(typeof v==='number')assert.ok(Number.isFinite(v),key);
+    if(p==='save')depth++;if(p==='restore')depth--;
+    if(p==='createLinearGradient')return grad;
+    if(['moveTo','lineTo','ellipse','fillRect'].includes(p))commands.push([p,...args]);
+  };},set(){return true;}});
+  const t=d.duration?3:Math.min(.6,d.aftermath*.35),point={x:20,y:-90};
+  assert.equal(S.drawSourceResidue(c,key,point,t,false),true,key);
+  assert.equal(depth,0,key);assert.ok(commands.length>=3&&commands.length<500,key);
+  const full=commands.length,trace=JSON.stringify(commands);shapes.add(trace);
+  commands.length=0;S.drawSourceResidue(c,key,point,t,true);
+  assert.ok(commands.length<=full,key+' lite');
+  commands.length=0;S.drawSourceResidue(c,key,{x:100,y:-90},t,false);
+  assert.notEqual(JSON.stringify(commands),trace,key+' follows target');
+  commands.length=0;assert.equal(S.drawSourceResidue(c,key,null,t,false),false);
+  assert.equal(S.drawSourceResidue(c,key,point,d.duration+d.aftermath,false),false);
+  assert.equal(commands.length,0,key+' no expired or missing residue');
+ }
+ assert.equal(shapes.size,40,'source-specific material silhouettes');
+}

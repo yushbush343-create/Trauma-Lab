@@ -199,7 +199,7 @@ window.BL_POWER_FEEDBACK_DRAW=function(c,q,lite){
   c.restore();return true;
 };
 // Bounded, nonstacking body consequences. Existing sustained controls remain authoritative.
-window.BL_POWER_SECONDARY=Object.freeze({"meteor_palm":["thermal",3.2,0.72,0.45],"eight_gates":["fatigue",2.7,0.82,0.3],"folding_sky":["compression",2.4,0.68,0.32],"shadow_relay":["balance",1.8,0.62,0.26],"ember_forms":["thermal",3.8,0.62,0.55],"panel_break":["guard",2.8,0.66,0.4],"roulette_mark":["balance",3.1,0.82,0.32],"transmute_grid":null,"orbit_fist":["fatigue",2.6,0.78,0.27],"silent_decree":null,"force_brake":null,"mirror_hall":["orientation",2.2,0.73,0.3],"kaiju_crown":["thermal",4.5,0.88,0.5],"wizard_return":["shock",2,0.57,0.34],"inversion_lane":["orientation",1.5,0.58,0.26],"painted_tunnel":["balance",1.4,0.52,0.24],"rubber_receipt":["recoil",1.8,0.58,0.28],"pocket_piano":["compression",3.2,0.88,0.38],"kitchen_comet":["balance",2,0.65,0.28],"comic_mute":null,"portal_pinch":["orientation",1,0.45,0.25],"savepoint":null,"rail_dash":["balance",2.4,0.76,0.3],"hex_notes":["fatigue",2.2,0.64,0.33],"pixel_stack":["compression",2.6,0.77,0.35],"redline_vault":["shock",1.5,0.55,0.28],"prism_construct":["compression",1.3,0.5,0.32],"magnet_yoke":null,"elastic_rebound":["recoil",2.1,0.7,0.32],"thunder_caption":["shock",3.4,0.85,0.42],"ornithopter_wake":["balance",2.5,0.72,0.34],"borrowed_name":null,"clockwork_hour":null,"farshore_gate":["orientation",1.18,0.44,0.29],"paper_constellation":["guard",2.1,0.43,0.42],"foxfire_parade":["thermal",4,0.5,0.72],"moon_rabbit":["compression",2.5,0.75,0.34],"bell_of_tides":["slip",5.5,0.76,0.38],"bargain_thread":null,"glass_dragon":null,"amaterasu":["thermal",4.6,0.92,0.7],"rasenshuriken":["guard",3.3,0.85,0.45],"chidori":["shock",2.8,0.84,0.36],"sand_coffin":null,"planetary_devastation":["balance",3.5,0.86,0.4],"gum_gum_gatling":["fatigue",3.2,0.84,0.3],"shambles":null,"slave_arrow":null,"destructo_disc":["guard",2.9,0.7,0.5],"special_beam_cannon":["guard",3.8,0.85,0.54],"spirit_bomb":["balance",4,0.96,0.38],"hollow_purple":["compression",3.4,0.9,0.4],"dismantle":["guard",2.7,0.74,0.46],"malevolent_shrine":null,"unlimited_void":null,"star_finger":["guard",1.9,0.57,0.38],"emerald_splash":["guard",2.2,0.56,0.4],"ice_ball":null,"bloodbending":null,"force_lightning":["shock",3.2,0.88,0.38],"acid_spit":null});
+window.BL_POWER_SECONDARY=Object.freeze({"meteor_palm":["jetBurn",3.2,0.72,0.45],"eight_gates":["gateExhaustion",2.7,0.82,0.3],"folding_sky":["spatialCrush",2.4,0.68,0.32],"shadow_relay":["cloneStagger",1.8,0.62,0.26],"ember_forms":["flameTrail",3.8,0.62,0.55],"panel_break":["crescentShear",2.8,0.66,0.4],"roulette_mark":["blastRebound",3.1,0.82,0.32],"transmute_grid":null,"orbit_fist":["fatigue",2.6,0.78,0.27],"silent_decree":null,"force_brake":null,"mirror_hall":["mirrorDisorientation",2.2,0.73,0.3],"kaiju_crown":["atomicHeat",4.5,0.88,0.5],"wizard_return":["shock",2,0.57,0.34],"inversion_lane":["reverseInertia",1.5,0.58,0.26],"painted_tunnel":["balance",1.4,0.52,0.24],"rubber_receipt":["recoil",1.8,0.58,0.28],"pocket_piano":["compression",3.2,0.88,0.38],"kitchen_comet":["balance",2,0.65,0.28],"comic_mute":null,"portal_pinch":["portalVertigo",1,0.45,0.25],"savepoint":null,"rail_dash":["balance",2.4,0.76,0.3],"hex_notes":["fatigue",2.2,0.64,0.33],"pixel_stack":["compression",2.6,0.77,0.35],"redline_vault":["shock",1.5,0.55,0.28],"prism_construct":["compression",1.3,0.5,0.32],"magnet_yoke":null,"elastic_rebound":["recoil",2.1,0.7,0.32],"thunder_caption":["shock",3.4,0.85,0.42],"ornithopter_wake":["balance",2.5,0.72,0.34],"borrowed_name":null,"clockwork_hour":null,"farshore_gate":["orientation",1.18,0.44,0.29],"paper_constellation":["guard",2.1,0.43,0.42],"foxfire_parade":["thermal",4,0.5,0.72],"moon_rabbit":["compression",2.5,0.75,0.34],"bell_of_tides":["tidalSlip",5.5,0.76,0.38],"bargain_thread":null,"glass_dragon":null,"amaterasu":["thermal",4.6,0.92,0.7],"rasenshuriken":["windShear",3.3,0.85,0.45],"chidori":["shock",2.8,0.84,0.36],"sand_coffin":null,"planetary_devastation":["balance",3.5,0.86,0.4],"gum_gum_gatling":["fatigue",3.2,0.84,0.3],"shambles":null,"slave_arrow":null,"destructo_disc":["guard",2.9,0.7,0.5],"special_beam_cannon":["guard",3.8,0.85,0.54],"spirit_bomb":["balance",4,0.96,0.38],"hollow_purple":["voidWake",3.4,0.9,0.4],"dismantle":["guard",2.7,0.74,0.46],"malevolent_shrine":null,"unlimited_void":null,"star_finger":["guard",1.9,0.57,0.38],"emerald_splash":["guard",2.2,0.56,0.4],"ice_ball":null,"bloodbending":null,"force_lightning":["arcSpasm",3.2,0.88,0.38],"acid_spit":null});
 window.BL_POWER_SECONDARY_ADD=function(list,key,o,cap=48,spec=window.BL_POWER_SECONDARY[key]){
   if(!spec||!o?.bd||!o.seg)return null;
   const [kind,dur,power,interval]=spec;
@@ -225,6 +225,24 @@ window.BL_POWER_SECONDARY_STEP=function(q,b,time,dt){
   };
   const motor=(scale)=>b.motor?.(Math.max(.32,1-scale*k),Math.min(q.interval+.045,q.dur-q.age));
   switch(q.kind){
+
+    // Different material responses on the existing local Verlet rig. No new damage
+    // is added to utility/long-control moves; all secondary records remain bounded.
+    case 'jetBurn':pain(1.05);motor(.36);motion(local,1,1,.13*k,-.03*k);break;
+    case 'gateExhaustion':pain(.55);motor(.70);rise(.61,.25);break;
+    case 'spatialCrush':pain(.83);motion(local,1-.54*k,1-.58*k);motor(.42);break;
+    case 'cloneStagger':rise(.73,.22);motion(feet,1,1,.19*k*(tick%2?1:-1),0);V.flinch=Math.max(finite(V.flinch),.12*k);break;
+    case 'flameTrail':pain(1.18);motor(.29);motion(local,1-.11*k,1);break;
+    case 'crescentShear':pain(.81);motion(local,1-.34*k,1,.08*k*(tick%2?1:-1),0);motor(.41);break;
+    case 'blastRebound':rise(.49,.31);motion(local,1+.12*k,1,.17*k*(tick%2?1:-1),-.08*k);break;
+    case 'mirrorDisorientation':rise(.77,.19);motion(local,1-.62*k,1-.08*k,.15*k*(tick%2?1:-1),0);break;
+    case 'atomicHeat':pain(1.7);motor(.48);motion(local,1,1,.20*k,-.02*k);break;
+    case 'reverseInertia':motion(local,1-1.45*k,1-.70*k);V.flinch=Math.max(finite(V.flinch),.24*k);break;
+    case 'portalVertigo':rise(.82,.14);motion(feet,1-.21*k,1,.09*k*(tick%2?1:-1),0);break;
+    case 'tidalSlip':rise(.52,.30);motion(feet,1+.45*k,1,.20*k*(tick%2?1:-1),0);break;
+    case 'windShear':pain(.72);motion(local,1-.42*k,1-.08*k,.09*k*(tick%2?1:-1),-.04*k);motor(.45);break;
+    case 'voidWake':pain(1.1);motion(local,1-.69*k,1-.52*k,.10*k,-.03*k);motor(.55);break;
+    case 'arcSpasm':motor(.72);motion(local,1-.31*k,1-.44*k,.32*k*(tick%2?1:-1),-.16*k);V.flinch=Math.max(finite(V.flinch),.58*k);break;
     case 'thermal':pain(.9);motor(.32);break;
     case 'fatigue':pain(.45);motor(.57);rise(.72,.19);break;
     case 'compression':pain(.65);motor(.48);motion(local,1-.27*k,1-.40*k);break;

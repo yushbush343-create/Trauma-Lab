@@ -715,3 +715,12 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Ice Path now also applies progressive frostbite; Great Fire Annihilation applies an immediate burn before lingering heat; Flash Frost adds the initial solid impact. Final Flash and Galick Gun have wider beams and corresponding native hit areas.~~
 - [x] ~~Earlier catalog: enlarged Hollow Purple's non-damaging pressure shell, Spirit Bomb's visual sphere, Sand Coffin's shell, Amaterasu's black flames, Meteor Palm's beam and Kaiju Crown's atomic breath. These are targeted corrections, not a claim that the other 55 earlier moves have been fully remade in this pass.~~
 - [ ] Run CI/regressions and verify actual APK captures against original references. A separate native behavior audit and individual cast/aftermath refinement for every earlier move remains pending; the 50 contact designs still share existing native mechanisms where applicable. No claim of exact source fidelity or on-device performance.
+
+
+## Signature source-material overhaul — 2026-12-14
+
+- [x] ~~Previous Fiction-fidelity correction commit 6cb7440 passed GitHub Actions (run 49209236121).~~
+- [x] ~~All 40 Signature powers now have larger separately drawn contact-following material silhouettes, with a second pass on flame tiger and crystalline dragon cast shapes. Sustained masonry jaws, command wavefronts, angular stasis, magnetic clamps, true-name seals, brass clocks, woven thread and crystal ice have individual body-contact art.~~
+- [x] ~~Added 15 source-specific secondary rig responses (12 Signature, 3 Canon), replacing generic recovery presets for the affected moves. Existing 14-second sustained controls and non-damaging utilities are unchanged.~~
+- [x] ~~Added regression contracts for distinct 40-power residue geometry, light mode, live position, expiry, missing targets, and real native response state.~~
+- [ ] Run new CI, inspect actual APK on device; the source-material silhouettes are original interpretations, not verified screen matches. Remaining Canon-specific visual redesigns and broader individual native mechanic work are still pending.

@@ -457,6 +457,118 @@ window.BL_SIGNATURES = (() => {
     }
     c.restore();return true;
   }
+
+  // Larger, separately authored material aftermath. Each silhouette is driven by a
+  // confirmed target's live position; no global overlay or new damage is created here.
+  function drawSourceResidue(c,key,point,age,lite=false){
+    const d=data[key];if(!d||!point||![point.x,point.y,age].every(Number.isFinite)||age<0||age>=d.duration+d.aftermath)return false;
+    const {x,y}=point,active=d.duration>0&&age<d.duration;
+    const t=active?age:age-d.duration,u=active?clamp(age/d.duration):clamp(t/d.aftermath);
+    const a=active?.72*clamp((d.duration-age)*3)*clamp(age*5+.25):.83*(1-u)*clamp(t*7+.25);
+    const [dark,mid,hot]=palettes[d.material],n=lite?3:5,s=1+u*.32;
+    const L=(v,k=hot,w=2,alpha=1)=>line(c,v.map(([X,Y])=>[x+X,y+Y]),k,w,a*alpha);
+    const P=(v,k=mid,alpha=1)=>shape(c,v.map(([X,Y])=>[x+X,y+Y]),k,a*alpha);
+    const D=(X,Y,r,k=mid,alpha=1,sy=1)=>disk(c,x+X,y+Y,r,k,a*alpha,sy);
+    const R=(X,Y,r,k=hot,w=2,alpha=1,sy=1,g=0)=>rim(c,x+X,y+Y,r,k,w,a*alpha,sy,g);
+    const Q=(X,Y,r,g)=>facet(c,x+X,y+Y,r,g,[dark,mid,hot],a);
+    c.save();c.lineJoin='round';c.lineCap='round';
+    try{
+      switch(key){
+        case 'meteor_palm':
+          for(let j=0;j<n;j++){const yy=(j-(n-1)/2)*8;P([[-55*s,yy],[-21,yy-5],[35*u,yy*.35],[8,yy+3]],j%2?mid:dark,.62);L([[-43*s,yy],[-13,yy*.5],[24*u,yy*.2]],hot,1.7);}break;
+        case 'eight_gates':
+          for(let j=0;j<n;j++){const g=(j%2?1:-1),h=(j-2)*17;L(curve(12,v=>[g*(18+v*26),h-37*v+4*Math.sin(v*8+t*12)]),mid,5,.66);L([[g*8,h],[g*20,h-8],[g*33,h+5]],hot,2);}break;
+        case 'folding_sky':
+          for(const g of [-1,1]){const xx=g*38*(1-u*.65);P([[xx,-33],[g*11,-17],[g*3,22],[xx,34]],mid,.36);L([[xx,-33],[g*11,-17],[g*3,22],[xx,34]],hot,2);L([[xx,-33],[g*3,22]],dark,2);}break;
+        case 'shadow_relay':
+          for(let j=-1;j<=1;j++){const xx=j*(22+24*u),yy=-4-14*u;D(xx,yy-12,6,hot,.65);L([[xx,yy-5],[xx,yy+11],[xx-9,yy+23]],mid,5);L([[xx-12,yy+4],[xx,yy],[xx+11,yy-6]],hot,2);D(xx+j*8,yy+16,8,dark,.45,.6);}break;
+        case 'ember_forms':
+          for(let j=0;j<n;j++){const xx=(j-(n-1)/2)*10;P([[xx-7,13],[xx+4,-6],[xx+13,-39*(1-u)],[xx+8,4],[xx+4,17]],mid,.9);L([[xx,12],[xx+5,-4],[xx+13,-39*(1-u)]],hot,2);}break;
+        case 'panel_break':
+          for(const g of [-1,1]){const arc=curve(20,v=>[-42+84*v,g*(20-40*v)+16*Math.sin(v*pi)]);L(arc,dark,9);L(arc,mid,3);L(arc,hot,1,.76);}break;
+        case 'roulette_mark':
+          D(0,0,10*(1-u)+2,dark,1,.67);R(0,0,14+u*8,hot,2,1,.65);for(let j=0;j<n;j++){const g=j*tau/n;Q(...pc(0,0,15+41*u,g),5,g);L([pc(0,0,19+30*u,g),pc(0,0,29+40*u,g)],mid,2);}break;
+        case 'transmute_grid':
+          for(const g of [-1,1]){const xx=g*(active?23-8*u:26+14*u);P([[xx-9,-32],[xx+9,-27],[xx+12,27],[xx-12,27]],dark,.9);for(let j=0;j<n;j++)L([[xx-10,-27+j*13],[xx+8,-24+j*13]],hot,1.7);L([[xx-9,-32],[xx-12,27]],mid,4);}break;
+        case 'orbit_fist':
+          for(let j=0;j<n;j++){const g=j*tau/n+t*2;const [xx,yy]=pc(0,0,28+u*17,g);fist(c,x+xx,y+yy,8,mid,a*.78,Math.cos(g)>0?-1:1);L([[xx*1.4,yy*1.4],[xx,yy]],hot,2);}break;
+        case 'silent_decree':
+          // Concentric audio wavefronts narrow into angular command bars, not a physical cage.
+          for(const g of [-1,1])for(let j=0;j<3;j++){const xx=g*(24+j*9);L(curve(10,v=>[xx+g*6*Math.sin(v*pi),-22+44*v]),j===0?hot:mid,j===0?3:1.3);}
+          L([[-12,-11],[-5,-5],[-5,5],[-12,11]],hot,2);L([[12,-11],[5,-5],[5,5],[12,11]],hot,2);break;
+        case 'force_brake':
+          for(const g of [-1,1]){const xx=g*27;P([[xx,-35],[xx*.35,-17],[xx*.35,18],[xx,35]],mid,.24);L([[xx,-35],[xx*.35,-17],[xx*.35,18],[xx,35]],hot,2.8);L([[xx,-24],[xx,24]],mid,1.4);}break;
+        case 'mirror_hall':
+          for(let j=0;j<n;j++){const g=j*tau/n,pts=[pc(0,0,9,g),pc(0,0,39+14*u,g+.2),pc(0,0,27,g+.68)];P(pts,mid,.42);L([...pts,pts[0]],hot,1.8);L([pts[0],pts[2]],dark,2);}break;
+        case 'kaiju_crown':
+          for(let j=0;j<n;j++){const xx=(j-2)*8;L(curve(15,v=>[xx+v*27,13-v*(56+12*j)+6*Math.sin(v*9+t*12)]),mid,5,.65);L([[xx,12],[xx+9,-11]],hot,2);}break;
+        case 'wizard_return':
+          for(const g of [-1,1]){L(curve(22,v=>[g*48*v,19*Math.sin(v*tau*2-t*6)*(1-v)]),g>0?gold:rose,3);L(curve(14,v=>[g*35*v,8*Math.sin(v*tau*2-t*6)]),hot,1.2);}break;
+        case 'inversion_lane':
+          for(let j=0;j<n;j++){const xx=45-j*16-u*35;L([[xx+13,-7],[xx,0],[xx+13,7]],hot,2);L([[xx+25,0],[xx-13,0]],mid,1.4);}break;
+        case 'painted_tunnel':
+          D(-24,8,22,dark,.93,1.5);R(-24,8,22,mid,3,.83,1.5);for(let j=0;j<n;j++)D(-20+j*9,18+u*22,2+j%2,dark,.8,.7);L([[-14,12],[17,12],[35,5]],hot,2,.7);break;
+        case 'rubber_receipt':
+          for(const g of [-1,1]){P(curve(20,v=>[g*(16+19*Math.sin(v*pi)*(1-u)),(v-.5)*65]),mid,.56);L(curve(20,v=>[g*(16+19*Math.sin(v*pi)*(1-u)),(v-.5)*65]),hot,3);}break;
+        case 'pocket_piano':
+          P([[-30,-22],[30,-22],[23,15],[-23,15]],dark,.65);
+          for(let j=0;j<n;j++){const xx=(j-(n-1)/2)*12;P([[xx-5,-10],[xx+5,-10],[xx+4,13],[xx-4,13]],hot,.8);L([[xx,-8],[xx+5,6]],mid,1);}break;
+        case 'kitchen_comet':
+          for(let j=0;j<n;j++){const g=j*tau/n+u*3;const [xx,yy]=pc(0,0,22+u*18,g);D(xx,yy,9,dark,.8,.64);R(xx,yy,9,hot,1.6,1,.64);L([[xx,yy],[xx+14*Math.cos(g),yy+14*Math.sin(g)]],mid,4);}break;
+        case 'comic_mute':
+          P([[-29,-27],[29,-27],[29,7],[-29,7]],hot,.85);L([[-29,-27],[29,-27],[29,7],[-29,7],[-29,-27]],dark,2);L([[-13,-17],[13,-17],[-13,-2],[13,-2]],dark,3);L([[0,7],[0,26]],mid,3);break;
+        case 'portal_pinch':
+          for(const g of [-1,1]){D(g*28,0,15,dark,.9,1.75);R(g*28,0,15,g>0?orange:cyan,3,1,1.75);L(curve(12,v=>[g*(28-19*v),10*Math.sin(v*pi*2+t*6)]),hot,1.5);}break;
+        case 'savepoint':
+          for(let j=0;j<3;j++){const yy=-37+j*18-12*u;P([[0,yy-9],[5,yy-3],[12,yy],[5,yy+3],[0,yy+9],[-5,yy+3],[-12,yy],[-5,yy-3]],hot,.85);L([[0,yy-9],[0,yy+9]],gold,1);}break;
+        case 'rail_dash':
+          for(let j=0;j<n;j++){const yy=(j-2)*9;P([[-47,yy-3],[-14,yy-5],[31*u,yy],[-18,yy+4]],mid,.72);L([[-45,yy],[31*u,yy]],hot,1.8);}break;
+        case 'hex_notes':
+          for(let j=0;j<n;j++){const xx=(j-2)*14,yy=-16+8*Math.sin(t*7+j);D(xx,yy,4,j%2?mid:hot,1,.8);L([[xx+3,yy],[xx+3,yy-18],[xx+12,yy-14]],hot,2);L([[xx-6,yy+15],[xx+7,yy+15]],mid,1.5);}break;
+        case 'pixel_stack':
+          for(let j=0;j<n;j++){const xx=(j-2)*14,yy=(j%2?1:-1)*10+u*19;P([[xx-7,yy-7],[xx+7,yy-7],[xx+7,yy+7],[xx-7,yy+7]],mid,.85);L([[xx-7,yy+7],[xx-7,yy-7],[xx+7,yy-7]],hot,1.3);}break;
+        case 'redline_vault':
+          for(let j=0;j<n;j++){const yy=(j-2)*9;L([[-52,yy],[ -21,yy-7],[ -25,yy+7],[24+u*14,yy-2]],mid,3);L([[-42,yy],[ -21,yy-7],[ -25,yy+7],[18,yy-2]],hot,1);}break;
+        case 'prism_construct':
+          P([[-29,-23],[29,-23],[32,24],[-32,24]],mid,.2);L([[-29,-23],[29,-23],[32,24],[-32,24],[-29,-23]],hot,2.5);
+          L([[-29,-23],[-16,-35],[39,-35],[29,-23]],mid,2);L([[39,-35],[43,12],[32,24]],mid,2);break;
+        case 'magnet_yoke':
+          for(const g of [-1,1]){const xx=g*(active?24-5*u:26+12*u);P([[xx-8,-27],[xx+8,-27],[xx+8,27],[xx-8,27]],dark,.9);L([[xx-6,-25],[xx-6,25]],hot,3);for(let j=0;j<3;j++)D(xx, -17+j*17,2,mid,1);}
+          for(let j=0;j<3;j++)L(curve(14,v=>[-29+58*v,(j-1)*12+Math.sin(v*pi)*8]),mid,1.2);break;
+        case 'elastic_rebound':
+          for(const g of [-1,1]){L(curve(24,v=>[g*(8+54*v*(1-u*.6)),Math.sin(v*tau*2-t*7)*13]),dark,7);L(curve(24,v=>[g*(8+54*v*(1-u*.6)),Math.sin(v*tau*2-t*7)*13]),hot,2);}break;
+        case 'thunder_caption':
+          for(let j=0;j<n;j++){const xx=(j-2)*9;L([[xx-15,-54],[xx+5,-23],[xx-7,-17],[xx+13,12]],mid,6,.7);L([[xx-15,-54],[xx+5,-23],[xx-7,-17],[xx+13,12]],hot,2);}break;
+        case 'ornithopter_wake':
+          for(const g of [-1,1])for(let j=0;j<2;j++)L(curve(20,v=>[g*(8+v*66),-12+j*25+Math.sin(v*pi)*32*g]),j?mid:hot,2.7);break;
+        case 'borrowed_name':
+          R(0,0,27,dark,5);R(0,0,27,hot,1.5);
+          for(let j=0;j<6;j++){const g=j*tau/6;L([pc(0,0,19,g-.12),pc(0,0,34,g),pc(0,0,19,g+.12)],mid,2);}
+          L([[-8,8],[-8,-8],[0,0],[8,-8],[8,8]],hot,2);break;
+        case 'clockwork_hour':
+          R(0,0,31,mid,3);R(0,0,24,hot,1.3);
+          for(let j=0;j<8;j++){const g=j*tau/8;L([pc(0,0,25,g),pc(0,0,31,g)],hot,2);}
+          L([[0,0],pc(0,0,22,-age*1.7)],hot,2.5);L([[0,0],pc(0,0,17,-age*.63)],mid,3);break;
+        case 'farshore_gate':
+          for(let j=0;j<n;j++){const yy=-28+j*14;P([[-35,yy],[-12,yy],[ -12,yy+10],[-35,yy+10]],mid,.78);L([[-35,yy+10],[-35,yy],[-12,yy]],hot,1.4);}
+          L([[-6,-34],[-6,33]],hot,2);D(15,-13,3,hot,1);D(32,7,2,hot,1);break;
+        case 'paper_constellation':
+          for(let j=0;j<n;j++){const g=j*tau/n+u;const [xx,yy]=pc(0,0,17+u*40,g);P([[xx,yy-10],[xx+12,yy],[xx-8,yy+7],[xx-3,yy]],hot,.9);L([[xx,yy-10],[xx-3,yy],[xx+12,yy]],mid,1.2);}break;
+        case 'foxfire_parade':
+          for(let j=0;j<n;j++){const xx=(j-2)*13,yy=-7+8*Math.sin(t*3+j);P([[xx-6,yy+5],[xx-7,yy-5],[xx+3,yy-28],[xx+8,yy-2],[xx+3,yy+9]],mid,.88);P([[xx-2,yy+5],[xx+1,yy-8],[xx+4,yy+5]],hot,.9);}break;
+        case 'moon_rabbit':
+          D(0,-21,18,gold,.8);D(7,-25,17,dark,.95);P([[-23,8],[23,8],[17,22],[-17,22]],mid,.78);L([[-18,9],[18,9],[17,22],[-17,22]],hot,2);break;
+        case 'bell_of_tides':
+          for(let j=0;j<n;j++){const xx=(j-2)*10;L(curve(16,v=>[xx+6*Math.sin(v*tau+t*2),-20+55*v]),mid,3);D(xx+5*Math.sin(t*3+j),20+u*15,2.5,hot,.9,1.7);}R(0,35,26,hot,1.5,.7,.25);break;
+        case 'bargain_thread':
+          for(let j=0;j<n;j++){const yy=(j-2)*10;L(curve(22,v=>[-26+52*v,yy+6*Math.sin(v*tau*2+t)]),dark,4);L(curve(22,v=>[-26+52*v,yy+6*Math.sin(v*tau*2+t)]),hot,1.4);}break;
+        case 'glass_dragon':
+          for(let j=0;j<n;j++){const g=j*tau/n;const [xx,yy]=pc(0,0,17+u*8,g);Q(xx,yy,active?18+u*7:17*(1-u)+2,g);L([[0,0],[xx,yy]],hot,1.5);}break;
+      }
+    }finally{c.restore();}
+    return true;
+  }
+
   function paintContact(c,key,d,hit,pt,t,tHit,lite){
     const elapsed=t-tHit;if(elapsed<0||elapsed>d.duration+d.aftermath)return;
     c.save();c.lineJoin='round';c.lineCap='round';
@@ -493,6 +605,7 @@ window.BL_SIGNATURES = (() => {
       if(!lite||after<.75)residue(c,d,pt.x,pt.y,after,.75*clamp(1-after/d.aftermath));
       drawAftermath(c,key,pt,after,lite);
     }
+    drawSourceResidue(c,key,pt,elapsed,lite);
     c.restore();
   }
   const beatTimes={};
@@ -561,8 +674,8 @@ window.BL_SIGNATURES = (() => {
       case 'ember_forms': {
         const vx=x-146+128*p+113*smooth(travel/.34),vy=y+3-42*Math.sin(p*pi);
         for(const side of [-1,1]){
-          const arc=curve(20,u=>[vx-109*u,vy+side*48*Math.sin(u*pi)+u*17]);
-          line(c,arc,red,10,a*.69);line(c,arc,orange,5,a);line(c,arc,gold,1.5,a);
+          const arc=curve(20,u=>[vx-109*u,vy+side*63*Math.sin(u*pi)+u*17]);
+          line(c,arc,red,17,a*.69);line(c,arc,orange,9,a);line(c,arc,gold,2.3,a);
         }
         for(let j=0;j<8;j++){
           const v=(j-4),u=j/8,z=curve(16,k=>[vx-k*(50+j*3),vy+v*2.5+Math.sin(k*pi)*(j-3)*6]);
@@ -821,15 +934,15 @@ window.BL_SIGNATURES = (() => {
         const ex=lerp(px+19,hx,reach),ey=lerp(py,hy,reach);
         if(breath>0&&travel<.79){
           const fade=a*(1-smooth((travel-.43)/.36));
-          shape(c,[[px+15,py],[ex,ey-34*reach],[ex,ey+34*reach]],cyan,fade*.45);
+          shape(c,[[px+15,py],[ex,ey-49*reach],[ex,ey+49*reach]],cyan,fade*.45);
           line(c,[[px+17,py],[ex,ey]],white,4,fade);
           for(let i=0;i<(q.lite?7:14);i++){
             const v=(t*2.9+rnd(i))%1;
-            facet(c,lerp(px+17,ex,v),lerp(py,ey,v)+v*reach*(rnd(i+3)-.5)*59,3+5*v,t+i,palettes.frost,fade);
+            facet(c,lerp(px+17,ex,v),lerp(py,ey,v)+v*reach*(rnd(i+3)-.5)*85,3+5*v,t+i,palettes.frost,fade);
           }
         }
         const pts=curve(30,u=>[px-u*154,py+Math.sin(u*2.6*pi-t*7)*41*u]);
-        line(c,pts,blue,23,a*.73);line(c,pts,cyan,13,a*.88);line(c,pts,white,1.35,a);
+        line(c,pts,blue,34,a*.73);line(c,pts,cyan,21,a*.88);line(c,pts,white,1.35,a);
         for(let i=3;i<pts.length;i+=4){const [qx,qy]=pts[i];shape(c,[[qx-6,qy],[qx-2,qy-13],[qx+6,qy]],cyan,a*.83);}
         shape(c,[[px-15,py+6],[px-19,py-18],[px-8,py-11],[px+9,py-17],[px+23,py-3],[px+17,py+4],[px+7,py],[px+9,py+11]],blue,a);
         shape(c,[[px-9,py-8],[px+9,py-11],[px+19,py-4],[px+6,py-1]],cyan,a);disk(c,px+10,py-6,2.2,white,a);
@@ -929,5 +1042,5 @@ window.BL_SIGNATURES = (() => {
     }
     c.restore();
   }
-  return Object.freeze({data,draw,drawDetail,drawAftermath,hit,elementReaction,drawReaction,nativeProfiles,enqueueStatus,refreshControl,finisherTimings,planFinisher,executeFinisher,EXTENDED_CONTROL_SECONDS});
+  return Object.freeze({data,draw,drawDetail,drawAftermath,drawSourceResidue,hit,elementReaction,drawReaction,nativeProfiles,enqueueStatus,refreshControl,finisherTimings,planFinisher,executeFinisher,EXTENDED_CONTROL_SECONDS});
 })();

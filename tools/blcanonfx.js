@@ -271,12 +271,12 @@ window.BL_CANON_FX = (() => {
     }
     switch(key){
       case 'amaterasu': {
-        let s=impact?1:.53*pre;
+        const s=impact?1.44+.12*Math.sin(t*6):.53*pre;
         const y0=hy+12, x0=hx;
         light(c,x0,hy,55,'#ae2841',b*.42*s,.86);
         smoke(c,x0,hy-12,27,t,'#0e0b15',b*.53*s,8);
         for(let i=0;i<(q.lite?8:12);i++){
-          const px=x0+(i-5.5)*3.9+(pr(i+5)-.5)*9,py=y0+(i%3-1)*7,ht=(15+pr(i+97)*34)*s,w=5+pr(i+32)*6;
+          const px=x0+(i/(q.lite?7:11)-.5)*54+(pr(i+5)-.5)*9,py=y0+(i%3-1)*7,ht=(15+pr(i+97)*34)*s,w=5+pr(i+32)*6;
           const k=Math.sin(t*9+i*2.8),n=Math.sin(t*13+i*.73);
           const grad=linear(c,px,py,px,py-ht,[[0,'#190b16'],[.46,'#0d0913'],[.79,'#1f0b21'],[1,'#301020']]);
           c.beginPath();c.moveTo(px-w,py);c.bezierCurveTo(px-w*1.81,py-ht*.20,px+w*.52,py-ht*.61,px+k*8,py-ht);
@@ -305,10 +305,14 @@ window.BL_CANON_FX = (() => {
           cluster(c,hx,hy,elapsed,r,m,b,'wind',q);}
         break;}
       case 'chidori': {
-        const px=x-111+111*S((t-at*.30)/(at*.70)),py=y;
+        const dash=S((t-at*.30)/(at*.70)),px=lerp(x-157,hx,dash),py=lerp(y,hy,dash);
+        if(dash>.05&&t<at+.32)for(let i=-1;i<=1;i++){
+          const tail=97*dash*(1-S((t-at)/.32));
+          streak(c,px-tail,py+i*15,px,py+i*4,3,m,b*.82,i);
+        }
         light(c,px,py,50,m.mid,b*.62,.75);fist(c,px-13,py+3,11,{...m,hot:'#ffe0bf',mid:'#c48368',dark:'#4c2e3a'},b);
-        const r=8+8*pre;
-        for(let i=0;i<(q.lite?5:9);i++){const [ex,ey]=p(px,py,r*(1.7+pr(i)*1.3),i*TAU/9+t*3.7);
+        const r=9+12*pre;
+        for(let i=0;i<(q.lite?5:9);i++){const [ex,ey]=p(px,py,r*(1.7+pr(i)*1.3),i*TAU/(q.lite?5:9)+t*3.7);
           arcBolt(c,px,py,ex,ey,1.1+(i%3)*.33,m,b*.87,i*19+Math.floor(t*19));}
         globe(c,px,py,r,m,t,b);
         if(impact){streak(c,hx-35,hy+5,hx+28*u,hy-13*u,11*(1-u)+2,m,b*(1-u));cluster(c,hx,hy,elapsed,42,m,b,'electric',q);}
@@ -317,6 +321,11 @@ window.BL_CANON_FX = (() => {
         const px=h?.bodyX??x,bot=Math.min(floor,h?.bottom??y+61),top=h?.top??Math.max(-178,y-36);
         const settle=impact?E(elapsed/1.1):0,release=impact?S((t-dur+.85)/.85):0;
         const coat=lerp(lerp(bot,top,E(t/at)),bot,release*.92),hw=(h?.width??11)+13-3*settle+5*release;
+        if(settle<1)for(const side of [-1,1]){
+          const tide=pts(18,v=>[px+side*hw*(.79+2.6*(1-v)**2+.21*Math.sin(v*9+t*8)),lerp(bot,coat,v)]);
+          ink(c,tide,m.dark,13,b*(1-settle));ink(c,tide,m.mid,9,b*(1-settle));
+          ink(c,tide,m.hot,1.4,b*(1-settle));
+        }
         oval(c,px,bot+1,hw*1.7,5,'#241a21',b*.64);
         const shell=linear(c,px-hw,coat,px+hw,bot,[[0,'#52332e'],[.31,m.mid],[.51,'#f2bf74'],[.79,'#95714d'],[1,m.dark]]);
         fill(c,[[px-hw*.77,bot],[px-hw,coat+11],[px-hw*.38,coat-4],[px+hw*.4,coat-5],[px+hw*.94,coat+10],[px+hw*.71,bot]],shell,b);
@@ -357,18 +366,30 @@ window.BL_CANON_FX = (() => {
         }
         for(let i=0;i<3;i++)rim(c,px,py,r*(1.08+i*.25),i%2?m.hot:m.mid,1.0,b*.51,.64,t*1.9+i,t*1.9+i+TAU*.72);break;}
       case 'gum_gum_gatling': {
-        for(let i=0;i<(q.lite?8:11);i++){
-          const d=t-i*.071;if(d<0||d>.49)continue;
-          const z=Math.sin(PI*C(d/.49)),xx=x-110+(110+(i%3)*9)*z,yy=y+(i%5-2)*9+Math.sin(i*3)*7;
-          const l=pts(15,v=>[lerp(x-114,xx,v),yy+Math.sin(v*PI)*Math.sin(i*4)*20]);ink(c,l,m.dark,11.6,b*z*.91);
-          ink(c,l,m.mid,7.4,b*z*.95);ink(c,l,m.hot,2.0,b*z*.82);fist(c,xx,yy,10+i%3,m,b*z);
-          if(z>.77)star(c,xx+11,yy,9+i%4*4,m.hot,b*z*.86,i*.91,6);
+        // Keep every strike on low quality. Only the arm highlights are optional.
+        const beats=window.BL_CANON_NATIVE?.[key]||{limit:12,interval:.097};
+        for(let i=0;i<beats.limit;i++){
+          const d=t-(q.firstHit??at)-i*beats.interval;
+          if(d<-.25||d>.21)continue;
+          const z=d<0?S(1+d/.25):1-S(d/.21),side=i%2?1:-1;
+          const ax=x-161,ay=y+side*(19+pr(i)*26),r=11+5*z;
+          const xx=lerp(ax,hx-r,z),yy=lerp(ay,hy+(i%3-1)*6,z);
+          const arm=pts(13,v=>[lerp(ax,xx,v),lerp(ay,yy,v)+Math.sin(v*PI)*side*(17-12*z)]);
+          ink(c,arm,m.dark,15,b*z);ink(c,arm,m.mid,11,b*z);
+          if(!q.lite)ink(c,arm,m.hot,2,b*z*.72);
+          fist(c,xx,yy,r,m,b*z);
         }
         if(impact)cluster(c,hx,hy,elapsed,35,m,b,'blunt',q);break;}
       case 'shambles': {
-        const r=17+103*E(t/.34);
+        const r=(q.r??112)*E(t/at);
+        oval(c,x,y,r,r,radial(c,x,y,r,[[0,rgba(m.mid,0)],[.8,rgba(m.mid,.08)],[1,rgba(m.hot,.36)]]),b);
+        for(const sy of [.23,.52])rim(c,x,y,r,m.hot,.92,b*.47,sy);
+        for(const sign of [-1,1]){
+          const meridian=pts(26,v=>[x+sign*r*.52*Math.sin(v*PI),y+r*Math.cos(v*PI)]);
+          ink(c,meridian,m.mid,1,b*.62);
+        }
         light(c,x,y,r,m.mid,b*.39,.91);
-        rim(c,x,y,r,m.mid,5,b*.23,1);rim(c,x,y,r,m.hot,1.2,b*.78,1);ovalBand(c,x,y,r*.92,m.mid,1.4,b*.41,t,1);
+        rim(c,x,y,r,m.mid,5,b*.23,1);rim(c,x,y,r,m.hot,1.2,b*.78,1);ovalBand(c,x,y,r*.90,m.mid,1.4,b*.41,t,1);
         for(let i=0;i<13;i++){const g=i*TAU/13+t*.34;ink(c,[p(x,y,r*.92,g),p(x,y,r,g)],m.hot,i%3?1:2.1,b*.86);}
         if(q.other){const o=q.other, swapAge=Math.max(0,elapsed);
           for(let j=0;j<5;j++){const pp=pts(22,v=>[lerp(x,o.x,v),lerp(y,o.y,v)+Math.sin(v*PI)*Math.sin(j+v*7+t*5)*11]);ink(c,pp,j%2?m.hot:m.mid,j%2?1:2.2,b*(1-u*.62));}
@@ -376,14 +397,14 @@ window.BL_CANON_FX = (() => {
         }break;}
       case 'slave_arrow': {
         if(t<.55){
-          const px=x-107,r=10+16*pre;
+          const px=x-141,r=12+23*pre;
           light(c,px,y,r*2,m.mid,b*.54,.8);heart(c,px,y,r,m,b);
           ink(c,[[px-r*.58,y-r*.47],[px-r-11*pre,y],[px-r*.53,y+r*.58]],m.hot,1.65,b*.84);
         }
         for(let i=0;i<(q.lite?6:10);i++){
-          const k=S((t-i*.025)/.49);if(k<=0||impact&&u>.8)continue;
-          const sx=x-97+105*k,sy=y+(i-4.5)*8*k;
-          streak(c,sx-19,sy-(i-4.5)*1.7,sx,sy,2.05,m,b,i);heart(c,sx,sy,5+i%2*1.4,m,b);
+          const k=S((t-i*.023)/(at-Math.floor((q.lite?6:10)/2)*.023));if(k<=0||t>at+.42)continue;
+          const sx=x-141+141*k,sy=y+(i-(q.lite?3:5))*9*k;
+          streak(c,sx-31,sy-(sy-y)*.21,sx,sy,2.05,m,b,i);heart(c,sx,sy,6+i%2*1.7,m,b);
         }
         if(impact){
           const form=E(elapsed/.65),shed=S((t-dur+.9)/.9);
@@ -478,15 +499,22 @@ window.BL_CANON_FX = (() => {
         break;}
       case 'dismantle': {
         if(impact){
-          const z=1-u,off=24*u;
-          slash(c,hx,hy,70+off,76,{dark:'#340d1d',mid:'#ba4e5a',hot:'#fff1dc'},b*z);
+          const z=1-S(elapsed/.18),off=57*u;
+          slash(c,hx,hy,98+off,48,{dark:'#340d1d',mid:'#ba4e5a',hot:'#fff1dc'},b*z);
           slash(c,hx+3,hy+2,42+off,70,m,b*z*.64);
           cluster(c,hx,hy,elapsed,31,m,b,'slash',q);
         }else{ink(c,[[x-24*(1-pre),y+1],[x-11*(1-pre),y-3]],m.hot,.65,b*.26);}
         break;}
       case 'malevolent_shrine': {
         const close=domainEdge(c,q,m,b,pre),rise=pre*(1-close*.86);
-        const cx=x-43,base=Math.min(floor,y+91),ry=base-65*rise,w=54*rise+4;
+        const cx=x-33,base=Math.min(floor,y+95),ry=base-119*rise,w=87*rise+4;
+        for(const side of [-1,1]){
+          const col=cx+side*w*.56;
+          box(c,col-5,ry+8,10,base-ry,'#290c18',b);
+          box(c,col-3,ry+8,2,base-ry,m.mid,b*.84);
+          const horn=pts(15,v=>[cx+side*w*(.43+.5*v),ry+18-43*rise*v*v]);
+          fill(c,[...horn,[cx+side*w*.71,ry+17]],'#f0c49d',b*.89);
+        }
         oval(c,cx,base,77*pre,8,'#250911',b*.88);light(c,cx,ry+26,72,m.mid,b*.58,.87);
         const wood=linear(c,cx-w,ry,cx+w,ry+59,[[0,'#2e101b'],[.46,'#7f2942'],[.65,'#32141f'],[1,'#140d19']]);
         fill(c,[[cx-w*.47,ry+7],[cx+w*.51,ry+7],[cx+w*.42,base],[cx-w*.42,base]],wood,b);
@@ -499,7 +527,7 @@ window.BL_CANON_FX = (() => {
           for(let k=1;k<20;k+=2){const [a0,b0]=roof[k];ink(c,[[a0,b0],[a0+1,b0+4]],m.hot,.64,b*.52);}
           oval(c,xx,yy-12+j*.7,2.2,2.2,m.hot,b*.79);
         }
-        const mw=w*.33,my=ry+34;oval(c,cx,my,mw,14, '#160a12',b);
+        const mw=w*.33,my=ry+64*rise;oval(c,cx,my,mw,14, '#160a12',b);
         for(let i=0;i<11;i++){const xx=cx-mw+i*2*mw/10,yy=my-8+3*pr(i);
           fill(c,[[xx-1.9,yy],[xx+1.7,yy-1],[xx+.2,yy+7+pr(i+1)*3]],m.hot,b*.88);}
         // Actual cut streaks are drawn from q.marks below. Only active occupants get pressure cues.
@@ -517,7 +545,13 @@ window.BL_CANON_FX = (() => {
           if(j%8===0)star(c,px,py,2.7+pr(j)*2,m.hot,b*.66,t,4);
         }
         for(let j=0;j<6;j++)rim(c,x,y,r*(.33+j*.102),j%2?m.mid:m.hot,1+j*.12,b*(.19+j*.06),.64,t*.12+j,t*.12+j+4.37);
-        oval(c,x-1,y,14+26*pre,8+15*pre,'#090617',b);rim(c,x,y,13+27*pre,m.hot,1.17,b*.92,.60);
+        for(let i=0;i<(q.lite?19:37);i++){
+          const g=i*2.4+t*.11,phase=(pr(i)+t*.68)%1,rr=r*(.93-.55*phase);
+          ink(c,[p(x,y,rr,g),p(x,y,rr-r*.18*phase,g+.022)],i%3?m.hot:m.mid,1.2,b*Math.sin(phase*PI)*.71);
+        }
+        oval(c,x,y,r*.36,r*.36,'#050312',b*.86);
+        rim(c,x,y,r*.36,m.hot,1.7,b*.92);
+        rim(c,x,y,r*.65,m.hot,2,b*.8,.13,t*.4,t*.4+PI);
         // Sensory overload is not petrification: narrow signal fragments converge near each live head.
         for(const v of (q.domainContacts||[]).slice(0,4)){
           const xx=v.bodyX??v.x,yy=(v.top??v.y-18)+8;
@@ -527,22 +561,27 @@ window.BL_CANON_FX = (() => {
           }
         }break;}
       case 'star_finger': {
-        const px=x-84+10*pre,len=8+69*S((t-at*.5)/(at*.5));
-        for(let j=3;j>=0;j--)fist(c,px-j*7,y+j*.78,12,m,b*(j?.28/j:1),len-j*7);
+        const px=x-124+10*pre,len=2+100*S((t-at*.55)/(at*.45))*(1-S((t-at-.08)/.28));
+        for(let j=3;j>=0;j--)fist(c,px-j*7,y+j*.78,12,m,b*(j?.28/j:1),Math.max(0,len-j*7));
         if(impact){star(c,hx,hy,9+25*u,m.hot,b*(1-u),t,7);cluster(c,hx,hy,elapsed,40,m,b,'pierce',q);}
         break;}
       case 'emerald_splash': {
-        for(let i=0;i<(q.lite?13:20);i++){
-          const d=S((t-.08-i*.021)/.57);if(d<=0)continue;
-          const xx=x-105+207*d,yy=y+(i-9.5)*d*4.2,r=3.5+pr(i+17)*5.4;
-          streak(c,xx-19,yy-(i-9.5)*.62,xx,yy,1.45,m,b*.73,i);
-          crystal(c,xx,yy,r,m,b,PI*.45+i*.26+t*.63);
+        const volley=window.BL_CANON_NATIVE?.[key]||{limit:8,interval:.14};
+        for(let i=0;i<volley.limit;i++){
+          const d=t-(q.firstHit??at)-i*volley.interval;
+          if(d<-.38||d>.26)continue;
+          const a=b*C((d+.38)*10)*C((.26-d)*6),spread=(d+.38)/.38;
+          for(const lane of q.lite?[0,-1,1]:[0,-1,1,-2,2]){
+            const xx=hx+394*d,yy=hy+lane*14*spread+Math.sin(i*2)*6;
+            streak(c,xx-32,yy-lane*3,xx,yy,2.3,m,a*.78,i);
+            crystal(c,xx,yy,lane?7:11,m,a,PI*.5+lane*.11+d*2);
+          }
         }
         if(impact)cluster(c,hx,hy,elapsed,47,m,b,'glass',q);break;}
       case 'ice_ball': {
-        const d=S((t-.12)/.47),px=x-101+101*d;
+        const d=S((t-.12)/.47),px=x-143+143*d;
         if(!impact||elapsed<.17){
-          globe(c,px,y,15+5*pre,m,t,b);for(let i=0;i<9;i++){const th=t*5.8+i*TAU/9,[xx,yy]=p(px,y,19+i%3*2,th,.88);crystal(c,xx,yy,3+i%3*1.4,m,b,th);}
+          globe(c,px,y,16+7*pre,m,t,b);for(let i=0;i<9;i++){const th=t*5.8+i*TAU/9,[xx,yy]=p(px,y,23+i%3*2,th,.88);crystal(c,xx,yy,3+i%3*1.4,m,b,th);}
           for(let i=0;i<(q.lite?7:13);i++){const v=(t*4+pr(i+20))%1,spread=(i-(q.lite?3:6))*2.5;crystal(c,px-10-v*47,y+spread*v+Math.sin(i+t*8)*2,1.5+pr(i)*2.4,m,b*(1-v)*.83,i+t);}
           smoke(c,px-23,y,33,t,m.mid,b*.23,7);
         }
@@ -560,7 +599,12 @@ window.BL_CANON_FX = (() => {
       case 'bloodbending': {
         const px=x-48,py=Math.max(-176,y-70);
         light(c,px,py,27,m.hot,b*.40,.81);oval(c,px,py,13,13,'#f1d8d1',b*.51);oval(c,px+5,py-2,11,11,'#202132',b*.91);
-        if(h){rigGlaze(c,h,m,b*.22,t,'stone');const joints=h.joints||[];
+        if(h){
+          const joints=h.joints||[];
+          for(const [ax,ay,bx,by] of (h.bones||[]).slice(0,q.lite?8:16)){
+            const v=(t*.96+pr(12))%1;
+            ink(c,[[lerp(ax,bx,v),lerp(ay,by,v)],[lerp(ax,bx,v*.67),lerp(ay,by,v*.67)]],m.hot,1.3,b*Math.sin(v*PI)*.65);
+          }
           for(let i=0;i<joints.length;i++){
             const [jx,jy]=joints[i],z=4+Math.sin(t*10+i)*1.9;
             rim(c,jx,jy,z,m.mid,1.2,b*.91,.70);ink(c,pts(14,v=>[lerp(hx,jx,v)+Math.sin(v*PI)*Math.sin(t*8+i+v*6)*7,lerp(hy,jy,v)]),m.hot,.76,b*.68);
@@ -570,7 +614,12 @@ window.BL_CANON_FX = (() => {
       case 'acid_spit': {
         const launch=S((t-at*.14)/(at*.86)),sx=x-118,px=lerp(sx,x,launch),py=y-25*Math.sin(launch*PI);
         if(t<at+.22){
-          const q0=pts(19,v=>[lerp(sx,px,v),lerp(y,py,v)-18*Math.sin(v*PI)*launch]);
+          const trail=pts(17,v=>Math.max(0,launch-(1-v)*.43));
+          const q0=trail.map(z=>[lerp(sx,x,z),y-25*Math.sin(z*PI)]);
+          for(let i=0;i<16;i+=q.lite?4:2){
+            const [xx,yy]=q0[i],fall=(1-i/16)**2*pre;
+            oval(c,xx,yy+fall*(10+pr(i)*27),1.7,2.9,m.hot,b*.81);
+          }
           ink(c,q0,m.dark,12,b*.89);ink(c,q0,m.mid,6.4,b*.95);ink(c,q0,m.hot,1.8,b*.92);globe(c,px,py,8+4*pre,m,t,b);
         }
         if(q.pool){
@@ -615,12 +664,12 @@ window.BL_CANON_FX = (() => {
           cluster(c,xx,yy,elapsed,34,m,b*.94,'ash',q);
         }break;}
       case 'force_lightning': {
-        const px=x-105;
+        const px=x-154;
         fist(c,px-12,y-11,10,{hot:'#ddafac',mid:'#72505c',dark:'#1a1541'},b);
         fist(c,px-17,y+12,9,{hot:'#c5b1df',mid:'#655780',dark:'#1c1843'},b);
         light(c,hx,hy,68,m.mid,b*.61,.61);
         for(let i=0;i<(q.lite?6:10);i++){
-          const j=i%2?1:-1, ex=hx+(pr(i+8)-.5)*24,ey=hy+(i-4.5)*6+j*5;
+          const j=i%2?1:-1, ex=lerp(px,hx+(pr(i+8)-.5)*24,pre),ey=lerp(y+j*11,hy+(i/(q.lite?5:9)-.5)*54+j*5,pre);
           arcBolt(c,px+j*4,y+j*11,ex,ey,i%3===0?1.5:1.04,m,b*.89,i*17+Math.floor(t*25));
         }
         if(impact){star(c,hx,hy,9+(Math.sin(t*14)*.5+.5)*6,m.hot,b*.86,t,6);smoke(c,hx,hy-6,26,t,m.dark,b*.37,8);cluster(c,hx,hy,elapsed,42,m,b,'electric',q);}

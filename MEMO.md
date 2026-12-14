@@ -591,3 +591,11 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Focused isolated baseline reproduced undersized Purple, patched source passed core size, prop corridor, body corridor, and finite draws across 21 canon powers in both quality modes.~~
 - [ ] Full CI and APK/device validation; inspect actual on-screen proportions, edge clipping, and physical timing. Remaining canon and all Signature source-fidelity passes are open.
 - Reference: Jujutsu Kaisen episode 20, Red and Blue fusion; https://www.dexerto.com/anime/jujutsu-kaisen-gojos-hollow-technique-purple-explained-2214100/ . Chibaku Tensei and Rasenshuriken silhouettes: https://narutowiki.org/jutsu/chibaku-tensei and https://narutowiki.org/jutsu/wind-release-rasenshuriken . Game-unit sizes are design choices, not canon measurements.
+
+## Canon motion and scale follow-up — 2026-12-14
+
+- [x] ~~Gum-Gum Gatling follows the live target across 12 beats. Emerald Splash sends eight timed waves and clears the last shards. Shambles uses the same 112-unit limit for the ROOM boundary and second tap.~~
+- [x] ~~Amaterasu flame height, Chidori thrust, Sand Coffin rising streams, Slave Arrow fan, Ice Ball trail and Acid Spit arc.~~
+- [x] ~~Dismantle brief cut, Malevolent Shrine height and pillars, Unlimited Void convergence and collapse, Star Finger extension and return, Bloodbending joint flow and Force Lightning reach.~~
+- [x] ~~Reproduced three failing tests before edits. All 104 local tests passed after regeneration. Repeat generation was byte-identical. Checked 756 finite drawing traces across 21 powers, two quality settings, six times and three horizontal positions.~~
+- [ ] Inspect actual pixels, clipping and timing on Android. Drawing traces do not establish device appearance or performance. Signature scale review remains open. No change to damage, timers, or the optional particle setting.

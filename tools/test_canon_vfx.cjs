@@ -109,3 +109,31 @@ function checkCanonAftermath(fx,assert){
  assert.equal(new Set(shapes).size,21,'unique actual path geometry');
 }
 test('all 21 late-stage aftermath geometries are distinct, finite, bounded and expire',()=>checkCanonAftermath(load(),assert));
+
+function traceCast(key,age,lite,extra={}){
+ const lines=[],ellipses=[],gradients=[],g={addColorStop(){}};
+ const c=new Proxy({}, {get(_,k){return (...args)=>{
+   if(k==='moveTo'||k==='lineTo')lines.push(args);
+   if(k==='ellipse')ellipses.push(args);
+   if(k==='createLinearGradient'||k==='createRadialGradient'){gradients.push(args);return g;}
+ };},set(){return true;}});
+ load().draw(c,{key,age,lite,x:0,y:-100,dur:1.84,at:.26,...extra});
+ return {lines,ellipses,gradients};
+}
+test('ROOM stops at the second-pick radius and the barrage reaches its last live target on both quality modes',()=>{
+ for(const lite of [false,true]){
+  const room=traceCast('shambles',1,lite,{r:112,pick:{}});
+  assert.equal(Math.max(...room.lines.map(([x])=>x)),112);
+  const track={x:57,y:-86},last=.26+11*.097;
+  const beat=traceCast('gum_gum_gatling',last,lite,{track,landed:true,firstHit:.26});
+  assert.ok(beat.gradients.some(([x,y,x2,y2])=>x>35&&x<55&&x===x2&&y2-y>24),'last fist follows the moving target');
+  assert.equal(traceCast('gum_gum_gatling',1.78,lite).gradients.length,0);
+ }
+});
+test('Emerald Splash continues through its final pulse and clears the flight path on recovery',()=>{
+ for(const lite of [false,true]){
+  const sample=age=>traceCast('emerald_splash',age,lite,{at:.44,dur:1.76});
+  assert.ok(sample(1.42).lines.some(([x])=>Math.abs(x)<12),'last wave crosses the aim point');
+  assert.equal(sample(1.75).lines.length,0,'no frozen projectiles');
+ }
+});

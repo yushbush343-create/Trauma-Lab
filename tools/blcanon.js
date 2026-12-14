@@ -251,7 +251,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
     ['sand_coffin','Sand Coffin','Naruto','Sand wraps around the target and immobilizes it for 14 seconds.',.43,CONTROL_SECONDS+.43,33,9,'sand','M4 7l8-5 8 5-2 14H6zm3 0 10 3-9 4 9 3'],
     ['planetary_devastation','Planetary Devastation','Naruto','A gravity core gathers movable objects, pulls targets into orbit, then releases the mass.',.33,4.2,155,.20,'gravity','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM2 6l3 2m14 8 3 2'],
     ['gum_gum_gatling','Gum-Gum Gatling','One Piece','A burst of extending rubber fists hits in succession.',.26,1.84,28,.097,'gatling','M3 12h8l3-5h6v8h-6l-3-2H3m1 5h9'],
-    ['shambles','Shambles','One Piece','ROOM swaps two targets: tap the dummy, then a prop or second subject.',.30,1.65,116,9,'swap','M4 7h15l-4-4m5 14H5l4 4M19 7l-4 4m-10 6 4-4'],
+    ['shambles','Shambles','One Piece','ROOM swaps two targets: tap the dummy, then a prop or second subject.',.30,1.65,112,9,'swap','M4 7h15l-4-4m5 14H5l4 4M19 7l-4 4m-10 6 4-4'],
     ['slave_arrow','Slave Arrow','One Piece','Heart-shaped arrows petrify targets they strike for 14 seconds.',.58,CONTROL_SECONDS+.58,25,9,'stone','M12 19 4 11C0 5 9 3 12 8c3-5 12-3 8 3zm4-13 5-3v5'],
     ['destructo_disc','Destructo Disc','Dragon Ball','A thin spinning energy disc slices through the target.',.55,1.60,22,9,'diskcut','M2 13c0-7 20-10 20-3s-20 10-20 3zm1 0h18'],
     ['special_beam_cannon','Special Beam Cannon','Dragon Ball','A spiraling beam pierces the target along a straight line.',.67,1.76,24,9,'beamshot','M3 6l18 12M3 12h18M3 18 21 6'],
@@ -360,7 +360,7 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
           line(c,pts,rub,7.3,a*z*.87);line(c,pts,bone,3.1,a*z*.91);hand(c,tx,hy,8+i%2*2,bone,a*z);if(z>.84)star(c,tx+7,hy,10,sun,a*.69,5,i);}
         break;}
       case 'shambles':{
-        const r=104*ease(t/.30)+7;rim(c,x,y,r,1,cyan,2.3,a*.9);rim(c,x,y,r*.97,1,white,.85,a*.54);
+        const r=q.r*ease(t/at);rim(c,x,y,r,1,cyan,2.3,a*.9);rim(c,x,y,r*.97,1,white,.85,a*.54);
         if(q.other){const o=q.other;line(c,[[x,y],[o.x,o.y]],cyan,1.0,a*.77);star(c,o.x,o.y,15+21*m,white,a*(1-m*.6),4,t);
           star(c,x,y,15+21*m,white,a*(1-m*.6),4,-t);cycle(c,o.x,o.y,20+17*p,blue,a*.8,t,8);}
         else cycle(c,x,y,14+7*p,cyan,a*.8,t,6);break;}
@@ -567,8 +567,8 @@ window.BL_INSTALL_CANON = ({LIST,mkFx,targets,findPick,pose,action,swap,gravity,
         if(key==='shambles'){
           const old=FX.find(q=>q.pick),to=findPick(x,y);
           if(!to){report('Shambles · tap a dummy or movable prop');return;}
-          if(!old){add({key,name,op:'swap',x,y,at,pick:to,dur:16,age:0,locked:[],floorY:floor(),lite:lite?.()});report('Shambles · ROOM open, choose the second target');return;}
-          if(Math.hypot(x-old.x,y-old.y)>112){report('Shambles · second target is outside ROOM');return;}
+          if(!old){add({key,name,op:'swap',x,y,at,r,pick:to,dur:16,age:0,locked:[],floorY:floor(),lite:lite?.()});report('Shambles · ROOM open, choose the second target');return;}
+          if(Math.hypot(x-old.x,y-old.y)>old.r){report('Shambles · second target is outside ROOM');return;}
           const start=pose(old.pick)||old.pick, dest=pose(to)||to;
           if(!swap(old.pick,to)){report('Shambles · choose a different movable target');return;}
           old.other={x:dest.x,y:dest.y};old.hit={x:start.x,y:start.y};const source=old.pick;old.pick=null;old.landed=true;old.age=.32;old.firstHit=.32;old.dur=1.55;

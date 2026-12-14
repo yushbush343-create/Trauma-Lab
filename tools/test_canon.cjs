@@ -317,3 +317,10 @@ test('large Hollow Purple keeps its physical core on both graphics quality modes
  const p=(x,y)=>({x,y,R:8,vx:0,vy:0});const near=p(115,-155),above=p(0,-205),beyond=p(245,-100);window.BL_CANON_WORLD({op:'purple',x:0,y:-100,age:.66,r:76},[near,above,beyond]);assert.ok(near.vx>0);assert.equal(above.vx,0);assert.equal(beyond.vx,0);
  const w=world();w.subjects[0].x=115;w.subjects[0].y=-155;w.subjects.push({bd:{},seg:{},x:0,y:-205});w.LIST.find(p=>p.id==='canon_hollow_purple').cast(0,-100);w.advance(60);assert.equal(w.actions.filter(a=>a[0]==='purple').length,1);
 });
+
+test('Shambles sends the actual swap limit to the renderer and accepts its boundary',()=>{
+ const w=world(),p=w.LIST.find(p=>p.n==='Shambles');
+ p.cast(0,-110);assert.equal(w.FX[0].r,112);
+ p.cast(112.01,-110);assert.equal(w.actions.length,0);
+ p.cast(112,-110);assert.deepEqual(w.actions,[['swap']]);
+});

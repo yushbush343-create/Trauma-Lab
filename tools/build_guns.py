@@ -6,10 +6,10 @@ import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 html = root / 'app/src/main/assets/index.html'
 text = html.read_bytes().decode('utf8')
-for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js')):
+for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js')):
     f = root / 'tools' / name
-    if sid == "blFusion" and not f.exists():
-        sys.exit("Missing Fusion renderer")
+    if sid in ("blFusion","blFiction") and not f.exists():
+        sys.exit("Missing power renderer")
     if not f.exists():
         continue
     src = f.read_text(encoding='utf8')
@@ -46,7 +46,19 @@ elemental_patches = [
     "_0x22ac6f[_0x47d472(0x54e)](TOOL[tool]['cat'])&&(!window.BL_ELEMENTALS?.isTab(_0x1069dd,_0x3d5782)||window.BL_ELEMENTALS.contains(TOOL[tool]))&&_0x3d5782!==SECNOW[_0x1069dd]"
   ]
 ]
-for old, new in elemental_patches:
+# Migrate already-generated copies as well as pristine checkouts.
+def section_filter(block):
+    for arg, section in [('_0x584ad9','SECNOW[_0x1069dd]'), ('_0x597664','SECNOW[_0x1069dd]'),
+                         ('TOOL[tool]', '_0x3a03ae'), ('TOOL[tool]', '_0x3d5782')]:
+        if section in block:
+            block = block.replace('window.BL_ELEMENTALS.contains('+arg+')',
+                                  'window.BL_ELEMENTALS.contains('+arg+','+section+')')
+    return block.replace('window.BL_ELEMENTALS.collect(TOOL)', 'window.BL_ELEMENTALS.collect(TOOL,SECNOW[_0x1069dd])')
+
+for old, previous in elemental_patches:
+    new = section_filter(previous)
+    if previous in text and previous != new:
+        text = text.replace(previous, new, 1)
     if new in text:
         if text.count(new) != 1:
             sys.exit('Duplicate Elementals menu patch')

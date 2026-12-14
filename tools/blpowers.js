@@ -4,10 +4,26 @@ window.BL_ELEMENTALS=(()=>{
   // The renderer module is injected after this script and before the load event.
   const fusionIds=()=>window.BL_FUSION?.ids||[];
   const ids=new Set(Object.values(groups).flat());
-  const contains=t=>!!t&&t.cat==='power'&&(ids.has(t.id)||fusionIds().includes(t.id));
-  const isTab=(cat,section)=>cat==='power'&&section==='Elementals';
-  const sections=()=>[['All Powers',['power']],['Elementals',['power']]];
-  const collect=tools=>[["Fusion · mix two",fusionIds()],...Object.entries(groups)].map(([name,keys])=>[name,keys.filter(id=>contains(tools[id]))]).filter(([,keys])=>keys.length);
+  const categories=()=>window.BL_FICTION?.categories||[];
+  const contains=(t,section='Elementals')=>{
+    if(!t||t.cat!=='power')return false;
+    const d=window.BL_FICTION?.byId.get(t.id);
+    if(section==='Elementals')return ids.has(t.id)||fusionIds().includes(t.id)||!!(d&&window.BL_FICTION.elements.has(d.key));
+    return d?.group===section;
+  };
+  const isTab=(cat,section)=>cat==='power'&&(section==='Elementals'||categories().includes(section));
+  const sections=()=>['All Powers','Elementals',...categories()].map(name=>[name,['power']]);
+  const collect=(tools,section='Elementals')=>{
+    const rows=section==='Elementals'?[["Fusion · mix two",fusionIds()],...Object.entries(groups)]:[];
+    const extra=new Map();
+    for(const d of window.BL_FICTION?.moves||[]){
+      if(!contains(tools[d.id],section))continue;
+      const title=section==='Elementals'?'Fiction · '+d.group:d.series;
+      if(!extra.has(title))extra.set(title,[]);
+      extra.get(title).push(d.id);
+    }
+    return [...rows,...extra].map(([name,keys])=>[name,keys.filter(id=>contains(tools[id],section))]).filter(([,keys])=>keys.length);
+  };
   return Object.freeze({contains,isTab,sections,collect});
 })();
 // Bloody Lab powers pack: 40 powers added to the Powers tab, each with its own from-scratch effect.
@@ -962,7 +978,13 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
         if(deferred&&limitRecord(deferred))return true;
         const s=o.seg,l=toLocal(s,o.x,o.y),sp=clampv(l.s,0,s.len),w=clampv(l.w,-s.ra,s.ra);
         const dir=k.dir||1,profile=nativeProfile(k.key);
-        if(mode==='bruise'||mode==='crush'||mode==='detonate'){
+        if(mode==='out'){
+          const dx=o.x-k.x,dy=o.y-k.y,len=Math.hypot(dx,dy);
+          react(o,len>2?dx/len:dir,len>2?dy/len:-.23,n,'push');
+        }else if(mode==='pierce'){
+          addWound(s,{type:'hole',s:sp,w,r:.8,len:3,bleed:.72,ds:0,dw:1,z:zOf(s)});
+          hurt(s,sp,w,n);
+        }else if(mode==='bruise'||mode==='crush'||mode==='detonate'){
           signatureBruise(o,n,mode==='crush'?.82:.61);
           if(mode==='crush'||mode==='detonate')react(o,mode==='crush'?dir*.12:dir,mode==='crush'?1:-.29,Math.min(241,n*(mode==='crush'?5.8:5.0)),mode==='crush'?'drop':'push');
         }else if(mode==='slice'||mode==='crosscut'){
@@ -1332,6 +1354,12 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
     });
     const addSurface=q=>window.BL_POWER_SURFACE_ADD(propSurfaces,q,64);
     environmentCast=(q,elapsed)=>window.BL_POWER_WORLD_ADVANCE(q,elapsed,PROPS,damageWorldProp,addSurface);
+    window.BL_FICTION?.install({
+      LIST,mkFx,targets:segsNear,apply:sig,pose:poseCanon,
+      world:q=>window.BL_FICTION.affectProps(q,PROPS,damageWorldProp,addSurface),
+      report:s=>say(s,'info'),sound:key=>{try{emitSound(key,.44);}catch(_){}},
+      lite:()=>OPT.quality==='low'||OPT.perf==='weak'
+    });
     window.BL_FUSION?.install({
       LIST,mkFx,targets:segsNear,apply:sig,
       world:q=>window.BL_FUSION.affectProps(q,PROPS,addSurface,damageWorldProp,window.BL_POWER_PROP_MATERIAL),

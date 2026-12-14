@@ -156,9 +156,9 @@ test('Elementals submenu includes only explicitly classified power IDs, no dupli
  assert.equal(e.contains({id:'lightning',cat:'med'}),false);
  delete toolMap.lightning;assert.ok(!e.collect(toolMap).flatMap(v=>v[1]).includes('lightning'));
  assert.ok(bundled.includes('SECS.power=window.BL_ELEMENTALS.sections()'));
- assert.ok(bundled.includes('_0x464f96=window.BL_ELEMENTALS.collect(TOOL);return;'));
- assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x584ad9)'));
- assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x597664)'));
+ assert.ok(bundled.includes('_0x464f96=window.BL_ELEMENTALS.collect(TOOL,SECNOW[_0x1069dd]);return;'));
+ assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x584ad9,SECNOW[_0x1069dd])'));
+ assert.ok(bundled.includes('window.BL_ELEMENTALS.contains(_0x597664,SECNOW[_0x1069dd])'));
 });
 
 function sharedLoopFixture(){
@@ -319,23 +319,110 @@ test('Fusion surface effects respect material, distance and fixed props',()=>{
  assert.equal(w.props[1].vx,undefined);assert.equal(w.props[2].vx,undefined);
 });
 
-test('native Signature adapter accepts every Fusion operation and preserves healing and control clocks',()=>{
+test('native Signature adapter accepts every Fusion and Fiction operation and preserves healing and control clocks',()=>{
  const {F,window}=fusionLab();
  vm.runInNewContext(read('tools/blsignatures.js'),{window});
- const V={pain:70},SIGFX=[],seg={connected:true,len:12,ra:5,kind:'chest',wounds:[{type:'cut',bleed:1}]};
+ const V={pain:70},SIGFX=[],seg={a:0,b:0,connected:true,len:12,ra:5,kind:'chest',wounds:[{type:'cut',bleed:1}]};
  const o={seg,bd:{},x:1,y:-60,t:.5},noop=()=>{};
- const ctx={window,V,SIGFX,P:[{x:1,y:-60,px:0,py:-61}],segs:[seg],T:1,motorSignature:new Map(),
+ const ctx={window,V,SIGFX,ROOM:250,TOP:-200,P:[{x:1,y:-60,px:0,py:-61}],segs:[seg],T:1,motorSignature:new Map(),
    inBody:(_,fn)=>fn(),sigAlive:()=>true,locate:o=>o,nativeProfile:()=>({}),toLocal:()=>({s:3,w:0}),
    clampv:(x,a,b)=>Math.max(a,Math.min(b,x)),react:noop,say:noop,cut:noop,hurt:noop,addWound:noop,
    zOf:()=>0,burnHit:noop,driveStun:noop};
  const start=original.indexOf('    const limitRecord=q=>window.BL_SIGNATURES.enqueueStatus'),end=original.indexOf('    const secondaryFX=',start);
  assert.ok(start>0&&end>start);
  vm.runInNewContext(original.slice(start,end),ctx);
- for(const effect of [...F.elements,...F.recipes.values()]){
+ const fiction=fictionLab().F.moves.flatMap(d=>d.actions.map(([mode,n])=>({mode,n})));
+ for(const effect of [...F.elements,...F.recipes.values(),...fiction]){
   SIGFX.length=0;
   const k={key:'fusion_test',dir:1,x:0,y:-60};
   assert.equal(ctx.signatureDamage(o,effect.mode,effect.n,k),true,effect.mode);
   if(['hold','freeze','metalClamp','threadBind'].includes(effect.mode))assert.ok(SIGFX.some(r=>r.dur===14),effect.mode);
  }
  assert.equal(V.pain,0);assert.ok(seg.wounds[0].bleed<1);
+});
+
+function fictionLab(){
+ const window={},LIST=[],casts=[],calls=[],subjects=[],props=[],surfaces=[],damage=[];
+ vm.runInNewContext(original.slice(0,original.indexOf('// Bloody Lab powers pack:')),{window});
+ vm.runInNewContext(read('tools/blfiction.js'),{window});
+ const F=window.BL_FICTION;let step,draw,low;
+ F.install({LIST,mkFx(s,d){step=s;draw=d;return casts;},
+  targets:(x,y,r)=>subjects.filter(o=>Math.hypot(x-o.x,y-o.y)<=r),
+  apply(o,mode,n,k){if(o.reject)return false;calls.push([mode,n,k.key]);return true;},
+  pose:o=>o.removed?null:o,world:q=>F.affectProps(q,props,(p,b)=>damage.push(p.op),s=>surfaces.push(s.kind)),
+  sound(){},report(){},lite:()=>low});
+ function tick(dt){
+  for(let i=casts.length-1;i>=0;i--){
+   const q=casts[i];q.age+=dt;
+   if(step(q,dt)||q.age>q.dur)casts.splice(i,1);
+  }
+ }
+ function paint(lite){
+  low=lite;const trace=[];let saved=0;
+  const c=new Proxy({},{get(_,op){return (...args)=>{
+   if(op==='save')saved++;
+   if(op==='restore')assert.ok(--saved>=0);
+   for(const v of args)if(typeof v==='number')assert.ok(Number.isFinite(v),op);
+   if(op==='ellipse')assert.ok(args[2]>=0&&args[3]>=0);
+   if(op==='createRadialGradient')return {addColorStop(){}};
+   trace.push([op,...args]);
+  };},set(_,prop,v){if(typeof v==='number')assert.ok(Number.isFinite(v),prop);return true;}});
+  for(const q of casts)draw(c,q);
+  assert.equal(saved,0);return JSON.stringify(trace);
+ }
+ function cast(key){LIST.find(d=>d.id==='fiction_'+key).cast(0,-90);}
+ function body(x=0,y=-90){const o={x,y,bd:{},seg:{connected:true},bones:[[x,y,x,y+16,11]]};subjects.push(o);return o;}
+ return {F,LIST,casts,subjects,calls,props,surfaces,damage,menu:window.BL_ELEMENTALS,tick,paint,cast,body};
+}
+test('Fiction tabs isolate all 50 registrations and the generated bundle passes the active section',()=>{
+ const {F,LIST,menu}=fictionLab(),tools=Object.fromEntries(LIST.map(o=>[o.id,{...o,cat:'power'}]));
+ assert.equal(LIST.length,50);assert.equal(new Set(LIST.map(o=>o.n)).size,50);
+ assert.equal(new Set(LIST.map(o=>o.icon)).size,50);
+ for(const [group,n] of [['Anime',20],['Games',20],['Comics',10]]){
+  assert.ok(menu.sections().find(([title])=>title===group));assert.ok(menu.isTab('power',group));
+  const ids=menu.collect(tools,group).flatMap(row=>row[1]);assert.equal(ids.length,n);
+  assert.ok(ids.every(id=>F.byId.get(id).group===group));
+ }
+ assert.equal(menu.collect(tools).flatMap(row=>row[1]).length,F.elements.size);
+ for(const name of ['_0x3a03ae','_0x3d5782'])assert.ok(bundled.includes('BL_ELEMENTALS.contains(TOOL[tool],'+name+')'));
+ assert.ok(bundled.includes('<script id="blFiction">\n'+read('tools/blfiction.js').trimEnd()+'\n</script>'));
+});
+test('50 moves respect contact times, segment deduplication, native pulses, misses and release',()=>{
+ const l=fictionLab(),traces=new Set();
+ for(const d of l.F.moves){
+  const ring=d.key==='veigar',o=l.body(ring?92:0);
+  l.subjects.push({...o,seg:{connected:true}});
+  l.cast(d.key);l.tick(0);l.tick(d.at-.01);assert.equal(l.calls.length,0,d.name);
+  const windup=l.paint(false);l.tick(.01);
+  assert.equal(l.calls.length,d.actions.length,d.name);
+  const hit=l.paint(false);assert.ok(hit.length>50,d.name);
+  const lite=l.paint(true);assert.ok(lite.length>50,d.name);traces.add(windup+hit);
+  for(let i=0;i<26;i++)l.tick(.1);
+  assert.equal(l.calls.length,d.actions.length*d.pulses.length,d.name);
+  if(d.control){assert.ok(Math.abs(l.casts[0].dur-d.at-14)<1e-5);l.paint(true);}
+  l.tick(15);assert.equal(l.casts.length,0,d.name);
+  l.subjects.length=l.calls.length=0;l.body(500);
+  l.cast(d.key);l.tick(d.at+.03);l.tick(d.pulses[d.pulses.length-1]+1.2);
+  assert.equal(l.calls.length,0,d.name);
+  if(!ring)assert.equal(l.casts.length,0,d.name);
+  l.casts.length=l.subjects.length=0;
+ }
+ assert.equal(traces.size,50);
+});
+test('perimeter only, late entrants, lane width, utility, props, rejected controls and reset',()=>{
+ const l=fictionLab(),b=l.body();
+ l.cast('veigar');l.tick(.6);assert.equal(l.calls.length,0);
+ b.x=91;l.tick(1);assert.equal(l.calls[0][0],'hold');assert.ok(l.calls[0][1]<14);
+ l.casts.length=l.calls.length=0;b.x=130;b.y=-78;
+ l.cast('death');l.tick(.32);assert.equal(l.calls.length,0);
+ l.cast('optic');l.tick(.32);assert.deepEqual(l.calls.map(v=>v[0]),['release','bruise']);
+ l.casts.length=l.calls.length=0;b.x=0;b.y=-90;
+ l.props.push({x:13,y:-90},{x:14,y:-90,fixed:true});
+ l.cast('wish');l.tick(.5);assert.deepEqual(l.calls.map(v=>v[0]),['relief','seal']);assert.equal(l.damage.length,0);
+ l.cast('push');l.tick(.4);assert.ok(l.props[0].vx>0);assert.equal(l.props[1].vx,undefined);
+ l.cast('path');l.tick(.6);assert.deepEqual(l.surfaces,['frozen']);
+ l.casts.length=0;b.reject=true;l.cast('web');l.tick(.4);assert.equal(l.casts[0].marks.size,0);l.tick(1);assert.equal(l.casts.length,0);
+ b.reject=false;l.cast('web');l.tick(.4);l.cast('web');l.tick(.4);assert.equal(l.casts.filter(q=>q.marks.size).length,1);
+ l.casts.length=l.calls.length=0;for(let i=0;i<70;i++)l.cast('final');
+ assert.equal(l.casts.length,32);l.casts.length=0;l.tick(2);assert.equal(l.calls.length,0);
 });

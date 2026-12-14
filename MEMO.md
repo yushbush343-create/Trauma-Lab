@@ -637,3 +637,64 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 | Prism Shard | Rime Crown | Glacial Spires | lift |
 | Veil Mist | Null Eclipse | Phantom Fog | hold |
 | Resonance | Storm Column | Thunderclap | detonate |
+
+## Fiction powers — 2026-12-14
+
+- [x] ~~20 Anime, 20 Games and 10 Comics moves with dedicated tabs, 50 vector icons and individually scripted Canvas effects.~~
+- [x] ~~Native operations, timed repeat hits, live subject marks, separate body and prop footprints, status expiry, and non-damaging utility moves.~~
+- [x] ~~115 local tests passed. Verified repeat bundle generation, native operation routing with mocked game services, menu membership, both graphics modes, hits, misses, recasts, prop routing and cleanup.~~
+- [x] ~~Inspected the [50-move preview](docs/Fiction-50.jpg) from a Canvas command replay with a simulated standing dummy. Refined the returning claw, descending shockwaves, ice streams and pressure rings.~~
+- [ ] Android build, in-game tab layout, frame pacing, exact visual comparisons, and real-device outcomes remain unverified. These are original side-view interpretations. Some source mechanics are simplified for the lab. Fissure creates an impact ridge without installing a terrain wall. Teleports use a bounded automatic offset. Event Horizon binds on perimeter contact for the remaining field lifetime.
+
+| Tab | Series | Power | Sandbox effect |
+| --- | --- | --- | --- |
+| Anime | Naruto | Almighty Push | An expanding pressure front repels bodies and props. |
+| Anime | Naruto | Universal Pull | Draws nearby bodies and loose objects to the selected point. |
+| Anime | Naruto | Water Dragon Jutsu | A curling water dragon drenches and sweeps targets sideways. |
+| Anime | Naruto | Deep Forest Emergence | Rising trunks entangle limbs for 14 seconds. |
+| Anime | Naruto | Great Fire Annihilation | A broad wall of flame leaves lingering burns. |
+| Anime | Naruto | Kamui | A pinwheel distortion displaces one nearby subject. |
+| Anime | Dragon Ball Z | Final Flash | Twin gold charges converge into a wide sustained beam. |
+| Anime | Dragon Ball Z | Hellzone Grenade | Suspended energy spheres converge in four volleys. |
+| Anime | Dragon Ball Z | Death Beam | A pencil-thin magenta line pierces along its axis. |
+| Anime | Dragon Ball Z | Big Bang Attack | A dense blue sphere erupts in a radial blast. |
+| Anime | Dragon Ball Z | Galick Gun | Violet currents twist around a concentrated beam. |
+| Anime | Dragon Ball Z | Neo Tri-Beam | Three triangular pressure strikes drive targets down. |
+| Anime | Jujutsu Kaisen | Black Flash | A close impact splits into black and red sparks. |
+| Anime | Jujutsu Kaisen | Cursed Technique Reversal: Red | A tiny red focus explodes outward. |
+| Anime | Jujutsu Kaisen | Cursed Technique Lapse: Blue | A contracting blue field draws in loose matter repeatedly. |
+| Anime | One Piece | Ice Age | An ice shelf spreads outward and freezes exposed limbs. |
+| Anime | One Piece | Fire Fist | A huge flaming fist drives through the selected lane. |
+| Anime | One Piece | Flame Emperor | A compact sun drops into a spreading firestorm. |
+| Anime | Demon Slayer | Water Wheel | A rolling circular cut crests in a foaming arc. |
+| Anime | Yu Yu Hakusho | Spirit Gun | A blue energy bolt streaks through a narrow lane. |
+| Games | League of Legends | Final Spark | A thin aiming ray blooms into a prismatic laser. |
+| Games | League of Legends | Tidal Wave | A breaking crest lifts targets and slows their recovery. |
+| Games | League of Legends | Event Horizon | Only crossing the violet perimeter triggers 14 seconds of stasis. |
+| Games | League of Legends | Flash Frost | A spinning ice orb bursts into a slowing snowfield. |
+| Games | League of Legends | Nevermove | A returning crimson claw catches and binds a limb. |
+| Games | League of Legends | Grasping Roots | Thorny roots travel along a narrow path and bind. |
+| Games | League of Legends | Pillar of Flame | A ground warning erupts into a column of flame. |
+| Games | League of Legends | Wish | Falling stars ease pain and reduce light bleeding. |
+| Games | League of Legends | Slicing Maelstrom | A violet storm repeatedly arcs through its radius. |
+| Games | League of Legends | Rupture | Jagged spikes erupt under the marked area. |
+| Games | Dota 2 | Fissure | A linear ridge of split rock jolts bodies upward. |
+| Games | Dota 2 | Black Hole | A spinning vortex draws in and compresses nearby matter. |
+| Games | Dota 2 | Sun Strike | A small warning circle calls down a solar strike. |
+| Games | Dota 2 | Ice Path | A line of ice spikes freezes limbs along its length. |
+| Games | Dota 2 | Tornado | A narrow funnel lifts bodies before dropping them. |
+| Games | Dota 2 | Laguna Blade | A single concentrated electric arc hits the selected spot. |
+| Games | Dota 2 | Ravage | A radial eruption of tentacles tosses nearby bodies. |
+| Games | Skyrim | Unrelenting Force | Three expanding pressure rings launch targets sideways. |
+| Games | Hollow Knight | Descending Dark | A dark dive sends two shockwaves across the ground. |
+| Games | Hollow Knight | Abyss Shriek | Four rising spectral cries strike upward. |
+| Comics | Marvel | Optic Blast | A ruby concussive blast pushes without causing burns. |
+| Comics | Marvel | Webbing | A widening web wraps the contacted limb for 14 seconds. |
+| Comics | Marvel | Quasi-Sonic Scream | Overlapping sonic fronts scatter nearby matter. |
+| Comics | Marvel | Nova Flame | A white-hot radial flare leaves burning surfaces. |
+| Comics | Marvel | Lightning Storm | Three branching discharges sweep the storm zone. |
+| Comics | Marvel | Teleportation | Violet smoke marks the departure and arrival of a nearby body. |
+| Comics | Marvel | Hex Bolts | Two twisting scarlet pulses reverse the target’s momentum. |
+| Comics | DC | Heat Vision | Twin red rays sear a precise lane. |
+| Comics | DC | Freeze Breath | A widening icy gust locks and chills exposed limbs. |
+| Comics | Marvel | Thunderclap | Opposing pressure plates collide in a concussive ring. |

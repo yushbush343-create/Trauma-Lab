@@ -271,7 +271,7 @@ window.BL_CANON_FX = (() => {
     }
     switch(key){
       case 'amaterasu': {
-        const s=impact?1.44+.12*Math.sin(t*6):.53*pre;
+        const s=impact?1.80+.16*Math.sin(t*6):.53*pre;
         const y0=hy+12, x0=hx;
         light(c,x0,hy,55,'#ae2841',b*.42*s,.86);
         smoke(c,x0,hy-12,27,t,'#0e0b15',b*.53*s,8);
@@ -320,7 +320,7 @@ window.BL_CANON_FX = (() => {
       case 'sand_coffin': {
         const px=h?.bodyX??x,bot=Math.min(floor,h?.bottom??y+61),top=h?.top??Math.max(-178,y-36);
         const settle=impact?E(elapsed/1.1):0,release=impact?S((t-dur+.85)/.85):0;
-        const coat=lerp(lerp(bot,top,E(t/at)),bot,release*.92),hw=(h?.width??11)+13-3*settle+5*release;
+        const coat=lerp(lerp(bot,top,E(t/at)),bot,release*.92),hw=(h?.width??11)+19-4*settle+5*release;
         if(settle<1)for(const side of [-1,1]){
           const tide=pts(18,v=>[px+side*hw*(.79+2.6*(1-v)**2+.21*Math.sin(v*9+t*8)),lerp(bot,coat,v)]);
           ink(c,tide,m.dark,13,b*(1-settle));ink(c,tide,m.mid,9,b*(1-settle));
@@ -441,7 +441,7 @@ window.BL_CANON_FX = (() => {
         if(impact){star(c,hx,hy,12+35*u,m.hot,b*(1-u),t,7);cluster(c,hx+5,hy,elapsed,39,m,b,'pierce',q);}
         break;}
       case 'spirit_bomb': {
-        const py=lerp(Math.max(-210,y-132),y,S((t-.61)/.38)),r=15+52*pre;
+        const py=lerp(Math.max(-230,y-154),y,S((t-.61)/.38)),r=18+64*pre;
         if(!impact||elapsed<.20){globe(c,x,py,r,m,t,b*(1-u*.68));
           for(let j=0;j<(q.lite?10:18);j++){
             const g=j*TAU/18+t*.75,rr=r*(1.2+pr(j+8)*.84),q0=p(x,py,rr,g,.86),q1=p(x,py,r*.92,g+t*.7,.91);
@@ -471,6 +471,9 @@ window.BL_CANON_FX = (() => {
         }else{
           // Expanding white-violet core, bounded pressure wake and counter-rotating filaments.
           const r=g.radius,fade=1-S((t-1.14)/.7),alpha=b*fade;
+          // The outer violet pressure shell is deliberately brighter and larger than its damaging core.
+          light(c,px,y,r*2.05,'#8432ec',alpha*.85,1);
+          for(let j=0;j<(q.lite?3:6);j++)rim(c,px,y,r*(1.12+j*.09),'#cf8cff',2.7-j*.22,alpha*(.64-j*.065),.87+j*.035,t*(j%2?6:-5)+j,t*(j%2?6:-5)+j+PI*1.19);
           const tail=Math.min(156,Math.max(0,px-sx));
           const ribbon=pts(18,v=>[px-tail*v,y-r*(.89-.68*v)*Math.sin(v*PI*.81+.65)]);
           const lower=pts(18,v=>[px-tail*(1-v),y+r*(.89-.68*(1-v))*Math.sin((1-v)*PI*.81+.65)]);

@@ -481,3 +481,22 @@ test('hot residue follows the current subject, expires on removal and does not g
  assert.notEqual(previous,l.paint(false));o.removed=true;l.tick(.02);assert.equal(l.casts.length,0);
  l.subjects.length=0;l.cast('nova');l.tick(1);l.tick(1.3);assert.equal(l.casts.length,0);
 });
+
+test('source choreography covers every Fiction move and updated native material effects remain contact-gated',()=>{
+ const l=fictionLab(),src=read('tools/blfiction.js');
+ const section=src.slice(src.indexOf('function signatureContact('),src.indexOf('// Marks are only created'));
+ for(const d of l.F.moves)assert.ok(section.includes("case '"+d.key+"':"),d.name);
+ for(const key of ['path','anivia','inferno']){
+   const d=l.F.byId.get('fiction_'+key),o=l.body();
+   l.cast(key);l.tick(d.at+.01);
+   const expected={path:'frostbite',anivia:'bruise',inferno:'burn'}[key];
+   assert.ok(l.calls.some(a=>a[0]===expected),key);
+   l.paint(false);l.paint(true);
+   l.casts.length=l.subjects.length=l.calls.length=0;
+   o.reject=true;l.subjects.push(o);l.cast(key);l.tick(d.at+.01);
+   assert.equal(l.calls.length,0,key+' rejected contact');
+   l.casts.length=l.subjects.length=0;
+ }
+ assert.equal(l.F.byId.get('fiction_final').h,44);
+ assert.equal(l.F.byId.get('fiction_galick').h,31);
+});

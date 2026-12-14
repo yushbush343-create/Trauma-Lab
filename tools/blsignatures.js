@@ -521,13 +521,13 @@ window.BL_SIGNATURES = (() => {
     c.save();c.lineJoin='round';c.lineCap='round';
     switch(key){
       case 'meteor_palm': {
-        const sx=x-155,b=smooth(1+travel/.24),ex=lerp(sx,x,b)+147*smooth(travel/.19),r=6+31*p;
+        const sx=x-155,b=smooth(1+travel/.24),ex=lerp(sx,x,b)+147*smooth(travel/.19),r=9+42*p;
         for(let i=0;i<(q.lite?4:8);i++){
           const g=t*3+i*tau/(q.lite?4:8);
           line(c,[pc(sx,y,r*2.4,g),pc(sx,y,r,g+.17)],cyan,2,a*(1-after)*.71);
         }
         orb(c,sx,y,r,cyan,a*(1-after*.81));markers(c,sx,y,r*2.15,white,a*.59,t*.9);
-        if(b>.04){const end=ex-sx,w=39*(1-after*.62);shape(c,[[sx,y-9],[sx+end*.3,y-w],[ex,y-w*.5],[ex+17,y],[ex,y+w*.5],[sx+end*.3,y+w],[sx,y+9]],shaded(c,ex,y-8,sx-ex,w,palettes.plasma),a*.91);
+        if(b>.04){const end=ex-sx,w=53*(1-after*.62);shape(c,[[sx,y-9],[sx+end*.3,y-w],[ex,y-w*.5],[ex+17,y],[ex,y+w*.5],[sx+end*.3,y+w],[sx,y+9]],shaded(c,ex,y-8,sx-ex,w,palettes.plasma),a*.91);
           for(let i=0;i<5;i++){const u=(t*3+i*.2)%1, k=lerp(sx,ex,u);line(c,curve(12,f=>[k+f*37,y+Math.sin(f*pi*2+u*tau)*(6+(1-u)*10)]),i%2?cyan:white,1.3,a*(1-u)*.69);}
           shape(c,[[sx,y-4],[sx+end*.38,y-w*.57],[ex+8,y],[sx+end*.38,y+w*.57],[sx,y+4]],cyan,a);
           line(c,[[sx,y],[ex+12,y]],white,8*(1-after*.55),a);for(let i=-3;i<=3;i++)line(c,[[sx+13+i*2,y+i*7],[ex-i*i*3,y+i*4]],white,1,a*.56);}
@@ -639,7 +639,8 @@ window.BL_SIGNATURES = (() => {
         if(charge>.01){
           const bx=sx+96*advance,by=sy+104*advance;
           const beam=[[sx,sy],[bx,by]];
-          line(c,beam,blue,48,a*.53);line(c,beam,cyan,29,a*.83);line(c,beam,white,12,a);
+          line(c,beam,blue,70,a*.53);line(c,beam,cyan,43,a*.83);line(c,beam,white,16,a);
+          for(const side of [-1,1])line(c,curve(22,v=>[lerp(sx,bx,v)+side*17*Math.sin(v*pi),lerp(sy,by,v)+side*21*Math.sin(v*17-t*13)]),cyan,3,a*.75);
           for(let i=0;i<(q.lite?3:6);i++){
             const u=(t*2.7+i*.31)%1,dx=(i%2?1:-1)*18;
             line(c,[[lerp(sx,bx,u)+dx,lerp(sy,by,u)-dx],[lerp(sx,bx,u*.72)+dx,lerp(sy,by,u*.72)-dx]],white,2,a*.75);

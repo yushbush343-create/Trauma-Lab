@@ -706,3 +706,12 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Black Hole and Blue now spin loose props in opposite directions while pulling them inward. Bounded prop fragments expire after 0.52 seconds. Heat residue follows live targets for up to 5.4 seconds without extending damage ticks.~~
 - [x] ~~118 local tests passed. [20-second preview](docs/Fiction-Impact.mp4) replays drawing commands on simulated targets. The video excludes audio and game physics.~~
 - [ ] Verify the new effects in the Android build, including menu layout, low-quality mode, overlapping casts and frame pacing on the Tecno Spark 10 Pro.
+
+
+## Fiction-fidelity correction pass — 2026-12-14
+
+- [x] ~~Authored a separate contact choreography for each of the 50 Fiction moves, using accepted gameplay contacts only. Added distinct compression, directional wakes, frozen shelves, rooted trunks, hooked talons, web spokes, spectral faces, two-ended displacement, solar imprints and more.~~
+- [x] ~~Separated the ongoing body visuals of Ice Age, Ice Path, Freeze Breath, Deep Forest Emergence, Grasping Roots, Nevermove and Webbing rather than rendering the same restraint rings.~~
+- [x] ~~Ice Path now also applies progressive frostbite; Great Fire Annihilation applies an immediate burn before lingering heat; Flash Frost adds the initial solid impact. Final Flash and Galick Gun have wider beams and corresponding native hit areas.~~
+- [x] ~~Earlier catalog: enlarged Hollow Purple's non-damaging pressure shell, Spirit Bomb's visual sphere, Sand Coffin's shell, Amaterasu's black flames, Meteor Palm's beam and Kaiju Crown's atomic breath. These are targeted corrections, not a claim that the other 55 earlier moves have been fully remade in this pass.~~
+- [ ] Run CI/regressions and verify actual APK captures against original references. A separate native behavior audit and individual cast/aftermath refinement for every earlier move remains pending; the 50 contact designs still share existing native mechanisms where applicable. No claim of exact source fidelity or on-device performance.

@@ -66,14 +66,14 @@ window.BL_FICTION=(()=>{
   move('pull','Universal Pull','b9a5ff',.44,132,0,'pull:208','pull','Draws nearby bodies and loose objects to the selected point.');
   move('dragon','Water Dragon Jutsu','42cafa',.68,67,44,'drenched:7 release:167','wet','A curling water dragon drenches and sweeps targets sideways.');
   move('forest','Deep Forest Emergence','86b959',.63,115,76,'lift:87 threadBind:14','wood','Rising trunks entangle limbs for 14 seconds.');
-  move('inferno','Great Fire Annihilation','ff7426',.64,141,56,'scorch:9 release:83','hot','A broad wall of flame leaves lingering burns.');
+  move('inferno','Great Fire Annihilation','ff7426',.64,141,56,'burn:12 scorch:9 release:83','hot','A broad wall of flame sears on contact and leaves lingering burns.');
   move('warp','Kamui','b4a6cf',.66,32,0,'blink:145',null,'A pinwheel distortion displaces one nearby subject.');
   series='Dragon Ball Z';
-  move('final','Final Flash','ffe53d',.92,178,35,'burn:22 release:245','hot','Twin gold charges converge into a wide sustained beam.');
+  move('final','Final Flash','ffe53d',.92,178,44,'burn:22 release:245','hot','Twin gold charges converge into a wide sustained beam.');
   move('hellzone','Hellzone Grenade','f1dc65',.86,72,0,'detonate:13','impact','Suspended energy spheres converge in four volleys.',[0,.12,.24,.36]);
   move('death','Death Beam','ff54ac',.27,173,7,'pierce:16','shear','A pencil-thin magenta line pierces along its axis.');
   move('bang','Big Bang Attack','77e3ff',.56,89,0,'detonate:38 burn:11','heat','A dense blue sphere erupts in a radial blast.');
-  move('galick','Galick Gun','cc76ff',.72,169,24,'release:190 burn:14','heat','Violet currents twist around a concentrated beam.');
+  move('galick','Galick Gun','cc76ff',.72,169,31,'release:190 burn:14','heat','Violet currents twist around a concentrated beam.');
   move('tri','Neo Tri-Beam','fff692',.5,64,58,'crush:16','impact','Three triangular pressure strikes drive targets down.',[0,.32,.64]);
   series='Jujutsu Kaisen';
   move('black','Black Flash','ff2947',.24,29,0,'bruise:39 release:186','impact','A close impact splits into black and red sparks.');
@@ -91,7 +91,7 @@ window.BL_FICTION=(()=>{
   move('lux','Final Spark','fff5a0',.83,190,21,'burn:23','heat','A thin aiming ray blooms into a prismatic laser.');
   move('nami','Tidal Wave','37dccb',.67,121,61,'drenched:8 lift:154 slow:3','wet','A breaking crest lifts targets and slows their recovery.');
   move('veigar','Event Horizon','b16bff',.52,92,0,'hold:14',null,'Only crossing the violet perimeter triggers 14 seconds of stasis.');
-  move('anivia','Flash Frost','82cfff',.56,56,0,'frostbite:6 slow:3','cold','A spinning ice orb bursts into a slowing snowfield.');
+  move('anivia','Flash Frost','82cfff',.56,56,0,'frostbite:6 slow:3 bruise:8','cold','A spinning ice orb bursts into a slowing snowfield with a solid initial impact.');
   move('swain','Nevermove','e73451',.61,47,0,'pull:146 threadBind:14',null,'A returning crimson claw catches and binds a limb.');
   move('zyra','Grasping Roots','bf608d',.49,121,22,'threadBind:14','wood','Thorny roots travel along a narrow path and bind.');
   move('brand','Pillar of Flame','fc6f23',.74,39,105,'scorch:8 lift:79','hot','A ground warning erupts into a column of flame.');
@@ -102,7 +102,7 @@ window.BL_FICTION=(()=>{
   move('fissure','Fissure','e9a358',.46,155,29,'lift:92 bruise:17','impact','A linear ridge of split rock jolts bodies upward.');
   move('hole','Black Hole','9451df',.54,108,0,'pull:84 bruise:4','pull','A spinning vortex draws in and compresses nearby matter.',[0,.29,.58,.87,1.16,1.45,1.74,2.03]);
   move('strike','Sun Strike','ffb245',1.12,42,0,'burn:25 detonate:18','heat','A small warning circle calls down a solar strike.');
-  move('path','Ice Path','aff7ff',.53,146,24,'freeze:14','frozen','A line of ice spikes freezes limbs along its length.');
+  move('path','Ice Path','aff7ff',.53,146,24,'freeze:14 frostbite:14','frozen','A line of ice spikes freezes limbs and causes progressive frostbite along its length.');
   move('tornado','Tornado','cdedff',.45,56,88,'airSlam:24','wind','A narrow funnel lifts bodies before dropping them.');
   move('laguna','Laguna Blade','aef4ff',.29,21,0,'shock:1.4 burn:13','charged','A single concentrated electric arc hits the selected spot.');
   move('ravage','Ravage','67ba9d',.54,151,0,'lift:169 bruise:24','impact','A radial eruption of tentacles tosses nearby bodies.');
@@ -454,11 +454,11 @@ window.BL_FICTION=(()=>{
           }
           oval(0,0,25*p*(1-u),night);break;
         case 'final':{
-          const gap=68*(1-smooth(t/(at*.68)));
+          const gap=88*(1-smooth(t/(at*.68)));
           for(const side of [-1,1])orb(-w+22,gap*side,13+22*p);
           if(t>at*.63){
             const end=-w+2*w*smooth((t-at*.63)/(.37*at));
-            ray(-w,0,end,0,67-22*u);
+            ray(-w,0,end,0,84-27*u);
             for(let i=-2;i<=2;i++)line([[-w,i*12],[end,i*15+4*sin(t*20+i)]],white,2,a*.71);
             if(!lite)for(const side of [-1,1])arc(-w,side*30,end,side*36,gold,2,side);
           }break;}
@@ -479,8 +479,8 @@ window.BL_FICTION=(()=>{
           if(dt>=0)debris(w);break;
         case 'galick':{
           const end=-w+2*w*travel;
-          ray(-w,0,end,0,37);
-          for(const side of [-1,1])line(curve(45,v=>[-w+(end+w)*v,side*25*sin(v*27-t*22)]),side<0?'#852bce':white,4);
+          ray(-w,0,end,0,51);
+          for(const side of [-1,1])line(curve(45,v=>[-w+(end+w)*v,side*31*sin(v*27-t*22)]),side<0?'#852bce':white,4);
           orb(-w,0,26*p);break;}
         case 'tri':
           for(let i=0;i<3;i++){
@@ -880,11 +880,129 @@ window.BL_FICTION=(()=>{
             }break;
         }
       }
+
+      // Source-specific contact choreography. These are material silhouettes, not a shared particle burst.
+      // World-space contact X/Y stays fixed; x/y follows the accepted live target.
+      function signatureContact(x,y,age,before){
+        const X=before.x-q.x,Y=before.y-q.y, e=smooth(age/.55), f=clamp(1-age/d.life)*remain;
+        if(f<.008)return;
+        const L=(points,col=k,width=2,alpha=f)=>line(points,col,width,alpha);
+        const P=(points,col=k,alpha=f)=>poly(points,col,alpha);
+        const R=(cx,cy,r,col=k,width=2,alpha=f,sy=1,start=0,span=tau)=>ring(cx,cy,r,col,width,alpha,sy,start,span);
+        const A=(g,r,cx=x,cy=y)=>pt(g,r,cx,cy);
+        const n=lite?4:7;
+        switch(key){
+          case 'push': // Air shell sweeps away from the impact; bowed front, clear interior.
+            for(let j=0;j<3;j++)R(X,Y,25+e*(100+j*17),white,3-j,f*(1-e),1,.15+j*.25,5.9);
+            break;
+          case 'pull': // Straight radial converging dust lanes, not a vortex.
+            for(let j=0;j<n;j++){const g=j*tau/n,r=96*(1-e)+12;L([A(g,r+25),A(g,r),A(g+.07,r*.8)],white,2,f*(1-e));}break;
+          case 'dragon': // Jaw-shaped water splash and falling scales.
+            for(const s of [-1,1])L(curve(18,v=>[X+s*v*87,Y-55*sin(v*pi)+v*34]),'#8fe9ff',9*(1-e)+1,f);
+            for(let j=0;j<n;j++)oval(x+sin(j*4)*29,y+e*45+j*3,3,k,f*(1-e),2.1);break;
+          case 'forest': // Thick woody trunks split and root at the base of the target.
+            for(const s of [-1,1]){const b=curve(16,v=>[x+s*(36-26*v)+sin(v*8)*5,y+48-88*v]);L(b,'#3c291c',13);L(b,'#ac8151',5);L([b[7],[b[7][0]+s*20,b[7][1]-17]],'#91b75e',5);}break;
+          case 'inferno': // Ground-hugging flame sheet.
+            P(curve(18,(v,i)=>[X+(v-.5)*190,Y+30-(i%2?12:58)*f]),'#9e2e15',f*.7);
+            for(let j=0;j<n;j++)L(curve(9,v=>[X+(j-(n-1)/2)*22+sin(v*8+j)*10,Y+35-v*68*f]),gold,4,f);break;
+          case 'warp': // Collapsing pinwheel at departure, inverted at arrival.
+            for(let j=0;j<4;j++){L(curve(18,v=>A(j*pi/2+v*3,44*(1-v)*(1-e)+2,X,Y)),night,7,f);L(curve(18,v=>A(j*pi/2-v*3,34*v,x,y)),k,2,f*(1-e));}break;
+          case 'final': // Wide gold jet exhausts in a pair of divergent wings.
+            for(const s of [-1,1]){P([[X-95,Y+s*12],[X+85*e,Y+s*63],[X+15,Y+s*21]],gold,f*.65);L([[X-95,Y+s*8],[X+85*e,Y+s*63]],white,3,f);}break;
+          case 'hellzone': // Several independent orb detonation sites converge.
+            for(let j=0;j<n;j++){const g=j*2.399, r=54*(1-e);const [a,b]=A(g,r,X,Y);R(a,b,4+e*20,gold,2,f*(1-e));star(a,b,9*(1-e)+2,white,f,4,g);}break;
+          case 'death': // Needle-sized through-line; no large blast.
+            L([[X-60,Y],[X+75*e,Y]],'#ff4bad',2.5,f);R(x,y,4+e*8,k,1,f,.7);break;
+          case 'bang': // Dense blue expanding shell with dark core.
+            oval(X,Y,23+e*16,'#102a65',f*(1-e));R(X,Y,28+e*67,'#bce9ff',6*(1-e)+1,f);break;
+          case 'galick': // Counter-rotating violet helices.
+            for(const s of [-1,1])L(curve(24,v=>[X-70+v*150,Y+s*24*sin(v*tau*2-age*13)]),s>0?k:white,3,f);break;
+          case 'tri': // Triangular compression imprint.
+            for(let j=0;j<3;j++)L(curve(3,v=>A(v*tau-pi/2,(28+j*12)*(1+e*.6),X,Y)),j===1?white:gold,3-j*.6,f*(1-e));break;
+          case 'black': // Jagged black core with crimson spatial fractures.
+            for(let j=0;j<5;j++){const g=j*tau/5;const z=curve(7,(v,i)=>A(g+(i%2?.18:-.12),v*(36+58*e),X,Y));L(z,k,7,f*(1-e));L(z,night,4,f*(1-e));}break;
+          case 'red': // Outward red crescent and opposite radial impulse.
+            R(X,Y,12+e*92,'#ff3746',8*(1-e)+1,f);for(let j=0;j<n;j++){const g=j*tau/n;L([A(g,30+e*40,X,Y),A(g,54+e*65,X,Y)],k,2,f*(1-e));}break;
+          case 'blue': // Inward spiral blue lens, distinct from Red.
+            oval(x,y,11+5*(1-e),'#102b93',f);for(let j=0;j<4;j++)L(curve(20,v=>A(j*pi/2+v*4+age*8,60*(1-v)+5)),k,3,f);break;
+          case 'age': // Broad connected sea-ice shelf.
+            for(let j=-3;j<=3;j++){const a=X+j*21;P([[a-15,Y+28],[a-4,Y-36*f],[a+8,Y-45*f],[a+15,Y+28]],'#77c7ec',f*.72);L([[a-15,Y+28],[a+8,Y-45*f]],white,1.5,f);}break;
+          case 'fist': // Knuckle-shaped burn pressure.
+            for(let j=0;j<4;j++)R(X+22*e,Y-24+j*16,9+e*12,gold,2,f*(1-e),.7);L([[X-45,Y-29],[X-12,Y-33],[X+30,Y-25],[X+30,Y+30],[X-45,Y+27]],k,5,f*(1-e));break;
+          case 'emperor': // Solar corona curls into a spreading firestorm.
+            for(let j=0;j<n;j++){const g=j*tau/n;P([A(g-.16,30+e*52,X,Y),A(g+.22,70+e*60,X,Y),A(g+.37,34+e*57,X,Y)],j%2?gold:k,f*(1-e));}R(X,Y,32+e*57,gold,4,f*(1-e));break;
+          case 'wheel': // A rolling crescent with foam on its leading edge.
+            R(X+52*e,Y,47,k,11,f*(1-e),1,age*12,4.8);R(X+52*e,Y,53,white,3,f*(1-e),1,age*12,4.8);break;
+          case 'spirit': // Compact cyan projectile wake.
+            P([[X-99,Y],[X-23,Y-20*(1-e)],[X+37*e,Y],[X-23,Y+20*(1-e)]],k,f*(1-e));L([[X-84,Y],[X+37*e,Y]],white,3,f*(1-e));break;
+          case 'lux': // Prismatic fan, not a generic thermal glow.
+            ['#ff789e','#ffda66','#86ffe0','#87aaff','#dba4ff'].forEach((col,j)=>L([[X-70,Y],[X+75*e,Y+(j-2)*16*e]],col,3,f*(1-e)));break;
+          case 'nami': // Breaking crest and trailing waterline.
+            L(curve(24,v=>[X-76+v*160,Y+33-68*sin(v*pi*.9)]),k,12,f*(1-e));L(curve(24,v=>[X-76+v*160,Y+26-68*sin(v*pi*.9)]),white,4,f*(1-e));break;
+          case 'veigar': // Rune-shaped stun locks.
+            for(let j=0;j<4;j++){const g=j*pi/2;L([A(g-.14,22),A(g,37),A(g+.14,22)],k,3,f);R(x,y,28,white,1,f,.9,g,.55);}break;
+          case 'anivia': // Fragmented ice orb, cold dust around the contact.
+            for(let j=0;j<n;j++){const g=j*tau/n;shard(...A(g,8+e*43),9*(1-e)+3,g,k,f);R(...A(g,12+e*40),8,white,1,f*(1-e),.5);}break;
+          case 'swain': // Four hooked crimson talons.
+            for(let j=0;j<4;j++){const yy=y-25+j*16;L(curve(15,v=>[x-44+v*67,yy-24*sin(v*pi)]),'#5a1633',9);L(curve(15,v=>[x-44+v*67,yy-24*sin(v*pi)]),k,2);}break;
+          case 'zyra': // Thorns grow along entwined vines.
+            for(const s of [-1,1]){const z=curve(20,v=>[x+s*20*sin(v*tau+age),y+36-72*v]);L(z,'#356b44',6);for(let j=2;j<20;j+=4)shard(...z[j],7,s*.8,k,f);}break;
+          case 'brand': // Vertical heat column leaves a narrow floor ring.
+            R(X,Y+30,38,gold,4,f,.28);for(let j=-2;j<=2;j++)L(curve(10,v=>[X+j*12+sin(v*6+j)*5,Y+30-v*90*(1-e)]),j%2?k:gold,6,f*(1-e));break;
+          case 'wish': // Healing starlight converges downward with no violent impact.
+            for(let j=0;j<4;j++){const yy=y-50+e*56+j*9;star(x+sin(j*5)*16,yy,7,k,f,4,0);L([[x+sin(j*5)*16,yy-18],[x+sin(j*5)*16,yy-4]],white,1,f);}break;
+          case 'kennen': // Orbiting lightning lattice.
+            R(x,y,39,k,2,f,.75);for(let j=0;j<3;j++)arc(...A(age*8+j*tau/3,39),x,y,k,2,j,f);break;
+          case 'chogath': // Upward serrated spikes.
+            for(let j=-2;j<=2;j++){const a=X+j*19;P([[a-10,Y+27],[a+3,Y-40*(1-e)],[a+12,Y+27]],'#632253',f);L([[a-10,Y+27],[a+3,Y-40*(1-e)]],k,2,f);}break;
+          case 'fissure': // Cracked stone ridgeline rather than radial particles.
+            L(curve(12,(v,i)=>[X-95+v*190,Y+26+(i%2?8:-8)]),'#3a2a25',8,f);L(curve(12,(v,i)=>[X-95+v*190,Y+26+(i%2?8:-8)]),gold,1.6,f);break;
+          case 'hole': // Black event core, violet accretion and curved debris.
+            oval(X,Y,22,night,f);R(X,Y,24,gold,1.5,f);for(let j=0;j<5;j++)L(curve(24,v=>A(j*tau/5-v*6-age*8,78*(1-v)+8,X,Y)),k,4,f);break;
+          case 'strike': // Solar column leaves a vertical white-hot imprint.
+            L([[X,Y-155*(1-e)],[X,Y+12]],gold,11*(1-e)+1,f*(1-e));R(X,Y+20,12+e*43,gold,3,f,.32);break;
+          case 'path': // A row of angled crystal teeth.
+            for(let j=-4;j<=4;j++)shard(X+j*15,Y+16,18,-1.18,k,f*(1-e*.6));break;
+          case 'tornado': // Lifted dust makes a tapering rotating funnel.
+            for(let j=0;j<6;j++)R(x+sin(age*7+j)*8,y+33-j*14,12+j*6,k,2,f*(1-e),.28,age*8+j*.5,4.7);break;
+          case 'laguna': // One branching downward electrical scar.
+            arc(X-27,Y-78*(1-e),X,Y,k,5,13,f*(1-e));for(const s of [-1,1])arc(X,Y,X+s*36,Y+25,k,1.4,s,f*(1-e));break;
+          case 'ravage': // Curved wet tentacle tips retract.
+            for(let j=0;j<5;j++){const g=j*tau/5;const z=curve(16,v=>A(g+sin(v*5)*.4,(1-e)*v*66,X,Y));L(z,'#1b4241',10,f*(1-e));L(z,k,4,f*(1-e));}break;
+          case 'fus': // Three separate curved shout fronts.
+            for(let j=0;j<3;j++)R(X+e*72-j*19,Y,20+e*29,k,3-j*.5,f*(1-e),1.3,-1.4,2.8);break;
+          case 'dark': // Black floor shock travels both directions.
+            for(const s of [-1,1]){P([[X,Y+27],[X+s*85*e,Y+27],[X+s*47*e,Y-38*(1-e)],[X+s*12,Y+4]],night,f*(1-e));L([[X,Y+27],[X+s*47*e,Y-38*(1-e)]],white,2,f*(1-e));}break;
+          case 'shriek': // Rising pale spectral faces, not impact sparks.
+            for(let j=-1;j<=1;j++){const yy=Y-35-65*e;oval(X+j*20,yy,8,white,f*(1-e),1.4);oval(X+j*20,yy+4,3,night,f*(1-e),1.25);}break;
+          case 'optic': // Ruby concussive pressure, deliberately no heat.
+            P([[X-68,Y-8],[X+68*e,Y-20],[X+68*e,Y+20],[X-68,Y+8]],'#a8143d',f*(1-e));L([[X-68,Y],[X+68*e,Y]],k,6,f*(1-e));break;
+          case 'web': // Radial web spokes with concentric silk anchors.
+            for(let j=0;j<7;j++){const g=j*tau/7;L([[x,y],A(g,30)],white,1.5,f);L([A(g,17),A(g+tau/7,17)],white,1.1,f);}break;
+          case 'voice': // Tall overlapping pressure lobes.
+            for(let j=0;j<4;j++)R(X+55*e-j*16,Y,24+e*52,k,2,f*(1-e),1.45,-1.45,2.9);break;
+          case 'nova': // White-hot expanding starburst with red fringe.
+            star(X,Y,36+e*105,k,f*(1-e),12,.2);star(X,Y,25+e*75,white,f*(1-e),12,.2);break;
+          case 'tempest': // Forks descend from multiple storm points.
+            for(let j=-1;j<=1;j++)arc(X+j*37,Y-95*(1-e),x+j*5,y,k,3,j+8,f*(1-e));break;
+          case 'bamf': // Purple smoke curls at two separate endpoints.
+            for(const [cx,cy] of [[X,Y],[x,y]])for(let j=0;j<n;j++){const [a,b]=A(j*2.4,9+e*29,cx,cy);oval(a,b,7+e*7,j%2?k:'#40206a',f*(1-e),.8);}break;
+          case 'hex': // Scarlet angular spell polygons twist around the target.
+            for(let j=0;j<2;j++)L(curve(6,v=>A(v*tau+age*(j?5:-5),24+j*9)),j?white:k,2,f);break;
+          case 'vision': // Twin thin red thermal tracks.
+            for(const s of [-1,1])L([[X-70,Y+s*5],[X+34*e,Y+s*5]],'#ff5531',2.8,f*(1-e));break;
+          case 'breath': // Widening frozen spray, individual ice needles.
+            for(let j=0;j<n;j++){const yy=Y+(j-(n-1)/2)*11;L([[X-55,Y],[X+26*e,yy]],'#d9f7ff',1.7,f*(1-e));shard(X+26*e,yy,6,-.4,k,f*(1-e));}break;
+          case 'clap': // Opposing compression fronts meet at the contact.
+            for(const s of [-1,1])R(X+s*(52*(1-e)),Y,18+e*60,white,3,f*(1-e),1.1,s>0?1.5:-1.5,pi);break;
+        }
+      }
+
       // Marks are only created after the gameplay adapter accepts a hit.
       for(const {point:m,before,t:start} of q.marks.values()){
         if(!m)continue;
         const age=t-start,x=m.x-q.x,y=m.y-q.y,life=remain*(d.control?1:clamp(1-age/1.16));
-        if(age<d.life)finish(x,y,age,before);
+        if(age<d.life){finish(x,y,age,before);signatureContact(x,y,age,before);}
         if(d.control){
           const freeze=d.actions.some(([mode])=>mode==='freeze');
           const release=smooth((t-q.dur+.75)/.75);
@@ -895,9 +1013,14 @@ window.BL_FICTION=(()=>{
             else line([[X,Y],[X+13*cos(g),Y+10*sin(g)]],key==='web'?white:k,2,life);
           }
           if(freeze){
+            const shell=key==='age'?'#549ac8':key==='path'?'#76b5da':'#b5e5f6';
             for(const [ax,ay,bx,by,size] of (m.bones||[]).slice(0,lite?8:18)){
               const bone=[[ax-q.x,ay-q.y],[bx-q.x,by-q.y]];
-              line(bone,'#4783bd',size+5,life*.6);line(bone,k,size+1,life*.75);
+              line(bone,shell,size+(key==='age'?12:7),life*.76);line(bone,k,size+2,life*.82);
+              const cx=(ax+bx)/2-q.x,cy=(ay+by)/2-q.y;
+              if(key==='age')poly([[cx-size*.7,cy+size*.5],[cx-size*.55,cy-size],[cx+size*.5,cy-size*.85],[cx+size*.8,cy+size*.55]],shell,life*.86);
+              else if(key==='path')shard(cx,cy+4,size*.95+4,-1.1,white,life*.8);
+              else for(let j=0;j<3;j++)oval(cx+sin(j*4)*size*.5,cy+j*3,1.4,white,life*.9,1.6);
               shard((ax+bx)/2-q.x,(ay+by)/2-q.y,size*.67+3,-1.24,k,life);
             }
             if(q.dur-t<1)for(let i=-3;i<=3;i++)oval(x+i*5,y+((t+i*.33)%1)*39,2,white,life,2.1);
@@ -905,7 +1028,10 @@ window.BL_FICTION=(()=>{
             for(const side of [-1,1])ring(x,y,25,k,3,life,.78,t*.81+side*pi/2,2.3);
           }else{
             const web=key==='web';
-            for(let i=0;i<5;i++){
+            if(key==='forest'||key==='zyra'||key==='swain'||web){
+              // Repaint the actual native restraint at the live body throughout its lifetime.
+              signatureContact(x,y,0,{x:m.x,y:m.y});
+            }else for(let i=0;i<5;i++){
               const Y=y+(i-2)*7;
               ring(x,Y,18+3*sin(i),web?white:k,web?1.6:3,life,.42);
               line([[x-16,Y-6],[x+16,Y+6]],web?k:ink,web?1:2,life*.85);

@@ -495,49 +495,75 @@ window.BL_SIGNATURES = (() => {
     }
     c.restore();
   }
+  const beatTimes={};
+  for(const [key,profile] of Object.entries(nativeProfiles)){
+    if(!profile.beats)continue;
+    const times=[0];
+    for(const dt of profile.beats)times.push(times[times.length-1]+dt);
+    beatTimes[key]=times;
+  }
   const draw=(c,key,q)=>{
     const {x,y,age:t}=q,d=data[key];if(!d||t<0)return;
     const contacts=q.contacts??(q.hit?[{hit:q.hit,target:q.target||q.hit}]:[]);
     const h=contacts[0]?.hit;
+    // Reuse the native intervals. Each new strike arrives at the end of its own approach.
+    const contact=h?.age??q.contact;
+    const travel=t-contact;
+    const live=contacts[0]?.target||h;
+    const aimX=live?.x??x,aimY=live?.y??y;
     const paint=()=>{for(const {hit,target} of contacts)if(hit&&target)paintContact(c,key,d,hit,target,t,hit.age??q.contact,q.lite);};
     if(t>1.68){
       paint();
       return;
     }
-    const I=clamp((t-q.contact)*2.45),pre=smooth(t/max(.15,q.contact)), env=clamp(t*13)*clamp((1.68-t)*2.75);
+    const I=clamp(travel*2.45),pre=smooth(t/max(.15,q.contact)), env=clamp(t*13)*clamp((1.68-t)*2.75);
     const hx=h?h.x:x,hy=h?h.y:y, a=env, after=I, p=pre;
     c.save();c.lineJoin='round';c.lineCap='round';
     switch(key){
       case 'meteor_palm': {
-        const sx=x-105,b=headProgress(t,q.contact),ex=lerp(sx,x+110,b),r=5+17*p;
+        const sx=x-155,b=smooth(1+travel/.24),ex=lerp(sx,x,b)+147*smooth(travel/.19),r=6+31*p;
+        for(let i=0;i<(q.lite?4:8);i++){
+          const g=t*3+i*tau/(q.lite?4:8);
+          line(c,[pc(sx,y,r*2.4,g),pc(sx,y,r,g+.17)],cyan,2,a*(1-after)*.71);
+        }
         orb(c,sx,y,r,cyan,a*(1-after*.81));markers(c,sx,y,r*2.15,white,a*.59,t*.9);
-        if(b>.04){const end=ex-sx,w=24*(1-after*.53);shape(c,[[sx,y-9],[sx+end*.3,y-w],[ex,y-w*.5],[ex+17,y],[ex,y+w*.5],[sx+end*.3,y+w],[sx,y+9]],shaded(c,ex,y-8,sx-ex,w,palettes.plasma),a*.91);
+        if(b>.04){const end=ex-sx,w=39*(1-after*.62);shape(c,[[sx,y-9],[sx+end*.3,y-w],[ex,y-w*.5],[ex+17,y],[ex,y+w*.5],[sx+end*.3,y+w],[sx,y+9]],shaded(c,ex,y-8,sx-ex,w,palettes.plasma),a*.91);
           for(let i=0;i<5;i++){const u=(t*3+i*.2)%1, k=lerp(sx,ex,u);line(c,curve(12,f=>[k+f*37,y+Math.sin(f*pi*2+u*tau)*(6+(1-u)*10)]),i%2?cyan:white,1.3,a*(1-u)*.69);}
           shape(c,[[sx,y-4],[sx+end*.38,y-w*.57],[ex+8,y],[sx+end*.38,y+w*.57],[sx,y+4]],cyan,a);
           line(c,[[sx,y],[ex+12,y]],white,8*(1-after*.55),a);for(let i=-3;i<=3;i++)line(c,[[sx+13+i*2,y+i*7],[ex-i*i*3,y+i*4]],white,1,a*.56);}
         break;}
       case 'eight_gates': {
+        for(const side of [-1,1]){
+          const vapor=curve(18,u=>[x+side*(14+24*u+Math.sin(t*14+u*8)*6),y+45-151*u]);
+          line(c,vapor,red,8,a*p*.57);line(c,vapor,rose,2,a*p);
+        }
         for(let i=0;i<8;i++){
-          const age=t-i*.065;if(age<0||age>.54)continue;const z=clamp(age/.54),px=x+(i-4)*10,py=y+(3.5-i)*13;
+          const age=travel-beatTimes[key][i];if(age<0||age>.54)continue;const z=clamp(age/.54),px=aimX+(i%2?1:-1)*(13+z*25),py=aimY+(3.5-i)*16;
           for(let j=0;j<5;j++)shape(c,[[px+(j-2)*6-8,py+11],[px+(j-2)*6+Math.sin(t*23+j)*6,py-15-z*26],[px+(j-2)*6+5,py+5]],j%2?red:rose,a*(1-z)*.78);
           line(c,curve(11,u=>[px+(u-.5)*(43+z*28),py+10*Math.sin(u*pi)]),ivory,2,a*(1-z));
         }break;}
       case 'folding_sky': {
         for(const n of [-1,1])for(let j=0;j<3;j++){
-          const cx=x+n*(59-45*p)+n*j*9, cy=y+(j-1)*18, sz=25+j*4;
+          const cx=x+n*(98-84*p)+n*j*9, cy=y+(j-1)*32, sz=33+j*6;
           const shard=[[cx-n*sz,cy-sz*.8],[cx+n*sz,cy-sz*.38],[cx+n*sz*.9,cy+sz*.54],[cx-n*sz*.88,cy+sz*.69]];
           shape(c,shard,j%2?cyan:white,a*(.13+j*.08));line(c,[...shard,shard[0]],white,1.6,a*.68);
           line(c,[shard[0],shard[2],shard[1]],pale,1,a*.86);
         }if(after)star(c,hx,hy,36*after,ivory,a*(1-after),6);break;}
       case 'shadow_relay': {
         for(let i=0;i<3;i++){
-          const u=smooth((t-i*.14)/.39),n=i===1?1:-1,ax=x+n*(99+i*14)*(1-u),ay=y+(i-1)*26; if(t<i*.14)continue;
+          const dt=travel-beatTimes[key][i],u=smooth(1+dt/.19),n=i===1?1:-1;
+          if(dt<-.19||dt>.39)continue;
+          const ax=aimX+n*(20+(115+i*13)*(1-u)),ay=aimY+8+(i-1)*51*(1-u);
           smoke(c,ax+n*11,ay+9,13+u*10,5,t,white,a*(1-u)*.46);
-          person(c,ax,ay,.77,n===1?plum:inkPurple,a*(1-u*.39),t+i*.5);
-          if(u>.18)fist(c,ax-n*9,ay-8,9,rose,a*.83,-n);
+          person(c,ax,ay,1.53,n===1?plum:inkPurple,a*(1-u*.39),t+i*.5);
+          if(u>.18)fist(c,ax-n*12,ay-8,12,rose,a*.83,-n);
         }break;}
       case 'ember_forms': {
-        const vx=x-72+132*p,vy=y+11-33*Math.sin(p*pi);
+        const vx=x-146+128*p+113*smooth(travel/.34),vy=y+3-42*Math.sin(p*pi);
+        for(const side of [-1,1]){
+          const arc=curve(20,u=>[vx-109*u,vy+side*48*Math.sin(u*pi)+u*17]);
+          line(c,arc,red,10,a*.69);line(c,arc,orange,5,a);line(c,arc,gold,1.5,a);
+        }
         for(let j=0;j<8;j++){
           const v=(j-4),u=j/8,z=curve(16,k=>[vx-k*(50+j*3),vy+v*2.5+Math.sin(k*pi)*(j-3)*6]);
           shape(c,[[vx+10,vy],[vx-5,vy+v*5],...z,[vx-21,vy+v*1.6]],j%3===0?red:j%3===1?orange:warm,a*(.81-u*.24));
@@ -548,21 +574,24 @@ window.BL_SIGNATURES = (() => {
         shape(c,[[vx+11,vy-5],[vx+19,vy-6],[vx+16,vy-2]],white,a);
         claws(c,vx+16,vy,12,red,a,t*2);break;}
       case 'panel_break': {
-        const w=61,ht=38;
-        box(c,x-w-4,y-ht-4,2*w+8,2*ht+8,white,a*.35);line(c,[[x-w,y-ht],[x+w,y-ht],[x+w,y+ht],[x-w,y+ht],[x-w,y-ht]],ink,3,a);
-        hatching(c,x-w+6,y-ht+5,29,20,ink,a*.82);hatching(c,x+w-35,y+ht-24,25,20,ink,a*.66);
-        for(const s of [-1,1])shape(c,[[x-w,y-s*ht],[x-11,y-6*s],[x+w,y+ht*s],[x+7,y+11*s]],after?.25<after?red:ink:ink,a*(.44+.56*p));
-        if(p>.55)line(c,[[x-w,y-ht],[x+w,y+ht]],white,1.15,a);break;}
+        const cx=x-135*(1-p)+94*smooth(travel/.23),r=18+76*p;
+        const edge=curve(32,u=>[cx-58*(1-Math.sin(pi*u)),y+r*(2*u-1)]);
+        const inner=curve(32,u=>[cx-58*(1-Math.sin(pi*u))-27*Math.sin(pi*u),y+r*(1-2*u)]);
+        shape(c,[...edge,...inner],ink,a);line(c,edge,red,4,a);line(c,inner,rose,1.4,a*.8);
+        for(let i=3;i<31;i+=q.lite?5:3){
+          const [xx,yy]=edge[i];line(c,[[xx-22,yy],[xx-49-rnd(i)*37,yy]],ink,1.7,a*.83);
+        }
+        break;}
       case 'roulette_mark': {
-        const px=x-58+55*p,py=y-38-27*Math.sin(p*pi);
-        disk(c,px,py,14,gold,a,.77,.29);rim(c,px,py,10,ivory,1.2,a*.83,.76);txt(c,'✦',px-4,py+4,ink,10,a*.9);
+        const px=x-96*(1-p),py=y-58*Math.sin(p*pi);
+        disk(c,px,py,14*(1-after),gold,a,.77,.29);rim(c,px,py,10,ivory,1.2,a*.83,.76);txt(c,'✦',px-4,py+4,ink,10,a*.9);
         for(let i=0;i<7;i++)disk(c,px+8*Math.sin(i*tau/7+t),py+6*Math.cos(i*tau/7+t),.9,ivory,a);
         if(after){star(c,hx,hy,13+36*after,orange,a*(1-after*.62),7,.23);star(c,hx,hy,11+19*after,ivory,a*(1-after),5);noise(c,hx,hy,38*after,red,a*(1-after),t);}
         break;}
       case 'transmute_grid': {
         rim(c,x,y+47,61,cyan,1.6,a*.89,.26);rim(c,x,y+47,45,white,1,a*.77,.23);markers(c,x,y+41,54,cyan,a*.52,t*.08);
         for(let i=-2;i<=2;i++){
-          const v=smooth((t-(i+2)*.066)/.46),cx=x+i*24,h0=v*(30+(i%2===0?24:0)),b=min(0,y+54);
+          const v=smooth((t-(i+2)*.066)/.46),cx=x+i*24,h0=v*(71+(i%2===0?39:0)),b=min(0,y+54);
           shape(c,[[cx-10,b],[cx-10,b-h0],[cx+3,b-h0-7],[cx+13,b-h0],[cx+13,b]],shaded(c,cx-9,b-h0,22,h0+4,palettes.stone),a*.98);
           if(h0>9)for(let j=0;j<4;j++){const yy=b-h0+rnd(j+i+19)*h0;line(c,[[cx-9,yy],[cx-2,yy+rnd(j)*3],[cx+3,yy-2]],j%2?ink:rust,.85,a*.75);}
           shape(c,[[cx+2,b],[cx+3,b-h0-7],[cx+13,b-h0],[cx+13,b]],ink,a*.72);
@@ -570,68 +599,83 @@ window.BL_SIGNATURES = (() => {
           if(v>.45)bolt(c,cx-8,b-3,cx+10,b-h0,cyan,.9,a*.43,i);
         }break;}
       case 'orbit_fist': {
-        for(let i=0;i<7;i++){
-          const z=(t*2.6+i*.14)%1,r=15+56*(1-z),ang=i*.69+t*9,px=x+Math.cos(ang)*r,py=y+Math.sin(ang)*r*.68;
-          fist(c,px,py,7+5*z,i%3===0?indigo:violet,a*(.53+z*.41),Math.cos(ang)>0?-1:1);
-          line(c,[pc(px,py,21,ang+.1),[px,py]],plum,1.3,a*.77);
-        }star(c,hx,hy,18*(.5+after),ivory,a*(1-after*.67),6);break;}
+        for(const [i,at] of beatTimes[key].entries()){
+          const dt=travel-at;
+          if(dt<-.33||dt>.31)continue;
+          const z=dt<0?smooth(1+dt/.33):1-smooth(dt/.31),dir=i%2?1:-1;
+          const px=aimX-dir*(16+120*(1-z)),py=aimY+(i-2.5)*24*(1-z);
+          line(c,[[px-dir*69,py+(i-2)*8],[px,py]],indigo,15,a*z*.64);
+          fist(c,px,py,11+9*z,i%3===0?indigo:violet,a*z,dir);
+        }
+        if(h)star(c,hx,hy,18*(.5+after),ivory,a*(1-after*.67),6);
+        break;}
       case 'silent_decree': {
-        const px=x-61*(1-p),r=10+64*p;
+        const px=x-99*(1-p),r=12+85*p;
         shape(c,[[px-11,y+1],[px-3,y-7],[px+11,y-4],[px+15,y],[px+9,y+6],[px-5,y+7]],inkPurple,a);
         line(c,[[px-7,y],[px+12,y]],ivory,1.7,a);
         for(let i=0;i<3;i++){const rr=8+r*.42+i*13;rim(c,x,y,rr,violet,2.7-i*.55,a*(.8-i*.16),.6,t);}
         if(h){for(const n of [-1,1])line(c,[[hx+n*16,hy-24],[hx+n*10,hy-24],[hx+n*10,hy+18],[hx+n*16,hy+18]],white,2,a*.88);}
         break;}
       case 'force_brake': {
-        const q0=smooth((t-q.contact-data.force_brake.duration)/.34),px=x-69+46*p+112*q0;
-        bolt(c,px-42,y,px,y,rose,2.9,a,2);narrowBubble(c,x,y,25+19*p,pale,a);
+        const px=x-144+121*p;
+        bolt(c,px-42,y,px,y,rose,2.9,a,2);narrowBubble(c,x,y,26+31*p,pale,a);
         for(let i=0;i<11;i++){const g=i*tau/11+after*2;const z=pc(x,y,(24+26*after)*(.9+rnd(i)*.37),g);disk(c,...z,1.4,steel,a*.76);}
         if(after)line(c,curve(12,u=>[hx-41*after*u,hy+Math.sin(u*pi)*9]),white,1.5,a*.86);break;}
       case 'mirror_hall': {
         for(let i=0;i<6;i++){
-          const k=i-2.5,w=21+i%2*6,px=x+k*(18+17*(1-p)),py=y+Math.sin(t*4+i)*18;
-          const ps=[[px-w,py-35],[px+w,py-25],[px+w*.75,py+31],[px-w,py+24]];
+          const k=i-2.5,w=27+i%2*9,px=x+k*(27+21*(1-p)),py=y+Math.sin(t*4+i)*18;
+          const ps=[[px-w,py-66],[px+w,py-45],[px+w*.75,py+60],[px-w,py+43]];
           shape(c,ps,i%2?blue:plum,a*.28);line(c,[...ps,ps[0],ps[2]],white,1.25,a*.85);
           person(c,px,py+.5,.44,pale,a*.34,t+i);
         }bolt(c,x-86,y-31,x+87,y+23,violet,1.8,a*.82,4);break;}
       case 'kaiju_crown': {
-        for(let i=0;i<6;i++){
-          const cx=x-78+i*9,cy=y-69+i*4,r=7+i*.9;
-          shape(c,[[cx-r,cy+7],[cx-1,cy-r-7],[cx+r,cy+4],[cx+3,cy+9]],i%2?blue:cyan,a*clamp(p*2-i*.11));
+        const sx=x-96,sy=y-104;
+        for(let i=0;i<7;i++){
+          const cx=sx-75+i*12,cy=sy+43-i*5,r=10+i*1.6;
+          shape(c,[[cx-r,cy+9],[cx-5,cy-r-12],[cx+r,cy+4],[cx+2,cy+12]],i%2?blue:cyan,a*clamp(p*2-i*.16));
         }
-        const q0=headProgress(t,q.contact);if(q0>.03){
-          const bx=x-38+68*q0,by=y-53+89*q0;
-          line(c,[[x-39,y-59],[bx,by]],blue,25*(1-after*.4),a*.76);line(c,[[x-39,y-59],[bx,by]],cyan,14,a);line(c,[[x-39,y-59],[bx,by]],white,5,a);
-          smoke(c,bx,by+12,24+after*26,7,t,blue,a*.5);noise(c,bx,by,13+after*35,cyan,a*.83,t);
-        }break;}
+        const charge=smooth(1+travel/.26),advance=charge+.53*smooth(travel/.14);
+        orb(c,sx,sy,5+20*p,cyan,a);
+        if(charge>.01){
+          const bx=sx+96*advance,by=sy+104*advance;
+          const beam=[[sx,sy],[bx,by]];
+          line(c,beam,blue,48,a*.53);line(c,beam,cyan,29,a*.83);line(c,beam,white,12,a);
+          for(let i=0;i<(q.lite?3:6);i++){
+            const u=(t*2.7+i*.31)%1,dx=(i%2?1:-1)*18;
+            line(c,[[lerp(sx,bx,u)+dx,lerp(sy,by,u)-dx],[lerp(sx,bx,u*.72)+dx,lerp(sy,by,u*.72)-dx]],white,2,a*.75);
+          }
+          if(h)smoke(c,hx,hy,25+after*30,7,t,blue,a*.56);
+        }
+        break;}
       case 'wizard_return': {
         for(const dir of [-1,1]){
-          const u=clamp(t*.95),col=dir>0?gold:rose;
-          const pts=curve(24,k=>[x+dir*(102-k*u*160),y+Math.sin(k*tau*1.7+t*8+dir)*19*k]);
+          const u=p,col=dir>0?gold:rose;
+          const pts=curve(24,k=>[x+dir*(141*(1-k*u)),y+Math.sin(k*tau*1.7+t*8+dir)*24*k*(1-k)]);
           line(c,pts,col,5,a*.36);line(c,pts,col,2.7,a);line(c,pts,ivory,.85,a*.91);orb(c,...pts[pts.length-1],4.2,col,a);
         }if(p>.69)star(c,hx,hy,9+19*after,gold,a*.88,9,t);break;}
       case 'inversion_lane': {
         for(let i=0;i<12;i++){
-          const f=(i+1)/12,px=x+(f-.48)*154*(1-after*.86),py=y+(rnd(i)*2-1)*39*(1-after*.7);
+          const f=(i+1)/12,px=x+(f-.48)*247*(1-after*.86),py=y+(rnd(i)*2-1)*39*(1-after*.7);
           shape(c,[[px-3,py-1],[px+3,py-3],[px+2,py+3]],steel,a*(.5+rnd(i)*.46));
           line(c,[[px,py],[px+(f-.52)*19,py+2]],pale,1,a*.7);
         }
         for(let i=0;i<4;i++)shape(c,[[x+43-i*28,y],[x+55-i*28,y-6],[x+52-i*28,y],[x+55-i*28,y+6]],white,a*.72);break;}
       case 'painted_tunnel': {
         for(const side of [-1,1]){
-          const px=x+side*65,w=24,b=y+23,cy=y-6,arch=curve(18,u=>[px+w*Math.cos(pi+u*pi),cy+36*Math.sin(pi+u*pi)]);
+          const px=x+side*86,w=37,b=y+69,cy=y-6,arch=curve(18,u=>[px+w*Math.cos(pi+u*pi),cy+62*Math.sin(pi+u*pi)]);
           shape(c,[[px-w,b],...arch,[px+w,b]],ink,a*.98);line(c,[[px-w,b],...arch,[px+w,b]],gold,3,a*.93);
-          for(let i=0;i<8;i++){const ang=pi+i*pi/7;line(c,[[px+Math.cos(ang)*w,cy+Math.sin(ang)*36],[px+Math.cos(ang)*(w+7),cy+Math.sin(ang)*43]],ivory,1.2,a*.76);}
+          for(let i=0;i<8;i++){const ang=pi+i*pi/7;line(c,[[px+Math.cos(ang)*w,cy+Math.sin(ang)*62],[px+Math.cos(ang)*(w+7),cy+Math.sin(ang)*69]],ivory,1.2,a*.76);}
           if(after)smoke(c,px+side*14,b-7,19*after+7,7,t,ivory,a*(1-after)*.78);
         }break;}
       case 'rubber_receipt': {
-        const ribbon=curve(32,u=>[x-95+190*u,y+Math.sin(u*3.4*pi+t*9)*29*Math.sin(u*pi)]);
+        const ribbon=curve(32,u=>[x+(u-.5)*(249-109*sinBeat(travel)),y+Math.sin(u*3.4*pi+t*9)*43*Math.sin(u*pi)]);
         line(c,ribbon,ink,12,a*.9);line(c,ribbon,warm,8.6,a);line(c,ribbon,ivory,2.1,a*.8);
         for(let i=5;i<28;i+=5){const z=ribbon[i];line(c,[[z[0]-2,z[1]-6],[z[0]+2,z[1]+6]],red,1.7,a*.72);}
         if(after)smoke(c,hx,hy,23*after,7,t,gold,a*(1-after));break;}
       case 'pocket_piano': {
-        const py=y-112+112*p,wide=31,side=Math.sin(t*6)*.08;
+        const py=y-144+144*clamp(t/q.contact)**2,wide=31,side=Math.sin(t*6)*.08;
         if(t<q.contact+.24)from(c,x,py,side,()=>{
+          c.scale(1.52,1.52);
           shape(c,[[-wide,-21],[18,-25],[33,-14],[31,0],[-29,0],[-34,-9]],ink,a);
           shape(c,[[-wide,-20],[19,-24],[33,-14],[-30,-10]],rust,a);box(c,-29,-9,59,14,gold,a);
           for(let i=0;i<10;i++){box(c,-28+i*5.7,-6,4.7,7,ivory,a);if(i%3!==1)box(c,-25+i*5.7,-7,2,4,ink,a);}
@@ -641,57 +685,58 @@ window.BL_SIGNATURES = (() => {
         break;}
       case 'kitchen_comet': {
         for(let i=0;i<3;i++){
-          const z=clamp((t-i*.18)/.38);if(t<i*.18)continue;
-          const px=x-70+i*33+55*z,py=y-Math.sin(z*pi)*(44-i*9)+i*5;
-          from(c,px,py,t*8+i,()=>{disk(c,-3,0,14,ink,a,.57);rim(c,-3,0,12,steel,2,a,.57);line(c,[[8,0],[24,0]],steel,4,a);line(c,[[10,-1],[22,-1]],ivory,1,a);});
+          const dt=travel-beatTimes[key][i],z=clamp(1+dt/.29);if(dt<-.29||dt>.26)continue;
+          const px=aimX+(i%2?1:-1)*(112*(1-z)+67*smooth(dt/.26)),py=aimY-Math.sin(z*pi)*(58-i*9)+39*smooth(dt/.26);
+          from(c,px,py,t*8+i,()=>{c.scale(1.33,1.33);disk(c,-3,0,14,ink,a,.57);rim(c,-3,0,12,steel,2,a,.57);line(c,[[8,0],[24,0]],steel,4,a);line(c,[[10,-1],[22,-1]],ivory,1,a);});
           if(z>.78)star(c,px,py,12,ivory,a*(1-z+.28),5);
         }break;}
       case 'comic_mute': {
         for(let i=0;i<3;i++){
-          const px=x+(i-1)*40,py=y-16+13*Math.sin(t*5+i);
+          const px=x+(i-1)*52,py=y-42+15*Math.sin(t*5+i);
           disk(c,px,py,18,ink,a,.64);disk(c,px,py,15.6,ivory,a,.64);
           shape(c,[[px-4,py+5],[px-8,py+22],[px+7,py+6]],ivory,a);
           txt(c,'...',px-8,py+3,black,13,a);
         }
         if(after)line(c,[[hx-21,hy+5],[hx+18,hy-14]],red,2,a*.8);break;}
       case 'portal_pinch': {
-        const w=16+8*p;
+        const w=15+36*p;
         gate(c,x-85,y,w,blue,a,t);gate(c,x+85,y,w,orange,a,-t);
-        const v=headProgress(t,q.contact);
-        if(h||v>.2){line(c,[[x-80,y-6],[x+81,y-6]],pale,1.2,a*.48);person(c,x-83+v*166,y, .48,v>.50?orange:blue,a*.84,t);}
+        const v=headProgress(t,contact);
+        if(h||v>.2){line(c,[[x-80,y-6],[x+81,y-6]],pale,1.2,a*.48);person(c,x-83+v*166,y, 1.64,v>.50?orange:blue,a*.84,t);}
         break;}
       case 'savepoint': {
-        const r=13+17*p+3*Math.sin(t*8);
+        const r=9+33*p+6*Math.sin(t*8);
         star(c,x,y,r,gold,a*.42,4);star(c,x,y,r*.70,warm,a,4);star(c,x,y,r*.45,ivory,a,4);
         for(let i=0;i<9;i++){const g=i*tau/9+t*.67, p0=pc(x,y,r*1.5,g);box(c,p0[0]-1,p0[1]-1,2,2,gold,a*.76);}
         if(after){box(c,hx-6,hy+25,12,2,lime,a*.94);box(c,hx-1,hy+20,2,12,lime,a*.94);rim(c,hx,hy+25,12+after*27,lime,1.4,a*(1-after),.3);}break;}
       case 'rail_dash': {
-        const px=lerp(x-114,x+126,headProgress(t,q.contact));
+        const px=x-146+292*headProgress(t,contact);
+        line(c,[[px-109,y],[px,y]],white,3,a);
         for(let i=0;i<4;i++){const s=4-i;line(c,[[px-46-s*14,y+i*3],[px+9,y+i*3]],i%2?white:cyan,2-i*.3,a*.82);}
-        for(let i=0;i<4;i++)person(c,px-i*13,y-2,.41,i===0?blue:cyan,a*(.84-i*.17),t+i*.2);
+        for(let i=0;i<4;i++)person(c,px-i*24,y-2,1.22,i===0?blue:cyan,a*(.84-i*.17),t+i*.2);
         shape(c,[[px+22,y],[px,y-13],[px+6,y],[px,y+13]],white,a*.93);break;}
       case 'hex_notes': {
         for(let i=0;i<6;i++){
-          const px=x+(i-2.5)*18,py=y+Math.sin(t*6+i)*21,ph=sinBeat(t-i*.09),r=8+ph*9,col=i%2?violet:warm;
+          const px=x+(i-2.5)*29,py=y+Math.sin(t*6+i)*29,ph=clamp(1-Math.abs(travel-beatTimes[key][i%3])/.18),r=10+ph*16,col=i%2?violet:warm;
           const hex=curve(6,u=>pc(px,py,r,u*tau));shape(c,hex,col,a*.27);line(c,hex,col,2.1,a);
           disk(c,px-1,py+4,2.9,white,a,.69);line(c,[[px+1,py+3],[px+1,py-7],[px+7,py-4]],white,1.5,a);
         }break;}
       case 'pixel_stack': {
         const pieces=[[[0,1],[1,1],[1,0],[2,0]],[[0,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[0,1],[1,1]]];
-        for(let i=0;i<3;i++){const z=smooth((t-i*.071)/.51),cx=x+(i-1)*34-12,cy=y-89+z*96;for(const [u,v] of pieces[i])block(c,cx+u*9,cy+v*9,9,[rose,blue,warm][i],a);}
-        if(after){for(let i=-6;i<=6;i++)block(c,x+i*9,y+28,9,i%2?cyan:ivory,a*(1-after*.59));line(c,[[x-65,y+31],[x+66,y+31]],white,3.1,a*(1-after));}break;}
+        for(let i=0;i<3;i++){const z=smooth((t-i*.071)/(q.contact-i*.071)),cx=x+(i-1)*42-18,cy=y-132+z*119;for(const [u,v] of pieces[i])block(c,cx+u*13,cy+v*13,13,[rose,blue,warm][i],a);}
+        if(after){for(let i=-6;i<=6;i++)block(c,x+i*13-6,y+13,13,i%2?cyan:ivory,a*(1-after*.59));line(c,[[x-84,y+19],[x+85,y+19]],white,3.1,a*(1-after));}break;}
       case 'redline_vault': {
-        const z=headProgress(t,q.contact),px=x-126+259*z,py=y-69*Math.sin(z*pi);
-        for(let j=0;j<5;j++){const k=j/5;person(c,px-j*19,py+8*j,.53,j%2?orange:red,a*(1-k*.83),t+j*.15);}
+        const z=headProgress(t,contact),px=x-175+350*z,py=y-82*smooth(travel/.16);
+        for(let j=0;j<5;j++){const k=j/5;person(c,px-j*27,py+8*j,1.47,j%2?orange:red,a*(1-k*.83),t+j*.15);}
         bolt(c,px-91,py+31,px+9,py-6,gold,2.8,a,9);
         bolt(c,px-57,py-11,px+17,py-18,warm,1.8,a*.72,5);break;}
       case 'prism_construct': {
-        for(let i=-2;i<=2;i++){const px=x+i*15;box(c,px-2,y-33,4,56,green,a*.6);line(c,[[px,y-32],[px,y+21]],mint,1.1,a*.82);}
-        rim(c,x,y+20,37,mint,2.2,a,.32);rim(c,x,y-31,36,green,1.7,a,.32);
-        const q0=smooth((t-q.contact-.70)/.32);fist(c,x-99+93*q0,y-1,22,green,a);line(c,[[x-100,y+13],[x-28,y+13]],mint,2.5,a*.78*(.7+q0*.3));break;}
+        for(let i=-2;i<=2;i++){const px=x+i*20;box(c,px-2,y-66,4,134,green,a*.6);line(c,[[px,y-65],[px,y+67]],mint,1.1,a*.82);}
+        rim(c,x,y+68,45,mint,2.2,a,.32);rim(c,x,y-66,45,green,1.7,a,.32);
+        const q0=smooth((t-q.contact-.70)/.32);fist(c,x-146+119*q0,y-1,34,green,a);line(c,[[x-100,y+13],[x-28,y+13]],mint,2.5,a*.78*(.7+q0*.3));break;}
       case 'magnet_yoke': {
         for(const d of [-1,1]){
-          const px=x+d*(72-32*p),py=y-5;
+          const px=x+d*(116-72*p),py=y-5;
           for(let j=0;j<4;j++){
             const k=j*.23,t0=t+d*j*.16;
             const b=curve(20,u=>[lerp(px,x,u),py+Math.sin(u*pi)*(16+10*j)*d+Math.sin(t0*7+u*5)*3]);
@@ -701,41 +746,41 @@ window.BL_SIGNATURES = (() => {
         }break;}
       case 'elastic_rebound': {
         for(const d of [-1,1]){
-          const u=smooth((t-(d>0?.09:.47))/.46);if(u<=0)continue;
-          const px=x+d*(101-93*u),py=y-22*d*Math.sin(u*pi);
-          const band=curve(20,z=>[x+d*(109+z*(Math.abs(px-x)-109)), y+Math.sin(z*pi)*d*27* (1-u*.62)]);
-          line(c,band,ink,11,a*.86);line(c,band,blue,8,a);line(c,band,white,1.5,a*.76);fist(c,px,py,13,blue,a,-d);
+          const dt=travel-(d>0?0:.19),u=smooth(1+dt/.32)*(1-smooth(dt/.39));if(u<=0)continue;
+          const px=x+d*(148-132*u),py=y-22*d*Math.sin(u*pi);
+          const band=curve(20,z=>[x+d*(151+z*(Math.abs(px-x)-151)), lerp(y,py,z)+Math.sin(z*pi)*d*27* (1-u*.62)]);
+          line(c,band,ink,11,a*.86);line(c,band,blue,8,a);line(c,band,white,1.5,a*.76);fist(c,px,py,18,blue,a,-d);
         }break;}
       case 'thunder_caption': {
-        const tr=headProgress(t,q.contact),by=y-126+126*tr;
-        if(tr>.04){bolt(c,x-18,y-125,hx,by,warm,4.3,a,8);bolt(c,x+29,y-73,hx,by,orange,2.6,a*.87,6);}
+        const tr=smooth(1+travel/.19),by=lerp(y-174,hy,tr);
+        if(tr>.04){bolt(c,x-18,y-174,hx,by,warm,7.4,a,8+Math.floor(t*19));bolt(c,x+29,y-73,hx,by,orange,2.6,a*.87,6);}
         if(after){star(c,hx,hy,25+32*after,white,a*(1-after),8);txt(c,'KRAK',hx+17,hy-13,ivory,17,a*(1-after*.75));}
         else markers(c,x,y,14+11*p,warm,a*.74,t);break;}
       case 'ornithopter_wake': {
-        const px=x-98+195*headProgress(t,q.contact),py=y-52+7*Math.sin(t*6),flap=14+10*Math.sin(t*36);
-        for(const d of [-1,1])wing(c,px,py,43,flap,d<0?gold:steel,a*.86,d);
+        const px=x-146+292*headProgress(t,contact),py=y-69+7*Math.sin(t*6),flap=26+19*Math.sin(t*36);
+        for(const d of [-1,1])wing(c,px,py,78,flap,d<0?gold:steel,a*.86,d);
         shape(c,[[px-19,py+2],[px-8,py-4],[px+14,py-4],[px+22,py],[px+12,py+4]],sand(),a);
         for(let i=0;i<4;i++)wave(c,px-25,y+9+i*9,37+i*7,4+i,aColor(i),a*(.68-i*.10),t*13+i,1.8);
         break;}
       case 'borrowed_name': {
-        const r0=26+17*p;rim(c,x,y,r0,gold,1.6,a,.79);rim(c,x,y,r0*.7,inkPurple,3.1,a,.78);
+        const r0=13+49*p;rim(c,x,y,r0,gold,1.6,a,.79);rim(c,x,y,r0*.7,inkPurple,3.1,a,.78);
         for(let i=0;i<8;i++){const g=i*tau/8-.15*t,[px,py]=pc(x,y,r0*.91,g);from(c,px,py,g+pi*.5,()=>{line(c,[[-3,4],[-3,-5],[1,-5],[3,-2],[0,0],[-2,0]],ivory,1.3,a*.9);});}
         line(c,[[x-18,y],[x-7,y-7],[x+1,y+7],[x+11,y-6],[x+20,y]],gold,2,a*.85);
         for(let j=0;j<3;j++)star(c,x-9+j*9,y+15,2.2,ivory,a*.71);break;}
       case 'clockwork_hour': {
-        for(let i=0;i<2;i++){const px=x+(i?-31:19),py=y+(i?15:-4),r=i?22:35;
+        for(let i=0;i<2;i++){const px=x+(i?-45:30),py=y+(i?24:-9),r=i?32:55;
           disk(c,px,py,r,ink,a*.85);rim(c,px,py,r,rust,3.6,a);rim(c,px,py,r*.84,gold,1.3,a*.86);markers(c,px,py,r*.98,gold,a,t*(i?-1:1));
           line(c,[[px,py],pc(px,py,r*.69,t*(i?-8:5))],gold,2,a);line(c,[[px,py],pc(px,py,r*.45,t*(i?4:-3))],white,1.4,a);}
         for(let i=0;i<3&&after;i++)person(c,x-i*8,y,.59,pale,a*(.37-i*.09),t-i*.4);break;}
       case 'farshore_gate': {
-        const wallX=x+32,h0=67*p;
-        for(let i=0;i<4;i++)for(let j=0;j<2;j++)box(c,wallX-19+j*21+i%2*4,y+24-i*h0/3,21,10, i%2?steel:inkPurple,a*.85);
+        const wallX=x+42,h0=143*p;
+        for(let i=0;i<10;i++)for(let j=0;j<2;j++)box(c,wallX-19+j*22+i%2*5,y+51-i*h0/9,21,15, i%2?steel:inkPurple,a*.85);
         for(let i=0;i<11;i++){const px=x-61+rnd(i)*121,py=y-30-rnd(i+18)*59;star(c,px,py,1.5+rnd(i)*2.5,i%2?white:pale,a*.81);}
-        line(c,[[x-55,y+36],[x+61,y+36]],ivory,1.35,a*.66);person(c,x-15+after*50,y+10,.48,pale,a*.62,t);break;}
+        line(c,[[x-55,y+36],[x+61,y+36]],ivory,1.35,a*.66);person(c,x-15+after*74,y+10,1.4,pale,a*.62,t);break;}
       case 'paper_constellation': {
         for(let i=0;i<8;i++){
-          const g=i*tau/8+t*2.25, r=(25+14*(i%3))*(1-after*.56),[px,py]=pc(x,y,r,g);
-          from(c,px,py,g+pi/2,()=>{
+          const g=i*tau/8+t*2.25, r=(55+20*(i%3))*(1-after*.71),[px,py]=pc(x,y,r,g);
+          from(c,px,py,g+pi/2+after*pi/2,()=>{
             shape(c,[[14,0],[-12,-10],[-7,0],[-12,10]],ivory,a);
             shape(c,[[14,0],[-7,0],[-12,10]],gold,a*.74);line(c,[[-7,0],[14,0]],rust,1,a*.76);
           });
@@ -743,43 +788,57 @@ window.BL_SIGNATURES = (() => {
         }break;}
       case 'foxfire_parade': {
         for(let i=0;i<5;i++){
-          const g=i*tau/5+t*1.49,r=32+17*(i%2),[px,py]=pc(x,y,r*(1-after*.56),g), dr=6+i%2*2;
-          shape(c,[[px-dr,py+2],[px-dr*.48,py-5],[px+1,py-17],[px+dr,py+1],[px+3,py+7]],i%2?blue:cyan,a*.88);
+          const g=i*tau/5+t*1.49,r=61+24*(i%2),[px,py]=pc(x,y,r*(1-after*.56),g), dr=9+i%2*3;
+          shape(c,[[px-dr,py+2],[px-dr*.48,py-5],[px+1,py-29-6*Math.sin(t*9+i)],[px+dr,py+1],[px+3,py+7]],i%2?blue:cyan,a*.88);
           shape(c,[[px-3,py+2],[px,py-7],[px+3,py+2],[px,py+5]],white,a*.92);
         }
         shape(c,[[x-13,y-21],[x-4,y-11],[x+4,y-11],[x+13,y-21],[x+11,y+4],[x,y+13],[x-10,y+3]],ivory,a*.82);
         line(c,[[x-8,y-3],[x-3,y-1],[x-1,y-3]],indigo,1.3,a);line(c,[[x+8,y-3],[x+3,y-1],[x+1,y-3]],indigo,1.3,a);break;}
       case 'moon_rabbit': {
-        const moonY=y-49;disk(c,x,moonY,21,gold,a*.88);disk(c,x+8,moonY-4,17,inkPurple,a*.91);
+        const moonY=y-76;disk(c,x,moonY,36,gold,a*.88);disk(c,x+13,moonY-6,31,inkPurple,a*.91);
         disk(c,x-4,moonY+4,6,ink,a,.69);disk(c,x-3,moonY-3,4,ink,a);
         disk(c,x-5,moonY-8,2.5,ink,a,2.1,-.44);disk(c,x,moonY-8,2.15,ink,a,2.2,.29);
-        const py=y-28+42*after;box(c,x-17,py,34,12,rust,a);line(c,[[x-4,py-2],[x+12,py-33]],gold,4,a);
+        const py=y-66+54*p-24*Math.sin(after*pi);box(c,x-25,py,50,16,rust,a);line(c,[[x-4,py-2],[x+12,py-33]],gold,4,a);
         if(after)star(c,hx,hy,20+31*after,ivory,a*(1-after),7);break;}
       case 'bell_of_tides': {
-        const px=x-29+58*p;orb(c,px,y-31,9,blue,a);orb(c,2*x-px,y-31,9,gold,a);
+        const px=x-55+110*p;orb(c,px,y-31,9,blue,a);orb(c,2*x-px,y-31,9,gold,a);
+        const crest=x-125+125*p+77*after;
+        const lip=curve(24,u=>[crest-114*u+25*Math.sin(u*tau),y+39-104*Math.sin(u*pi)*p]);
+        shape(c,lip,blue,a*.54);line(c,lip,cyan,6,a);line(c,lip,white,1.5,a);
         for(let i=0;i<5;i++){
-          wave(c,x,y+8+i*7,50+i*7,9+i*2,i%2?mint:blue,a*(.87-i*.105),t*15+i*.76,3.8-i*.41);
-          if(i<3)wave(c,x,y+6+i*6,47+i*5,8+i*2,white,a*.66,t*15+i*.76,1.2);
+          wave(c,x,y+8+i*7,88+i*9,13+i*2,i%2?mint:blue,a*(.87-i*.105),t*15+i*.76,3.8-i*.41);
+          if(i<3)wave(c,x,y+6+i*6,85+i*7,12+i*2,white,a*.66,t*15+i*.76,1.2);
         }break;}
       case 'bargain_thread': {
-        const px=x-58,y0=y-9;box(c,px-5,y0-17,10,34,rust,a);disk(c,px,y0-16,8,gold,a,.47);disk(c,px,y0+16,8,gold,a,.47);
+        const px=x-104,y0=y-9;box(c,px-5,y0-17,10,34,rust,a);disk(c,px,y0-16,8,gold,a,.47);disk(c,px,y0+16,8,gold,a,.47);
         for(let i=0;i<5;i++){const py=y0-12+i*6;line(c,[[px-5,py],[px+5,py+4]],gold,1.5,a);}
         line(c,curve(27,u=>[lerp(px,hx,u),lerp(y0,hy,u)+Math.sin(u*tau*3+t*12)*15*Math.sin(u*pi)]),gold,2.2,a);
-        for(let i=0;i<3;i++)rim(c,hx,hy-6+i*7,9+i*1.6,ivory,1.1,a,.41,t);break;}
+        for(let i=0;i<3;i++)rim(c,hx,hy-24+i*23,19+i*2.6,ivory,1.1,a,.41,t);break;}
       case 'glass_dragon': {
-        const px=x-77+148*p, py=y-13-24*Math.sin(p*pi);
-        const pts=curve(30,u=>[px-u*102,py+Math.sin(u*2.6*pi-t*7)*19*u]);
-        line(c,pts,blue,10,a*.53);line(c,pts,cyan,6,a*.88);line(c,pts,white,1.35,a);
+        const px=x-132+67*p,py=y-25-39*Math.sin(p*pi);
+        const breath=smooth(1+travel/.23),reach=breath+.61*smooth(travel/.27);
+        const ex=lerp(px+19,hx,reach),ey=lerp(py,hy,reach);
+        if(breath>0&&travel<.79){
+          const fade=a*(1-smooth((travel-.43)/.36));
+          shape(c,[[px+15,py],[ex,ey-34*reach],[ex,ey+34*reach]],cyan,fade*.45);
+          line(c,[[px+17,py],[ex,ey]],white,4,fade);
+          for(let i=0;i<(q.lite?7:14);i++){
+            const v=(t*2.9+rnd(i))%1;
+            facet(c,lerp(px+17,ex,v),lerp(py,ey,v)+v*reach*(rnd(i+3)-.5)*59,3+5*v,t+i,palettes.frost,fade);
+          }
+        }
+        const pts=curve(30,u=>[px-u*154,py+Math.sin(u*2.6*pi-t*7)*41*u]);
+        line(c,pts,blue,23,a*.73);line(c,pts,cyan,13,a*.88);line(c,pts,white,1.35,a);
         for(let i=3;i<pts.length;i+=4){const [qx,qy]=pts[i];shape(c,[[qx-6,qy],[qx-2,qy-13],[qx+6,qy]],cyan,a*.83);}
         shape(c,[[px-15,py+6],[px-19,py-18],[px-8,py-11],[px+9,py-17],[px+23,py-3],[px+17,py+4],[px+7,py],[px+9,py+11]],blue,a);
         shape(c,[[px-9,py-8],[px+9,py-11],[px+19,py-4],[px+6,py-1]],cyan,a);disk(c,px+10,py-6,2.2,white,a);
-        if(t>.20&&t<.95){const z=clamp((t-.20)/.65);for(let i=0;i<13;i++){const v=(z+i*.077)%1,xx=px+13+v*82,yy=py+(i-6)*v*6;facet(c,xx,yy,2.4+4*rnd(i),.15+i*.17,palettes.frost,a*(1-v*.8));line(c,[[xx-12,yy-v*2],[xx,yy]],cyan,1.2,a*(1-v));}}
         if(after)noise(c,hx,hy,19+56*after,white,a*(1-after),t,18);break;}
     }
     c.restore();
     paint();
   };
-  function headProgress(t,contact){return smooth((t-contact*.48)/(.35+contact*.48));}
+  // Crossing moves pass the centre at contact. Their exit never controls gameplay.
+  function headProgress(t,contact){return smooth(.5+(t-contact)/(2*min(.35,max(.1,contact))));}
   function narrowBubble(c,x,y,r,k,a){rim(c,x,y,r,k,1.4,a*.86,1.21);rim(c,x,y,r*.73,white,1.2,a*.56,1.13);}
   function sinBeat(x){return .5+.5*Math.cos(x*tau*3.4);}
   function sand(){return '#d6b384';}

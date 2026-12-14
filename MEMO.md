@@ -599,3 +599,10 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [x] ~~Dismantle brief cut, Malevolent Shrine height and pillars, Unlimited Void convergence and collapse, Star Finger extension and return, Bloodbending joint flow and Force Lightning reach.~~
 - [x] ~~Reproduced three failing tests before edits. All 104 local tests passed after regeneration. Repeat generation was byte-identical. Checked 756 finite drawing traces across 21 powers, two quality settings, six times and three horizontal positions.~~
 - [ ] Inspect actual pixels, clipping and timing on Android. Drawing traces do not establish device appearance or performance. Signature scale review remains open. No change to damage, timers, or the optional particle setting.
+
+## Signature motion and scale — 2026-12-14
+
+- [x] ~~Adjusted all 40 Signature cast renderers individually. Meteor Palm has a wider charged beam, Kaiju Crown projects a longer diagonal plume, and Glass Dragon stays upstream and breathes a widening frost cone toward the target.~~
+- [x] ~~Aligned five repeating animations with the native strike intervals. Updated crossing, falling and return paths, portal height, cage proportions, waves, and control cues. Existing native hit areas, damage, duration and opt-in particle setting are unchanged.~~
+- [x] ~~Two new size and timing regressions reproduced before edits. All 107 tests passed locally. Repeat bundle generation was byte-identical. 1,680 Signature drawing checks cover both quality modes, three horizontal positions and seven sample times per move.~~
+- [ ] Inspect rendered pixels, clipping, actual gameplay timing and frame pacing on device. The drawing checks use simulated canvas calls. No APK verification claimed.

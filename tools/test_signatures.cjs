@@ -36,3 +36,47 @@ test('all signature consequence programs execute once per impacted body and use 
  const html=read('app/src/main/assets/index.html');
  assert.ok(html.includes('<script id="blSignatures">\n'+read('tools/blsignatures.js').trimEnd()+'\n</script>'));
 });
+
+function signatureFrame(key,lite,age,offset=0){
+ const calls=[],c=new Proxy({}, {get(_,k){return (...args)=>calls.push([k,...args]);},set(){return true;}});
+ const times=read('tools/blpowers2.js').match(/const directTimes=\[([^\]]+)/)[1].split(',').map(Number);
+ const contact=times[keys.indexOf(key)];
+ load().draw(c,key,{x:offset,y:-90,age:age??contact,contact,lite});
+ return calls;
+}
+test('lightning, breath and rail dash reach the aim point at the scheduled contact',()=>{
+ for(const lite of [true,false])for(const key of ['thunder_caption','kaiju_crown','rail_dash']){
+  const at=signatureFrame(key,lite);
+  assert.ok(at.some(([op,x,y])=>op==='lineTo'&&Math.hypot(x,y+90)<.001),key);
+ }
+});
+test('portal pair, frost cone and charged beam keep full size across both quality modes',()=>{
+ for(const lite of [true,false]){
+  const portals=signatureFrame('portal_pinch',lite).filter(([op,x,y,r,ry])=>op==='ellipse'&&ry>=65);
+  assert.equal(portals.length,2);
+  assert.ok(signatureFrame('glass_dragon',lite).some(([op,x,y])=>op==='lineTo'&&Math.abs(x)<1&&Math.abs(y+90)<1));
+  assert.ok(signatureFrame('meteor_palm',lite).some(([op,x,y,r])=>op==='ellipse'&&x<=-140&&r>=35));
+ }
+});
+
+test('all 40 Signature moves balance canvas transforms and stay finite at native timings',()=>{
+ const S=load(),times=read('tools/blpowers2.js').match(/const directTimes=\[([^\]]+)/)[1].split(',').map(Number);
+ assert.equal(times.length,keys.length);
+ let depth=0;
+ const c=new Proxy({}, {get(_,op){return (...args)=>{
+  if(op==='save')depth++;
+  if(op==='restore')assert.ok(--depth>=0);
+  for(const v of args)if(typeof v==='number')assert.ok(Number.isFinite(v),op);
+  if(op==='createLinearGradient')return {addColorStop(){}};
+ };},set(_,prop,v){if(typeof v==='number')assert.ok(Number.isFinite(v),prop);return true;}});
+ for(const [i,key] of keys.entries())for(const lite of [true,false]){
+  const contact=times[i];
+  for(const age of [contact*.44,contact,contact+.23,contact+.6,1.67,2.4,contact+13.9]){
+   for(const x of [-205,0,205]){
+    const hit={x,y:-90,age:contact};
+    S.draw(c,key,{x,y:-90,contact,age,lite,contacts:age<contact?[]:[{hit,target:{x:x+14,y:-73}}]});
+    assert.equal(depth,0,key);
+   }
+  }
+ }
+});

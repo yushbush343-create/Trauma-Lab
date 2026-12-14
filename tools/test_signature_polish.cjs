@@ -20,7 +20,7 @@ const ctx={
   beginPath(){},closePath(){},stroke(){strokes++},fill(){strokes++},
   moveTo(...nums){check(nums);points.push(nums)},lineTo(...nums){check(nums)},
   ellipse(...nums){check(nums)},fillRect(...nums){check(nums);strokes++},
-  fillText(str,...nums){check(nums);strokes++},translate(...nums){check(nums)},rotate(...nums){check(nums)}
+  fillText(str,...nums){check(nums);strokes++},scale(...nums){check(nums)},translate(...nums){check(nums)},rotate(...nums){check(nums)}
 };
 function check(nums){assert.ok(nums.every(Number.isFinite));}
 for(const [key,d] of Object.entries(data)){

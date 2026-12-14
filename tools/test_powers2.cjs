@@ -336,7 +336,7 @@ test('native Signature adapter accepts every Fusion and Fiction operation and pr
   SIGFX.length=0;
   const k={key:'fusion_test',dir:1,x:0,y:-60};
   assert.equal(ctx.signatureDamage(o,effect.mode,effect.n,k),true,effect.mode);
-  if(['hold','freeze','metalClamp','threadBind'].includes(effect.mode))assert.ok(SIGFX.some(r=>r.kind===effect.mode&&r.dur===effect.n),effect.mode+' '+effect.n);
+  if(['hold','freeze','metalClamp','threadBind'].includes(effect.mode))assert.ok(SIGFX.some(r=>r.kind===(effect.mode==='freeze'?'slow':effect.mode)&&r.dur===effect.n),effect.mode+' '+effect.n);
  }
  assert.equal(V.pain,0);assert.ok(seg.wounds[0].bleed<1);
 });
@@ -554,4 +554,38 @@ test('Nevermove roots before drawing the caught body toward its visible emitter'
  assert.equal(l.calls[0][1],14);assert.equal(l.aims[1].x,-158);
  assert.ok(l.aims.every(v=>v.o===a));assert.ok(!l.casts[0].marks.has(b.bd));
  l.paint(false);l.paint(true);
+});
+
+test('elemental source silhouettes have matching attack masks and material-specific prop effects',()=>{
+ const l=fictionLab(),F=l.F;
+ const fist=F.byId.get('fiction_fist'),emperor=F.byId.get('fiction_emperor'),dragon=F.byId.get('fiction_dragon');
+ assert.equal(fist.w,124);assert.equal(fist.h,52);assert.equal(emperor.w,142);assert.equal(dragon.w,96);
+ function run(key,x,y){
+   const q=fictionLab(),d=q.F.byId.get('fiction_'+key),o=q.body(x,y-90);
+   q.cast(key);q.tick(d.at+.01);q.paint(false);q.paint(true);return q.calls;
+ }
+ assert.ok(run('fist',110,35).some(v=>v[0]==='burn'));
+ assert.equal(run('fist',110,55).length,0);
+ assert.ok(run('emperor',130,0).some(v=>v[0]==='scorch'));assert.equal(run('emperor',145,0).length,0);
+ assert.ok(run('dragon',80,10).some(v=>v[0]==='drenched'));assert.equal(run('dragon',95,45).length,0);
+ assert.ok(run('shriek',30,-45).some(v=>v[0]==='lift'));
+ assert.equal(run('shriek',40,88).length,0);
+ assert.equal(run('vision',100,16).length,0);assert.ok(run('vision',100,5).some(v=>v[0]==='burn'));
+ for(const key of ['dragon','fist','emperor','age','path','optic','vision']){
+   const q=fictionLab(),d=q.F.byId.get('fiction_'+key);
+   const p={x:25,y:-90,R:5,vx:0,vy:0,av:0},far={...p,x:999};q.props.push(p,far);
+   q.cast(key);q.tick(d.at+.01);q.paint(true);
+   assert.equal(far.vx,0);assert.ok(!far.dead);
+   if(key==='dragon'){assert.deepEqual(q.surfaces,['wet']);assert.ok(p.vx>0&&p.vy<0);}
+   if(key==='fist'||key==='emperor'||key==='vision')assert.deepEqual(q.surfaces,['hot']);
+   if(key==='age'||key==='path'){assert.deepEqual(q.surfaces,['frozen']);assert.ok(q.damage.includes('cold'));}
+   if(key==='optic'){assert.deepEqual(q.surfaces,[]);assert.ok(q.damage.includes('impact'));}
+ }
+});
+test('Abyss Shriek retains four independent upward pulses and misses after a body leaves its arc',()=>{
+ const l=fictionLab(),d=l.F.byId.get('fiction_shriek'),a=l.body(15,-110);
+ l.cast('shriek');l.tick(d.at+.01);assert.equal(l.calls.length,2);l.paint(false);
+ l.tick(.13);assert.equal(l.calls.length,4);
+ a.x=140;l.tick(.13);assert.equal(l.calls.length,4);
+ a.x=15;l.tick(.13);assert.equal(l.calls.length,6);l.paint(true);
 });

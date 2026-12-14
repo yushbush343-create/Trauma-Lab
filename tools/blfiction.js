@@ -64,7 +64,7 @@ window.BL_FICTION=(()=>{
   group='Anime';series='Naruto';
   move('push','Almighty Push','d9f7ff',.36,147,0,'out:244 bruise:20','impact','An expanding pressure front repels bodies and props.');
   move('pull','Universal Pull','b9a5ff',.44,132,0,'pull:208','pull','Draws nearby bodies and loose objects to the selected point.');
-  move('dragon','Water Dragon Jutsu','42cafa',.68,67,44,'drenched:7 release:167','wet','A curling water dragon drenches and sweeps targets sideways.');
+  move('dragon','Water Dragon Jutsu','42cafa',.68,96,54,'drenched:7 release:167','wet','A curling water dragon drenches and sweeps targets sideways.');
   move('forest','Deep Forest Emergence','86b959',.63,115,76,'lift:87 threadBind:14','wood','Rising trunks entangle limbs for 14 seconds.');
   move('inferno','Great Fire Annihilation','ff7426',.64,141,56,'burn:12 scorch:9 release:83','hot','A broad wall of flame sears on contact and leaves lingering burns.');
   move('warp','Kamui','b4a6cf',.66,32,0,'blink:145',null,'A pinwheel distortion displaces one nearby subject.');
@@ -81,8 +81,8 @@ window.BL_FICTION=(()=>{
   move('blue','Cursed Technique Lapse: Blue','278bff',.43,113,0,'pull:98','pull','A contracting blue field draws in loose matter repeatedly.',[0,.18,.36,.54,.72,.9]);
   series='One Piece';
   move('age','Ice Age','9ae9ff',.58,149,73,'freeze:14 frostbite:14','frozen','An ice shelf spreads outward and freezes exposed limbs.');
-  move('fist','Fire Fist','ff8c28',.44,85,41,'burn:17 release:181','hot','A huge flaming fist drives through the selected lane.');
-  move('emperor','Flame Emperor','ff561c',1.08,114,0,'scorch:10 out:184','hot','A compact sun drops into a spreading firestorm.');
+  move('fist','Fire Fist','ff8c28',.44,124,52,'burn:17 release:181','hot','A huge flaming fist drives through the selected lane.');
+  move('emperor','Flame Emperor','ff561c',1.08,142,0,'scorch:10 out:184','hot','Spiraling flames gather into a gigantic sun-like fireball, then launch toward the target.');
   series='Demon Slayer';
   move('wheel','Water Wheel','49bfff',.47,64,0,'slice:16 lift:95','shear','A rolling circular cut crests in a foaming arc.');
   series='Yu Yu Hakusho';
@@ -190,6 +190,9 @@ window.BL_FICTION=(()=>{
     if(d.key==='veigar')return Math.abs(Math.hypot(x,y)-d.w)<=8+pad;
     if(!d.h)return Math.hypot(x,y)<=d.w+pad;
     if(Math.abs(x)>d.w+pad)return false;
+    if(d.key==='dragon')return (x/(d.w+pad))**2+(y/(d.h+pad))**2<=1;
+    if(d.key==='shriek')return y>=-d.h-pad&&y<=d.h+pad&&Math.abs(x)<=d.w*(.28+.72*clamp((d.h-y)/(2*d.h)))+pad;
+    if(d.key==='vision')return Math.min(Math.abs(y-4),Math.abs(y+4))<=7+pad;
     if(d.key==='tri')return y>=-d.h-pad&&y<=d.h+pad&&Math.abs(x)<=d.w*clamp((y+d.h)/(2*d.h))+pad;
     if(['breath','inferno','voice','fus'].includes(d.key))return Math.abs(y)<=d.h*(.12+.88*clamp((x+d.w)/(2*d.w)))+pad;
     return Math.abs(y)<=d.h+pad;
@@ -402,8 +405,8 @@ window.BL_FICTION=(()=>{
       const flash=dt<0?0:1-smooth(beat/.28);
       // Charge filaments collapse into the actual emitter. A silhouette survives on low quality.
       if(dt<0&&['final','galick','spirit','death','lux','laguna','bang','emperor','red','blue','nova','black','strike'].includes(key)){
-        const X=({final:-w+22,galick:-w,spirit:-w,death:-w,lux:-149,laguna:-123,bang:-144*(1-travel)})[key]??0;
-        const Y=key==='emperor'?-121*(1-smooth((t-.57)/.51)):key==='laguna'?-69:0;
+        const X=({final:-w+22,galick:-w,spirit:-w,death:-w,lux:-149,laguna:-123,bang:-144*(1-travel),emperor:-184*(1-smooth((t-at*.62)/(at*.38)))})[key]??0;
+        const Y=key==='emperor'?-68*(1-smooth((t-at*.62)/(at*.38))):key==='laguna'?-69:0;
         const reach=(key==='death'?37:key==='emperor'?115:75);
         glow(X,Y,reach,k,a*.59*p);
         for(let i=0;i<count;i++){
@@ -446,13 +449,17 @@ window.BL_FICTION=(()=>{
           }
           oval(0,0,13*p,ink);ring(0,0,15*p,white);break;
         case 'dragon':{
-          const x=-171+152*travel+94*u,y=-37*sin(travel*pi);
+          const x=-218+180*travel+104*u,y=-44*sin(travel*pi);
           const spine=curve(32,v=>[x-194*v,y+sin(v*9-t*7)*v*62]);
           line(spine,'#153c63',49);line(spine,k,37);line(spine,'#83e5ff',17,a*.9);line(spine,white,5,a*.82);
           for(let i=4;i<spine.length;i+=4){const [X,Y]=spine[i];line([[X-12,Y-11],[X-2,Y-24],[X+13,Y-11]],'#99edff',2,a*.7);}
           for(let i=3;i<27;i+=3)ring(...spine[i],12,white,1,a*.73,.87,1.5,3);
-          poly([[x-19,y],[x-34,y-37],[x-5,y-21],[x+16,y-15],[x+38,y-3],[x+9,y],[x+26,y+14],[x-16,y+19]]);
-          line([[x-17,y-11],[x+6,y-7],[x+14,y-11]],white,3);
+          poly([[x-27,y+17],[x-41,y-21],[x-27,y-42],[x-8,y-20],[x+11,y-34],[x+21,y-17],[x+44,y-6],[x+24,y+4],[x+39,y+22],[x+1,y+29],[x-21,y+25]],'#176b9d');
+          poly([[x-28,y-18],[x-14,y-26],[x+6,y-14],[x+32,y-10],[x+43,y-5],[x+11,y+2],[x+1,y+22],[x-27,y+13]],k);
+          poly([[x+5,y+4],[x+34,y+4],[x+22,y+17],[x+1,y+18]],'#083c5b');
+          line([[x-15,y-12],[x+3,y-8],[x+13,y-13]],white,3);oval(x+2,y-10,2.5,white,a);
+          for(let j=0;j<3;j++){const X=x+9+j*7;poly([[X,y+4],[X+4,y+4],[X+2,y+10]],'#ddfaff',a*.92);}
+          for(let j=0;j<(lite?4:8);j++){const g=j*2.4;oval(x-15+sin(g+t*6)*33,y+cos(g)*21,2+j%3,white,a*.75,1.6);}
           if(dt>=0)debris(68,white);break;}
         case 'forest':
           for(let i=-4;i<=4;i++){
@@ -541,22 +548,30 @@ window.BL_FICTION=(()=>{
           }
           ring(0,57,w*p,white,3,a,.14);break;
         case 'fist':{
-          const x=-171+149*travel+91*u;
-          for(let i=-3;i<=3;i++)line(curve(16,z=>[x-124*z,9*i+sin(z*8+i+t*14)*12*z]),i%2?'#d33a13':gold,12);
-          poly([[x-60,-21],[x-11,-40],[x+22,-29],[x+25,32],[x-17,40],[x-60,18]]);
-          for(let j=0;j<4;j++){oval(x+14,j*16-24,13,gold,a,.74);ring(x+14,j*16-24,13,k,2,a,.74);}
-          line([[x-28,-10],[x+1,0],[x-10,15]],'#b32d15',7);break;}
+          const x=-200+168*travel+111*u;
+          // A huge fist-shaped head with a continuous, widening fire column behind it.
+          for(let i=-3;i<=3;i++){const path=curve(22,z=>[x-164*z,i*(14+7*z)+sin(z*11+i+t*17)*13*z]);line(path,'#a82a16',29,a*.65);line(path,k,19);line(path,gold,6,a*.86);}
+          poly([[x-75,-29],[x-18,-51],[x+20,-45],[x+35,-29],[x+35,36],[x+5,50],[x-29,43],[x-76,24]],'#bd3115');
+          poly([[x-68,-24],[x-19,-42],[x+22,-34],[x+29,31],[x-15,41],[x-68,18]],k);
+          for(let j=0;j<4;j++){oval(x+23,j*21-32,16,gold,a,.73);ring(x+23,j*21-32,16,'#ffedb0',2,a,.73);}
+          line([[x-34,-14],[x+1,-7],[x-11,16],[x-37,15]],'#a92d17',8);
+          line([[x-30,-16],[x+2,-8],[x-10,14]],gold,2,a*.9);break;}
         case 'emperor':{
-          const y=-121*(1-smooth((t-.57)/.51)),r=14+67*smooth(t/.61)+32*u;
+          const gather=smooth(t/(at*.62)),launch=smooth((t-at*.62)/(at*.38)),X=-184*(1-launch),Y=-68*(1-launch),r=13+95*gather+34*u;
+          if(launch<1)for(let j=0;j<(lite?3:5);j++){const g=j*tau/5-t*5,z=curve(22,v=>pt(g+v*5,144*(1-v)*(1-launch),-184,18-86*v,.43));line(z,'#c92c18',16,a*(1-launch));line(z,gold,5,a*(1-launch));}
           for(let i=0;i<count;i++){
             const g=t*2+i*tau/count;
-            poly([pt(g-.23,r*.8,0,y),pt(g+.28,r*1.26,0,y),pt(g+.19,r*.89,0,y)],i%2?gold:k);
+            poly([pt(g-.23,r*.81,X,Y),pt(g+.28,r*1.18,X,Y),pt(g+.19,r*.91,X,Y)],i%2?gold:k);
           }
-          orb(0,y,r);ring(0,y,r*.78,gold,5,a,1,t*5,3.4);break;}
+          glow(X,Y,r*1.48,'#ff5b19',a*.66);orb(X,Y,r,'#ff671e');
+          for(let j=0;j<(lite?3:5);j++)ring(X,Y,r*(.52+j*.085),j%2?'#fff4a6':'#f58a22',3,a*.74,.98,t*3+j*.9,1.6);
+          if(dt>=0){ring(0,0,w*u,gold,5,a*(1-u));ring(0,0,w*u*.94,k,2,a*(1-u),.82);}
+          break;}
         case 'wheel':{
           const x=-136+136*travel+89*u;
-          for(let i=0;i<5;i++)ring(x,0,62-i*4,i%2?'#226cca':k,6,a,1,t*10+i*.4,4.85);
-          ring(x,0,65,white,3,a,1,t*10,5.3);
+          for(let i=0;i<5;i++)ring(x,0,62-i*4,i%2?'#226cca':k,8,a,1,t*10+i*.4,4.85);
+          poly(curve(24,(v,i)=>pt(t*10+v*4.9,62+(i%2?4:-5),x,0)),k,a*.15);
+          ring(x,0,65,white,4,a,1,t*10,5.3);
           for(let i=0;i<9;i++)oval(...pt(t*10-i*.14,61+i,x),3+i%4,white);
           break;}
         case 'spirit':
@@ -712,11 +727,18 @@ window.BL_FICTION=(()=>{
           }
           if(dt>=0){debris(w,ink);ring(0,14,w*smooth(dt/.29),white,2,a,.32);}break;
         case 'shriek':
+          // Four separate upward bursts; a narrow origin opens into a wide spectral canopy.
+          for(let j=0;j<d.pulses.length;j++){
+            const age=dt-d.pulses[j],z=smooth((age+.045)/.17),fade=clamp(1-age/.28)*clamp((age+.045)*28)*remain;
+            if(age<-.045||age>=.28)continue;
+            const canopy=curve(20,v=>[sin((v-.5)*pi)*w*z,72-(143+9*sin(v*15+j))*z+20*Math.abs(v-.5)]);
+            poly([[0,72],...canopy,[0,72]],night,fade*.85);line(canopy,'#ac9bdc',3,fade);
+          }
           for(let i=-2;i<=2;i++){
-            const x=i*21,Y=41-115*p-24*flash+9*sin(i*3+t*9);
-            line(curve(14,z=>[x*z+sin(z*7+i)*5,43+(Y-43)*z]),night,19);
-            oval(x,Y,12,white,a,1.33);oval(x,Y+6,5,night,a,1.23);
-            for(const side of [-1,1])oval(x+5*side,Y-5,2.2,night);
+            const x=i*21,Y=65-145*p-24*flash+9*sin(i*3+t*9);
+            const stem=curve(18,z=>[x*z+sin(z*7+i)*7,72+(Y-72)*z]);line(stem,'#211a39',26,a*.84);line(stem,night,16,a);
+            oval(x,Y,15,'#c7c7e6',a,1.35);oval(x,Y+7,6,night,a,1.35);
+            for(const side of [-1,1])oval(x+6*side,Y-6,3.1,night,a);
           }break;
         case 'optic':{
           const end=-w+2*w*travel;
@@ -767,8 +789,8 @@ window.BL_FICTION=(()=>{
         case 'vision':
           for(const side of [-1,1]){
             const end=-w+2*w*travel;
-            ray(-w,side*9,end,side*4,5,k);
-            line([[-w,side*13],[end,side*7]],gold,1.4);
+            ray(-w,side*4,end,side*4,6.5,k);
+            line([[-w,side*4],[end,side*4]],'#fff4ce',1.6,a*.95);
           }
           if(dt>=0)star(0,0,15+14*flash,gold,a,5);break;
         case 'breath':

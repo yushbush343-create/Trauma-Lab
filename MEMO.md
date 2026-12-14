@@ -752,3 +752,12 @@ Reference notes: Dragon Ball official Piccolo techniques (https://en.dragon-ball
 - [x] ~~Enhanced Event Horizon perimeter obelisks, Tidal Wave curling crest, Grasping Roots thorns/stems, Pillar of Flame core, Fissure stone facets, Ravage tentacle silhouettes and ruby non-thermal Optic Blast.~~
 - [x] ~~Added tests for rejected hits, late storm entrants, single stun per body, actual caster-directed pull and 14-second root.~~
 - [ ] Run new CI; physical Android comparison still pending. Mark stun duration (1.25 s) is a lab adaptation, and 14-second root is the user's existing sandbox convention. Reference: Riot Kennen and Swain champion pages and Riot patch 12.8 Nevermove recast notes (https://www.leagueoflegends.com/en-gb/news/game-updates/patch-12-8-notes/).
+
+
+## Elemental scale and spectral choreography — 2026-12-14
+- [x] ~~Run 49214414308: one regression assertion remained, expecting a freeze record named freeze instead of the actual native slow record; corrected kind mapping while keeping exact duration verification. Kennen and Nevermove regressions passed.~~
+- [x] ~~Fire Fist enlarged from 85/41 to 124/52 half-extents, giant sculpted knuckles and continuous flame column. Flame Emperor enlarged from radius 114 to 142; now gathers spiral fire into a sun-like orb before horizontal launch rather than falling from above.~~
+- [x] ~~Water Dragon widened (96/54) and elliptical impact mask, rebuilt head with jaw, teeth, eyes, and water highlights. Water Wheel strengthened rolling crest. Heat Vision twin precise thermal lanes aligned with core; Abyss Shriek four rising spectral bursts and upward widening hit mask.~~
+- [x] ~~Added boundary, prop material, missed/late pulse and quality-mode checks. No new art assets copied.~~
+- [ ] New build and device testing pending; reference scale/damage are sandbox adaptations.
+Reference material: https://onepiece.fandom.com/wiki/Mera_Mera_no_Mi ; https://naruto.fandom.com/wiki/Water_Release%3A_Water_Dragon_Bullet_Technique ; https://hollowknight.wiki/w/Abyss_Shriek .

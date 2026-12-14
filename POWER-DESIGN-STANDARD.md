@@ -106,3 +106,7 @@ Hellzone Grenade: one coordinated multi-orb convergence, not four unrelated expl
 
 ### Returning projectiles and stacked effects
 Nevermove roots before its automatic sandbox pull toward the visible emitter. Kennen's storm counts accepted strikes per body, displays the marks and stuns on the third accepted strike only once per cast. Utility and concussive moves do not acquire unrelated thermal damage. Preserve 14-second long-control conventions while allowing short source-inspired stuns. The empty Black Hole remains active for its configured channel, not just the first miss.
+
+
+### Elemental silhouettes and spectral direction
+Fire Fist must read as a projected flame column with a giant fist-shaped leading edge. Flame Emperor gathers spiraling flames into a sun-like projectile before launch. Water Dragon uses a distinct dragon jaw/crest and an elliptical impact footprint. Abyss Shriek emits four upward spectral pulses and a widening upper contact mask; twin Heat Vision lanes remain narrow and thermal. Larger core silhouettes and native contact boundaries are updated together. The source references guide art and behavior, not exact source dimensions.

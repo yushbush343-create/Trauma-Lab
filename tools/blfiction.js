@@ -92,11 +92,11 @@ window.BL_FICTION=(()=>{
   move('nami','Tidal Wave','37dccb',.67,121,61,'drenched:8 lift:154 slow:3','wet','A breaking crest lifts targets and slows their recovery.');
   move('veigar','Event Horizon','b16bff',.52,92,0,'hold:14',null,'Only crossing the violet perimeter triggers 14 seconds of stasis.');
   move('anivia','Flash Frost','82cfff',.56,56,0,'frostbite:6 slow:3 bruise:8 hold:1.1','cold','A traveling ice sphere chills its path, then bursts and briefly stuns the detonation area.');
-  move('swain','Nevermove','e73451',.61,47,0,'pull:146 threadBind:14',null,'A returning crimson claw catches and binds a limb.');
+  move('swain','Nevermove','e73451',.61,47,0,'threadBind:14 pull:146',null,'A returning crimson claw roots a limb, then draws the caught body toward the caster.');
   move('zyra','Grasping Roots','bf608d',.49,121,22,'threadBind:14','wood','Thorny roots travel along a narrow path and bind.');
   move('brand','Pillar of Flame','fc6f23',.74,39,105,'scorch:8 lift:79','hot','A ground warning erupts into a column of flame.');
   move('wish','Wish','95ffe1',.42,206,0,'relief:68 seal:0.22',null,'Falling stars ease pain and reduce light bleeding.');
-  move('kennen','Slicing Maelstrom','957aff',.41,86,0,'shock:0.51','charged','A violet storm repeatedly arcs through its radius.',[0,.32,.64,.96,1.28]);
+  move('kennen','Slicing Maelstrom','957aff',.41,86,0,'shock:0.51','charged','A violet storm strikes nearby bodies; three accepted marks trigger a brief stun.',[0,.32,.64,.96,1.28]);
   move('chogath','Rupture','c24eb1',.69,58,0,'lift:181 bruise:19','impact','Jagged spikes erupt under the marked area.');
   series='Dota 2';
   move('fissure','Fissure','e9a358',.46,155,29,'lift:92 bruise:17','impact','A linear ridge of split rock jolts bodies upward.');
@@ -255,9 +255,15 @@ window.BL_FICTION=(()=>{
         const before={x:o.x,y:o.y};
         let ok=false;
         for(const [mode,value] of d.actions){
-          if(apply(o,mode,ring?Math.max(.01,q.end-q.age):value,k))ok=true;
+          if(apply(o,mode,ring?Math.max(.01,q.end-q.age):value,d.key==='swain'&&mode==='pull'?{...k,x:x-158}:k))ok=true;
         }
         if(!ok)continue;
+        if(d.key==='kennen'){
+          const count=(q.stormStacks.get(o.bd)||0)+1;
+          q.stormStacks.set(o.bd,count);
+          // The first three accepted strikes build the mark. No second stun within this cast.
+          if(count===3)apply(o,'hold',1.25,k);
+        }
         // Repeated pulses renew the visual beat only. The cast applies recovery once per body.
         if(!q.responded.has(o.bd)){
           q.responded.add(o.bd);
@@ -309,7 +315,7 @@ window.BL_FICTION=(()=>{
             casts.splice(disposable,1);
           }
           const end=d.at+(ring?14:d.pulses[d.pulses.length-1]+(d.key==='hole'?.5:0));
-          casts.push({d,x,y,age:0,index:0,next:d.at,marks:new Map(),responded:new WeakSet(),propMarks:[],coated:new Set(),flightSeen:new WeakSet(),flightX:-152,flightDone:false,end,dur:ring?end:end+d.life});
+          casts.push({d,x,y,age:0,index:0,next:d.at,marks:new Map(),responded:new WeakSet(),propMarks:[],coated:new Set(),flightSeen:new WeakSet(),stormStacks:new WeakMap(),flightX:-152,flightDone:false,end,dur:ring?end:end+d.life});
         }});
     }
   }
@@ -570,13 +576,16 @@ window.BL_FICTION=(()=>{
         case 'nami':{
           const x=px*.75;
           const lip=curve(25,z=>[x-108+117*z,53-112*sin(z*pi*.62)]);
-          const curl=curve(19,z=>[x+9+36*sin(z*4.75),-53+28*z+21*(1-cos(z*4.75))]);
-          poly([...lip,...curl,[x+11,58]],'#177a9d');line(lip,k,10);line(curl,white,7);
+          const curl=curve(23,z=>[x+9+47*sin(z*4.75),-63+34*z+26*(1-cos(z*4.75))]);
+          poly([...lip,...curl,[x+11,58]],'#116182');line(lip,k,14);line(curl,'#c0fff5',9);
+          line(curve(22,v=>[x-108+120*v,47-83*sin(v*pi*.62)]),'#65e7df',4,a*.72);
           for(let i=0;i<7;i++)line(curve(17,z=>[x-128+130*z,52-11*i*z+sin(z*9+t*6)*5]),k,2);
           for(let i=0;i<count;i++)oval(x+21+sin(i)*34,-55+cos(i+t*5)*17,2+i%4,white);
           break;}
         case 'veigar':
           ring(0,0,w*p,k,8,a*.45);ring(0,0,w*p,white,1.4);
+          // Raised dark obelisks emphasize the perimeter-only trap, leaving the center readable.
+          for(let j=0;j<6;j++){const g=j*tau/6,[X,Y]=pt(g,w*p);poly([[X-8,Y],[X-5,Y-30*p],[X,Y-42*p],[X+6,Y-29*p],[X+8,Y]],'#251940',a*.91);line([[X-5,Y-30*p],[X,Y-42*p],[X+6,Y-29*p],[X+8,Y]],k,2,a);}
           for(let i=0;i<6;i++){
             const g=tau*i/6,[X,Y]=pt(g,w*p);
             shard(X,Y,22,g,ink);shard(X,Y,13,g,k);
@@ -598,18 +607,20 @@ window.BL_FICTION=(()=>{
             line(path,ink,9);line(path,k,4);shard(...path[path.length-1],7,pi);
           }
           poly([[x-108,0],[x-38,-47],[x+3,-21],[x-6,29],[x-43,48]],'#971832',a*.78);
-          line([[-158,0],[x-20,0]],k,8,a*.63);break;}
+          line([[-158,0],[x-20,0]],k,8,a*.63);
+          if(dt>=0)for(const {point} of q.marks.values()){if(!point)continue;const X=point.x-q.x,Y=point.y-q.y;const tether=curve(19,v=>[-158+(X+158)*v,Y*v+sin(v*pi)*12*sin(t*12)]);line(tether,'#48122d',9,a*.75);line(tether,'#ff5576',2.5,a*.9);}
+          break;}
         case 'zyra':
           for(const side of [-1,1]){
             const root=curve(30,z=>[-w+2*w*p*z,side*17*sin(z*14-t*3)]);
-            line(root,'#244430',12);line(root,'#52934f',6);
+            line(root,'#1d3927',17);line(root,'#52934f',10);line(root,'#a7d269',1.7,a*.78);
             for(let i=2;i<31;i+=3)shard(...root[i],12,-pi/2+side*.44,k);
           }break;
         case 'brand':
           ring(0,46,39,k,3,a,.35);ring(0,46,39*p,gold,1,a,.35);
           if(dt>=0)for(let i=-4;i<=4;i++){
             const flame=curve(20,z=>[i*8*(1-z*.6)+sin(z*9+i+t*19)*7,60-z*(158+19*sin(t*23+i))*smooth(dt/.09)]);
-            line(flame,k,16);line(flame,gold,6);line(flame,white,1);
+            line(flame,'#b52a16',23,a*.68);line(flame,k,16);line(flame,gold,8);line(flame,white,2);
           }break;
         case 'wish':
           for(let i=-3;i<=3;i++){
@@ -618,9 +629,18 @@ window.BL_FICTION=(()=>{
             ring(x,y+13,21*u,k,2,a,.34);
           }break;
         case 'kennen':
+          glow(0,0,w*p,'#6849c2',a*.42);
+          ring(0,0,w*p,k,5,a*.74);ring(0,0,w*p,white,1,a*.64);
           for(let i=0;i<3;i++){
             ring(0,0,w*p-i*5,k,3,a,1,t*4+i*2,4.2);
             arc(...pt(t*4+i*2,w*p),0,0,i%2?white:k,2+flash*2,i);
+          }
+          // Each accepted target receives its own visible three-mark counter and strike.
+          for(const [body,mark] of q.marks){
+            if(!mark.point)continue;
+            const X=mark.point.x-q.x,Y=mark.point.y-q.y,age=t-mark.t,stacks=Math.min(3,q.stormStacks.get(body)||0),fade=clamp(1-age/.45)*remain;
+            for(let j=0;j<3;j++){const xx=X+(j-1)*11,yy=Y-34;poly([[xx,yy-4],[xx+4,yy],[xx,yy+4],[xx-4,yy]],j<stacks?'#fff2aa':'#413766',.84*remain);}
+            if(fade>0){arc(X-23,Y-69,X,Y,'#b9a8ff',4,stacks,fade);if(stacks===3)star(X,Y,28,white,fade*.85,6);}
           }break;
         case 'chogath':
           ring(0,24,w,k,2,a,.36);
@@ -633,6 +653,7 @@ window.BL_FICTION=(()=>{
           for(let i=0;i<15;i++){
             const x=-w+21*i,v=clamp(p*2-i/14),y=21-v*(41+13*sin(i*3));
             poly([[x-13,27],[x-12,y+4],[x+6,y-6],[x+13,24]],i%2?'#724532':'#402f35');
+            poly([[x-12,y+4],[x+6,y-6],[x+1,17],[x-13,27]],'#a16b42',a*.62);
             line([[x-12,y+4],[x+6,y-6],[x+12,18]],gold,2);
             line([[x-7,y+8],[x+2,y+13],[x-4,19]],k,1.3);
           }break;
@@ -669,7 +690,7 @@ window.BL_FICTION=(()=>{
           for(let i=0;i<count;i++){
             const g=i*tau/count;
             const arm=curve(19,z=>pt(g+.21*sin(z*5+t*4),w*p*z));
-            line(arm,'#214452',15);line(arm,k,9);
+            line(arm,'#183640',22);line(arm,k,14);line(arm,'#a1d7b0',3,a*.66);
             for(let j=4;j<19;j+=4)oval(...arm[j],2.7,'#f9d89e');
             shard(...arm[19],14,g,k);
           }break;
@@ -699,7 +720,9 @@ window.BL_FICTION=(()=>{
           }break;
         case 'optic':{
           const end=-w+2*w*travel;
-          poly([[-w,-5],[end,-16],[end,16],[-w,5]],k);ray(-w,0,end,0,8,'#ff8395');
+          poly([[-w,-5],[end,-16],[end,16],[-w,5]],'#b00c39');ray(-w,0,end,0,13,'#ff284f');
+          // Concussive ruby beam: no orange thermal flame or burning trail.
+          line([[-w,0],[end,0]],'#ffb3c1',3,a*.85);
           for(let i=0;i<4;i++)ring(end-i*7,0,15+i*3,white,1,a*.79,.89,-1.3,2.6);break;}
         case 'web':
           for(let i=-2;i<=2;i++)line(curve(15,z=>[-139+139*p*z,i*9*z+sin(z*9)*3]),k,1.5);

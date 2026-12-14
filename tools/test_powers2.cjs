@@ -336,7 +336,7 @@ test('native Signature adapter accepts every Fusion and Fiction operation and pr
   SIGFX.length=0;
   const k={key:'fusion_test',dir:1,x:0,y:-60};
   assert.equal(ctx.signatureDamage(o,effect.mode,effect.n,k),true,effect.mode);
-  if(['hold','freeze','metalClamp','threadBind'].includes(effect.mode))assert.ok(SIGFX.some(r=>r.dur===14),effect.mode);
+  if(['hold','freeze','metalClamp','threadBind'].includes(effect.mode))assert.ok(SIGFX.some(r=>r.kind===effect.mode&&r.dur===effect.n),effect.mode+' '+effect.n);
  }
  assert.equal(V.pain,0);assert.ok(seg.wounds[0].bleed<1);
 });
@@ -347,12 +347,12 @@ function fictionLab(){
  vm.runInNewContext(read('tools/blfiction.js'),{window});
  const F=window.BL_FICTION;let step,draw,low;
  vm.runInNewContext(read('tools/blcanon.js'),{window});
- const recovery=[],shakes=[],events=[];
+ const recovery=[],shakes=[],events=[],aims=[];
  F.install({LIST,mkFx(s,d){step=s;draw=d;return casts;},
   secondary(key,o,spec){events.push(key);window.BL_POWER_SECONDARY_ADD(recovery,key,o,48,spec);},
   impact:n=>shakes.push(n),
   targets:(x,y,r)=>subjects.filter(o=>Math.hypot(x-o.x,y-o.y)<=r),
-  apply(o,mode,n,k){if(o.reject)return false;calls.push([mode,n,k.key]);return true;},
+  apply(o,mode,n,k){if(o.reject)return false;calls.push([mode,n,k.key]);aims.push({o,mode,x:k.x,y:k.y});return true;},
   pose:o=>o.removed?null:o,world:q=>F.affectProps(q,props,(p,b)=>damage.push(p.op),s=>surfaces.push(s.kind)),
   sound(){},report(){},lite:()=>low});
  function tick(dt){
@@ -376,7 +376,7 @@ function fictionLab(){
  }
  function cast(key){LIST.find(d=>d.id==='fiction_'+key).cast(0,-90);}
  function body(x=0,y=-90){const o={x,y,bd:{},seg:{connected:true},bones:[[x,y,x,y+16,11]]};subjects.push(o);return o;}
- return {F,LIST,casts,subjects,calls,recovery,events,shakes,window,props,surfaces,damage,menu:window.BL_ELEMENTALS,tick,paint,cast,body};
+ return {F,LIST,casts,subjects,calls,recovery,events,shakes,aims,window,props,surfaces,damage,menu:window.BL_ELEMENTALS,tick,paint,cast,body};
 }
 test('Fiction tabs isolate all 50 registrations and the generated bundle passes the active section',()=>{
  const {F,LIST,menu}=fictionLab(),tools=Object.fromEntries(LIST.map(o=>[o.id,{...o,cat:'power'}]));
@@ -402,11 +402,11 @@ test('50 moves respect contact times, segment deduplication, native pulses, miss
   const hit=l.paint(false);assert.ok(hit.length>50,d.name);
   const lite=l.paint(true);assert.ok(lite.length>50,d.name);traces.add(windup+hit);
   for(let i=0;i<Math.max(26,Math.ceil(d.pulses.at(-1)*10)+1);i++)l.tick(.1);
-  assert.equal(l.calls.length,d.actions.length*d.pulses.length,d.name);
+  assert.equal(l.calls.length,d.actions.length*d.pulses.length+(d.key==='kennen'?1:0),d.name);
   if(d.control){assert.ok(Math.abs(l.casts[0].dur-d.at-14)<1e-5);l.paint(true);}
   l.tick(15);assert.equal(l.casts.length,0,d.name);
   l.subjects.length=l.calls.length=0;l.body(500);
-  l.cast(d.key);l.tick(d.at+.03);l.tick(d.pulses[d.pulses.length-1]+1.2);
+  l.cast(d.key);l.tick(d.at+.03);l.tick(d.pulses[d.pulses.length-1]+1.2+(d.key==='hole'?.5:0));
   assert.equal(l.calls.length,0,d.name);
   if(!ring)assert.equal(l.casts.length,0,d.name);
   l.casts.length=l.subjects.length=0;
@@ -532,4 +532,26 @@ test('precision masks retain a needle beam, a triangular strike and a tapering b
  assert.ok(hit('death',140,6));assert.ok(!hit('death',140,9));
  assert.ok(hit('tri',0,-45));assert.ok(!hit('tri',55,-45));assert.ok(hit('tri',48,45));
  assert.ok(!hit('breath',-95,20));assert.ok(hit('breath',90,40));assert.ok(!hit('breath',90,52));
+});
+
+test('Kennen stuns only on the third accepted pulse per body, including late entrants',()=>{
+ const l=fictionLab(),a=l.body(),late=l.body(140),reject=l.body(15);reject.reject=true;
+ const d=l.F.byId.get('fiction_kennen');
+ l.cast('kennen');l.tick(d.at+.01);assert.equal(l.calls.filter(v=>v[0]==='hold').length,0);
+ l.tick(.32);assert.equal(l.calls.filter(v=>v[0]==='hold').length,0);
+ late.x=40;l.tick(.32);assert.equal(l.calls.filter(v=>v[0]==='hold').length,1);
+ assert.equal(l.aims.filter(v=>v.mode==='hold')[0].o,a);
+ l.tick(.32);assert.equal(l.calls.filter(v=>v[0]==='hold').length,1);
+ l.tick(.32);assert.deepEqual(l.aims.filter(v=>v.mode==='hold').map(v=>v.o),[a,late]);
+ assert.ok(l.calls.filter(v=>v[0]==='hold').every(v=>v[1]===1.25));
+ assert.equal(l.casts[0].stormStacks.get(reject.bd),undefined);
+ l.paint(false);l.paint(true);
+});
+test('Nevermove roots before drawing the caught body toward its visible emitter',()=>{
+ const l=fictionLab(),a=l.body(15),b=l.body(100),d=l.F.byId.get('fiction_swain');
+ l.cast('swain');l.tick(d.at-.01);assert.equal(l.calls.length,0);
+ l.tick(.02);assert.deepEqual(l.calls.map(v=>v[0]),['threadBind','pull']);
+ assert.equal(l.calls[0][1],14);assert.equal(l.aims[1].x,-158);
+ assert.ok(l.aims.every(v=>v.o===a));assert.ok(!l.casts[0].marks.has(b.bd));
+ l.paint(false);l.paint(true);
 });

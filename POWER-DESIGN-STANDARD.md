@@ -102,3 +102,7 @@ All 21 Canon source residue silhouettes are now individually authored at confirm
 ## Fiction reference precision corrections
 
 Hellzone Grenade: one coordinated multi-orb convergence, not four unrelated explosions. Flash Frost: swept cold projectile lane and short endpoint stun. Black Hole: bounded native inward motion and restraint renewed through a 14-second sandbox channel; no global hold or teleport. Large beam collision widths were updated alongside visible cores for Final Flash and Galick Gun; Death Beam remains narrow. Tri-Beam uses a triangle and sprays use a tapered native mask. Reference timing and damage remain lab adaptations. The duplicated Canon aftermath layer was removed rather than relaxing its performance budget.
+
+
+### Returning projectiles and stacked effects
+Nevermove roots before its automatic sandbox pull toward the visible emitter. Kennen's storm counts accepted strikes per body, displays the marks and stuns on the third accepted strike only once per cast. Utility and concussive moves do not acquire unrelated thermal damage. Preserve 14-second long-control conventions while allowing short source-inspired stuns. The empty Black Hole remains active for its configured channel, not just the first miss.

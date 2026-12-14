@@ -744,3 +744,11 @@ Scope: all 40 Signature + 21 Canon powers. Do not edit main as part of this pass
 - [ ] New CI and on-device visual comparison still pending. Other 111-power reference passes remain iterative, not certified exact recreations.
 
 Reference notes: Dragon Ball official Piccolo techniques (https://en.dragon-ball-official.com/news/01_210.html); Riot Anivia ability (https://www.leagueoflegends.com/en-ph/champions/anivia/); Valve Enigma (https://www.dota2.com/hero/enigma); Final Flash secondary reference (https://dragonball.fandom.com/wiki/Final_Flash). All art original, no copied assets.
+
+
+## Reference precision follow-up — 2026-12-14
+- [x] ~~Previous run 49213336452: Canon aftermath budget regression passed; two older Fiction contracts failed on short holds and the extended Black Hole empty-channel lifetime. Updated contracts to assert exact configured control durations and account for the channel's final half-second. No unrelated tests disabled.~~
+- [x] ~~Kennen Slicing Maelstrom now counts accepted per-body marks, stuns on the third hit only, and shows an individual three-mark indicator with a live strike. Nevermove applies its root before pulling toward the visible caster rather than the target center; added crimson tether.~~
+- [x] ~~Enhanced Event Horizon perimeter obelisks, Tidal Wave curling crest, Grasping Roots thorns/stems, Pillar of Flame core, Fissure stone facets, Ravage tentacle silhouettes and ruby non-thermal Optic Blast.~~
+- [x] ~~Added tests for rejected hits, late storm entrants, single stun per body, actual caster-directed pull and 14-second root.~~
+- [ ] Run new CI; physical Android comparison still pending. Mark stun duration (1.25 s) is a lab adaptation, and 14-second root is the user's existing sandbox convention. Reference: Riot Kennen and Swain champion pages and Riot patch 12.8 Nevermove recast notes (https://www.leagueoflegends.com/en-gb/news/game-updates/patch-12-8-notes/).

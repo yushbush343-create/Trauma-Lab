@@ -995,9 +995,9 @@ addEventListener('load', function go(n) { n = +n || 0; if ((!window.__lab || !wi
   function sprite(w) { let ext = 1.5; for (const p of w.parts) ext = Math.max(ext, Math.abs(p[2]) + p[3] + 1); ext = Math.max(ext, w.ext || 0); w.box = [-3, -ext, w.L + 6, 2 * ext]; const cv = document.createElement('canvas'); cv.width = Math.ceil(w.box[2] * K); cv.height = Math.ceil(w.box[3] * K); const c = cv.getContext('2d'); c.setTransform(K, 0, 0, K, -w.box[0] * K, -w.box[1] * K); c.lineJoin = 'round'; c.lineCap = 'round'; w.draw(c); return cv; }
   function register() {
     for (const w of LIST) {
-      const id = w.id; if (TOOL[id]) continue; if (!w.cv) w.cv = sprite(w);
+      const id = w.id; if (TOOL[id]) continue;
       modAdd(MWDEF, id, { n: w.n, L: w.L, m: w.m, mat: w.mat || 'steel', xg: w.xg, com: w.com, kind: w.kind, parts: w.parts.map((p) => p.slice()), rodR: w.rodR, rough: w.rough });
-      modAdd(SWINGE, id, w.swing || SWINGE[w.base] || 300); MODX.base[id] = w.base; MODX.img[id] = w.cv; try { MODX.url[id] = w.cv.toDataURL(); } catch (_) {}
+      modAdd(SWINGE, id, w.swing || SWINGE[w.base] || 300); MODX.base[id] = w.base; modLazy(id, w, sprite);
       modTool({ id, cat: 'melee', name: w.n, icon: TOOL[w.base].icon, desc: w.desc, front: false, mod: TAG, modBase: w.base });
     }
   }

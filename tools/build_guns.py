@@ -85,6 +85,12 @@ for old, new in particle_option_patches:
 
 # Small hooks in the game's own code for the overhaul systems. Each must match exactly once.
 overhaul_patches = [
+    # Weapon pictures are painted when somebody first looks at them, not all 240 at the start (that was half the start time).
+    # The box only needs the parts list, so the menu knows the size before there is a picture.
+    ("function modBlit(e,t,o,n,a,s){",
+     "function modLazy(e,t,o){let n=1.5;for(const e of t.parts)n=Math.max(n,Math.abs(e[2])+e[3]+1);n=Math.max(n,t.ext||0),t.box=[-3,-n,t.L+6,2*n];const a=()=>t.cv||(t.cv=o(t)),s=(t,o)=>Object.defineProperty(t,e,{configurable:!0,enumerable:!0,get(){const n=o();return Object.defineProperty(t,e,{configurable:!0,enumerable:!0,writable:!0,value:n}),n}});s(MODX.img,a),s(MODX.url,()=>{const e=a(),t=Math.min(1,480/e.width),o=document.createElement(\"canvas\");o.width=Math.ceil(e.width*t),o.height=Math.ceil(e.height*t);const n=o.getContext(\"2d\");return n.imageSmoothingQuality=\"high\",n.drawImage(e,0,0,o.width,o.height),o.toDataURL()})}function modBlit(e,t,o,n,a,s){"),
+    ("      if (!w.cv) w.cv = sprite(w);\n", ""),
+    ("      MODX.img[id] = w.cv;\n      try { MODX.url[id] = w.cv.toDataURL(); } catch (_) {}\n", "      modLazy(id, w, sprite);\n"),
     # aware(): powers and traps report to BL_SENSE, next to the guns, blades and grenades he already senses
     ("const c=null==V.thx?o>0?-1:1:Math.sign(o-V.thx)||1;",
      "{const z=window.BL_SENSE&&BL_SENSE(o,e,t);z&&(r=r||!!z.in,s=s||!!z.blast,i=i||!!z.near)}const c=null==V.thx?V.fleeD=V.fleeD&&T-(V.hurtT??-9)<9?V.fleeD:o>0?-1:1:Math.sign(o-V.thx)||1;"),

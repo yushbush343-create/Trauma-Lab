@@ -4,7 +4,8 @@ import { openGame } from './game.mjs';
 
 export async function everyItem(cats, outcomes) {
   const g = await openGame({ map: 'hall', width: 480, height: 240, scale: 0.5 });
-  const wait = async (s) => { for (let i = 0; i < s * 4; i++) await g.run(() => adv(0.25)); };
+  // counts in game time: hits and the first moments run in slow motion, so a fixed number of steps can fall short
+  const wait = async (s) => { const t0 = await g.run(() => T); for (let i = 0; i < s * 16; i++) if (await g.run(() => (adv(0.25), T)) - t0 >= s - 0.01) break; };
   try {
     await g.run(() => { GPUR.on = false; window.oops = []; const e = console.error; console.error = (...a) => { oops.push(String(a[0]?.stack || a[0])); e(...a); }; window.EV = 0; const v = BL_ROOM.ev; BL_ROOM.ev = function () { EV++; return v.apply(this, arguments); }; });
     const ids = await g.run((c) => Object.keys(BL_ITEMS.USE).filter((k) => c.includes(TOOL[k].cat)), cats), bad = [];

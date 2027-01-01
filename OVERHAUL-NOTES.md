@@ -49,4 +49,5 @@ Tests that open the real game: `npm install --prefix tools/e2e`, then `CHROME=/p
 - To add one: give it n, d, g (glyph in GL), c (colour), dur, tick, draw and on. The tests pick it up by themselves.
 - Walking moves his anchor every step, so freezing points does not hold him. Use `hold(strength, seconds)`.
 - Names that bite: the game has globals called W, N, G, T, P, V and FACE. A const with the same name inside a pack hides them.
+- Tests wait in game time (T), not in steps: the first moments and big hits run in slow motion.
 - Tests: items.test.mjs and medicine.test.mjs use all 135 once, check that each starts or joins a reaction, and check 26 outcomes.

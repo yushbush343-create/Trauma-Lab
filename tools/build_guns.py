@@ -85,11 +85,17 @@ for old, new in particle_option_patches:
 
 # Small hooks in the game's own code for the overhaul systems. Each must match exactly once.
 overhaul_patches = [
+    # Two things that cannot move touching each other, or one sunk into the floor, divided by zero mass: NaN places, and then
+    # everything that touched them. That was the crash with ten big props packed tight.
+    ("for(const o of PROPS){let e=!1;for(const n of o.C){const a=propPt(o,n);if(a.y+n[2]>0){",
+     "for(const o of PROPS){let e=!1;if(!o.fixed)for(const n of o.C){const a=propPt(o,n);if(a.y+n[2]>0){"),
+    ("const o=PROPS[t],e=PROPS[n];if(!(Math.hypot(o.x-e.x,o.y-e.y)>o.R+e.R))",
+     "const o=PROPS[t],e=PROPS[n];if(!(!o.im&&!e.im||Math.hypot(o.x-e.x,o.y-e.y)>o.R+e.R))"),
     # Weapon pictures are painted when somebody first looks at them, not all 240 at the start (that was half the start time).
     # The box only needs the parts list, so the menu knows the size before there is a picture.
     ("function modBlit(e,t,o,n,a,s){",
      "function modLazy(e,t,o){let n=1.5;for(const e of t.parts)n=Math.max(n,Math.abs(e[2])+e[3]+1);n=Math.max(n,t.ext||0),t.box=[-3,-n,t.L+6,2*n];const a=()=>t.cv||(t.cv=o(t)),s=(t,o)=>Object.defineProperty(t,e,{configurable:!0,enumerable:!0,get(){const n=o();return Object.defineProperty(t,e,{configurable:!0,enumerable:!0,writable:!0,value:n}),n}});s(MODX.img,a),s(MODX.url,()=>{const e=a(),t=Math.min(1,480/e.width),o=document.createElement(\"canvas\");o.width=Math.ceil(e.width*t),o.height=Math.ceil(e.height*t);const n=o.getContext(\"2d\");return n.imageSmoothingQuality=\"high\",n.drawImage(e,0,0,o.width,o.height),o.toDataURL()})}function modBlit(e,t,o,n,a,s){"),
-    ("      if (!w.cv) w.cv = sprite(w);\n", ""),
+    ("continue; // already registered\n      if (!w.cv) w.cv = sprite(w);\n", "continue; // already registered, its picture comes later\n"),
     ("      MODX.img[id] = w.cv;\n      try { MODX.url[id] = w.cv.toDataURL(); } catch (_) {}\n", "      modLazy(id, w, sprite);\n"),
     # aware(): powers and traps report to BL_SENSE, next to the guns, blades and grenades he already senses
     ("const c=null==V.thx?o>0?-1:1:Math.sign(o-V.thx)||1;",

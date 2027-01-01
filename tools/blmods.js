@@ -31,6 +31,14 @@ CHANGELOG.unshift([CHANGELOG[0][0], 'Chain Reaction, part 1: he sees it coming',
   'Fixed: running back and forth after a stab, blades stuck in bone, arrows left floating after a limb is cut, prosthetics coming off when you lift him.',
   'Options has a speed test: three people and five big powers, and it shows the real fps.'
 ]]);
+CHANGELOG.unshift([CHANGELOG[0][0], 'Chain Reaction, part 2: the room fights back', [
+  '18 chain reactions. Fire, water, cold, lightning, acid, wind, sound and gravity now change each other and the room. The book icon at the bottom shows which ones you have found and what to mix for the rest.',
+  'Props break. Crates burn and fall apart into boards you can pick up, steel gets eaten by acid until you can shoot through the hole, canisters blow, gas cylinders take off.',
+  'Try: lightning on a trail of his blood, cold on a fire, a scream in a frozen room, zero gravity over a puddle, a whirlwind through flames.',
+  'Powers light the room, the floor and his skin in their own colour.',
+  'Burn marks, ice, glass, oil and water stay on the floor until they melt, dry or you reset.',
+  'Rapid fire no longer strobes the whole room.'
+]]);
 // Brain matters: a brain taken out kills at once; with both lungs out he stops breathing.
 (function () {
   const dm = drawMelee; let bad = 0;

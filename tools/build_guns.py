@@ -6,7 +6,7 @@ import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 html = root / 'app/src/main/assets/index.html'
 text = html.read_bytes().decode('utf8')
-for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js'), ('blBench', 'blbench.js'), ('blReact', 'blreact.js'), ('blQuick', 'blquick.js')):
+for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js'), ('blBench', 'blbench.js'), ('blReact', 'blreact.js'), ('blQuick', 'blquick.js'), ('blFx', 'blfx.js'), ('blRoom', 'blroom.js')):
     f = root / 'tools' / name
     if sid in ("blFusion","blFiction") and not f.exists():
         sys.exit("Missing power renderer")
@@ -92,6 +92,9 @@ overhaul_patches = [
     #   crossed the middle of the room, so he shuttled back and forth. Now he keeps the way he first picked.
     # a blade bitten deep into bone held harder (up to 750) than the hand could ever pull (700)
     ("const c=Math.min(700,40*(l-3)),i=a/l,d=r/l;", "const c=Math.min(1100,40*(l-3)),i=a/l,d=r/l;"),
+    # gfxFrame(): one place where powers and chain reactions add lights, and no more strobe on rapid fire
+    ("let s=0;for(const t of f.values()){const o=.82+", "window.BL_GFX&&BL_GFX(l,gfxGet,gfxSize);let s=0;for(const t of f.values()){const o=.82+"),
+    ("210,16760944,.75*o)", "210,16760944,(window.BL_STROBE?BL_STROBE(t):1)*.75*o)"),
 ]
 for old, new in overhaul_patches:
     if text.count(new) == 1:

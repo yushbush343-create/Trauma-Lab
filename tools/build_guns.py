@@ -6,7 +6,7 @@ import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 html = root / 'app/src/main/assets/index.html'
 text = html.read_bytes().decode('utf8')
-for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js'), ('blBench', 'blbench.js'), ('blReact', 'blreact.js'), ('blQuick', 'blquick.js'), ('blFx', 'blfx.js'), ('blRoom', 'blroom.js'), ('blTraps', 'bltraps.js'), ('blSave', 'blsave.js')):
+for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js'), ('blBench', 'blbench.js'), ('blReact', 'blreact.js'), ('blQuick', 'blquick.js'), ('blFx', 'blfx.js'), ('blRoom', 'blroom.js'), ('blTraps', 'bltraps.js'), ('blSave', 'blsave.js'), ('blItems', 'blitems.js'), ('blSyr', 'blsyr.js'), ('blSurg', 'blsurg.js')):
     f = root / 'tools' / name
     if sid in ("blFusion","blFiction") and not f.exists():
         sys.exit("Missing power renderer")

@@ -41,3 +41,12 @@ Tests that open the real game: `npm install --prefix tools/e2e`, then `CHROME=/p
 - The undo picture costs about 80 ms on a desktop without a GPU; it waits 60 times its own cost before the next one. Watch for a hitch on the phone.
 - Not synced to multiplayer guests, and undo is off while online.
 - Tests: tools/e2e/traps.test.mjs (every prop placed, drawn and set off; 15 traps checked by what they do; exact save and load; undo).
+
+## Phase 5: new content (tools/blitems.js, tools/blsyr.js, tools/blsurg.js)
+- [x] 20 throwables (THROW), 40 chemicals (CHEMS), 30 medicines and 30 diseases (STATE m_ and d_), 15 surgery tools (STATE su_). All are plain tools in their own menu group (`shelf(cat, name, ids)` writes into SUBG).
+- Three stores, all plain data so scenes save them: FLY (in the air), ENT (stays in the room, rules in LIVE), `V.bl.st` (what is going on in one body, rules in STATE).
+- An item joins chain reactions two ways: it calls `ev(kind, ...)`, or its `on: { fire() {}, shock() {} }` answers an event near it. Every event goes through window.BL_ON_EV. Answers never trigger more answers in the same step (`quiet`), so nothing can loop forever.
+- To add one: give it n, d, g (glyph in GL), c (colour), dur, tick, draw and on. The tests pick it up by themselves.
+- Walking moves his anchor every step, so freezing points does not hold him. Use `hold(strength, seconds)`.
+- Names that bite: the game has globals called W, N, G, T, P, V and FACE. A const with the same name inside a pack hides them.
+- Tests: items.test.mjs and medicine.test.mjs use all 135 once, check that each starts or joins a reaction, and check 26 outcomes.

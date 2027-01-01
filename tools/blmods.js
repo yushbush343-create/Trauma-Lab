@@ -46,6 +46,14 @@ CHANGELOG.unshift([CHANGELOG[0][0], 'Chain Reaction, part 3: the trap kit', [
   'Weld, hinge, spring, motor and chain join any two things, people included. Wires link a trigger to as many devices as you like',
   'Undo takes you back to just before your last move. Six scene slots keep everything as it is, wounds and traps included',
 ]]);
+CHANGELOG.unshift([CHANGELOG[0][0], 'Chain Reaction, part 4: 135 new things to try', [
+  '20 throwables: a storm in a bottle, a pearl that swaps him with a prop, a harpoon that reels him in, a rubber chicken that hits harder with every bounce',
+  '40 chemicals: gravity paint, living ink with arms, time syrup, acid that crawls after him, a drop that opens a hole in the floor',
+  '30 strange medicines: gold that closes wounds, a ghost that takes the next five hits, a shot that takes back the last five seconds, a phoenix',
+  '30 new diseases: a candle on his head that melts him, a second face that argues with him, a choir of mouths, a dance nobody can stop',
+  '15 operating tools: puppet strings, a bone saw, a rib spreader with the heart right there, ants that bite wounds shut',
+  'Every one of them starts a chain reaction or changes what the next one does. All of them can go in a mount and be set off by a trap',
+]]);
 // Brain matters: a brain taken out kills at once; with both lungs out he stops breathing.
 (function () {
   const dm = drawMelee; let bad = 0;

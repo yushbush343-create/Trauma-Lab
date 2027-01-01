@@ -192,6 +192,8 @@ addEventListener('load', function go(n) {
   addTool('j_wire', 'Wire', 'Connects a trigger to anything', 'Tap a trigger, then the thing it should set off. Tap the same trigger twice to clear its wires.', 'M4 7h5c4 0 2 10 6 10h5M4 7m-1.5 0a1.5 1.5 0 1 0 3 0M20 17m-1.5 0a1.5 1.5 0 1 0 3 0');
   addTool('j_cut', 'Cutter', 'Removes a joint, or a prop', 'Tap a joint, a wire end or a prop to take it away.', 'M6 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M8 8l12 10M8 16L20 6');
 
+  { const tr = Object.keys(K).filter((t) => K[t].trig), W = 'glasspane barrel fridge log bathtub tire board girder mattress domino firework bubbles pinata decoy gong lamp'.split(' '); SUBG.props.unshift(['Machines and traps', Object.keys(K).filter((t) => !tr.includes(t) && !W.includes(t))], ['Triggers', tr], ['Joints and wires', [...Object.keys(J).map((t) => 'j_' + t), 'j_wire', 'j_cut']], ['Things to wreck', W]); }
+
   function setup(p) { const k = D(p); if (!k) return p; id(p); p.hp = k.hp; if (k.on) p.on = 1; if (k.full) p.full = k.full; if (k.fix) { p.fixed = true; p.im = 0; p.iI = 0; if (k.floor) p.y = -(box(p)[3]) - .2; p.fx = p.x; p.fy = p.y; } if (k.face) p.dir = Math.sign(bodyX() - p.x) || 1; k.put?.(p); return p; }
   const useTool0 = useTool;
   useTool = function (d, w) {
@@ -204,12 +206,12 @@ addEventListener('load', function go(n) {
         for (let i = 0; i < (k.many || 1); i++) { const fixed = k.fix, x = cl(w.x + i * (k.gap || 0), 26 - ROOM, ROOM - 26); let p; if (fixed) { p = BL_ROOM.piece(type, x, w.y, 0, 0, 0); p.av = 0; p.y = cl(w.y, TOP + 10, -6); p.ox = p.oy = 0; } else { p = spawnProp(type, x, k.many ? 0 : w.y, 0, 0, null); if (!p) return; } p.no = i; setup(p); }
         emitSound('thud', .4); return;
       }
-      if (!acting && q.cat !== 'props' && q.cat !== 'hand' && /power|guns|melee|thrown|explo/.test(q.cat)) lastAct = { id: t, x: w.x, y: w.y };
+      if (!acting && q.cat !== 'props' && q.cat !== 'hand' && (q.bl || /power|guns|melee|thrown|explo/.test(q.cat))) lastAct = { id: t, x: w.x, y: w.y };
     }
     return useTool0.apply(this, arguments);
   };
   function tapped(w, t) { // buttons, timers and mounts answer to a tap whatever is in hand
-    const r = Math.max(10, 18 / VS); for (let i = PROPS.length - 1; i >= 0; i--) { const p = PROPS[i], k = D(p); if (!k || pdist(p, w.x, w.y) > (k.tap || p.type === 'mount' ? r : 0)) continue; if (t.startsWith('j_')) return false; if (k.tap) { k.tap(p); return true; } if (p.type === 'mount' && TOOL[t] && /power|guns|melee|thrown|explo/.test(TOOL[t].cat)) { p.load = t; emitLog('Mounted: ' + TOOL[t].name, 'info'); return true; } } return false;
+    const r = Math.max(10, 18 / VS); for (let i = PROPS.length - 1; i >= 0; i--) { const p = PROPS[i], k = D(p); if (!k || pdist(p, w.x, w.y) > (k.tap || p.type === 'mount' ? r : 0)) continue; if (t.startsWith('j_')) return false; if (k.tap) { k.tap(p); return true; } if (p.type === 'mount' && TOOL[t] && (TOOL[t].bl || /power|guns|melee|thrown|explo/.test(TOOL[t].cat))) { p.load = t; emitLog('Mounted: ' + TOOL[t].name, 'info'); return true; } } return false;
   }
   function cutTap(w) { for (let i = JO.length - 1; i >= 0; i--) { const a = pos(JO[i].a), b = pos(JO[i].b); if (a && b && dps(w.x, w.y, a.x, a.y, b.x + .01, b.y).d < Math.max(6, 12 / VS)) { JO.splice(i, 1); emitSound('tink', .7); return; } } let b = null, k = Math.max(5, 10 / VS); for (const p of PROPS) { const d = pdist(p, w.x, w.y); if (d < k) { k = d; b = p; } } if (b) { PROPS.splice(PROPS.indexOf(b), 1); if (grab?.prop === b) grab = null; emitSound('thud', .4); } }
   // the hand grabs on touch, so a button gets its tap from the raw touch instead
@@ -247,5 +249,5 @@ addEventListener('load', function go(n) {
     const sel = wireFrom && by(wireFrom) || jointFrom && (() => { const e = pos(jointFrom.e); return e; })(); if (sel && (tool.startsWith('j_'))) { c.strokeStyle = '#e9c46a'; c.lineWidth = 1.2; c.beginPath(); c.arc(sel.x, sel.y, 10 + 2 * Math.sin(T * 6), 0, TAU); c.stroke(); }
     c.restore(); return r;
   };
-  window.BL_TRAPS = { K, JO: () => JO, setJO: (a) => { JO = a; uid = Math.max(uid, ...PROPS.map((p) => p.uid || 0)) + 1; }, place(t, x, y) { const was = tool; tool = t; const n = PROPS.length; useTool(touch({ x, y }), { x, y }); tool = was; return PROPS[PROPS.length - 1 < n ? n - 1 : PROPS.length - 1]; }, join(k, a, b) { joinTap(k, a); joinTap(k, b); return JO[JO.length - 1]; }, wire(a, b) { a.wires = a.wires || []; a.wires.push(id(b)); }, trip, set, act, setup, by, gone() {}, get last() { return lastAct; }, set last(v) { lastAct = v; } };
+  window.BL_TRAPS = { K, JO: () => JO, setJO: (a) => { JO = a; uid = Math.max(uid, ...PROPS.map((p) => p.uid || 0)) + 1; }, place(t, x, y) { const was = tool; tool = t; useTool.pt = 0; const n = PROPS.length; useTool(touch({ x, y }), { x, y }); tool = was; return PROPS[PROPS.length - 1 < n ? n - 1 : PROPS.length - 1]; }, join(k, a, b) { joinTap(k, a); joinTap(k, b); return JO[JO.length - 1]; }, wire(a, b) { a.wires = a.wires || []; a.wires.push(id(b)); }, trip, set, act, setup, by, gone() {}, get last() { return lastAct; }, set last(v) { lastAct = v; } };
 });

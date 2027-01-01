@@ -124,7 +124,7 @@ addEventListener('load', function go(n) {
 
   // ---------- events ----------
   function ev(kind, x, y, r, o) {
-    if (!Number.isFinite(x) || STORY.on) return; fit(); o = o || {}; r = r || 60;
+    if (!Number.isFinite(x) || STORY.on) return; fit(); o = o || {}; r = r || 60; window.BL_ON_EV?.(kind, x, y, r, o);
     const floor = y > -(r + 12);
     switch (kind) {
       case 'fire': {

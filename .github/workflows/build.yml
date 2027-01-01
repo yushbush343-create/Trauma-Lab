@@ -17,6 +17,19 @@ jobs:
         run: python3 tools/build_guns.py
       - name: Run power regression suite
         run: node --test tools/test_powers2.cjs tools/test_signatures.cjs tools/test_afflictions.cjs tools/test_canon.cjs tools/test_canon_vfx.cjs tools/test_signature_polish.cjs
+      - name: Play the real game in headless Chrome
+        run: |
+          npm install --prefix tools/e2e --no-audit --no-fund
+          npm test --prefix tools/e2e
+      - name: Unpack the signing key
+        env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            printf %s "$SIGNING_KEY" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/bloodylab.p12"
+            echo "BL_KEYSTORE=$RUNNER_TEMP/bloodylab.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No SIGNING_KEY secret: this APK gets a throwaway key and will not install over an older one. See SIGNING.md."
+          fi
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:

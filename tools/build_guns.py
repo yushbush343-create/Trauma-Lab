@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Inject tools/blguns.js (<script id="blGuns">) and tools/blmelee2.js (<script id="blMelee2">) into
+"""Inject every tools/bl*.js listed below, each as its own <script id="...">, into
 app/src/main/assets/index.html. Run from anywhere: python3 tools/build_guns.py. Re-running replaces the old blocks."""
 import pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 html = root / 'app/src/main/assets/index.html'
 text = html.read_bytes().decode('utf8')
-for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js')):
+for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js'), ('blBench', 'blbench.js')):
     f = root / 'tools' / name
     if sid in ("blFusion","blFiction") and not f.exists():
         sys.exit("Missing power renderer")

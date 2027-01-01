@@ -3,3 +3,5 @@ build/
 local.properties
 *.jks
 *.keystore
+tools/e2e/node_modules/
+tools/e2e/package-lock.json

@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' }
 base.archivesName = 'BloodyLab'
+// One fixed key signs every build, so a new APK installs over the old one and keeps its saves.
+// The key never lives in this public repo: GitHub passes it in as the SIGNING_KEY secret (see SIGNING.md).
+def signingKey = System.getenv('BL_KEYSTORE')
 android {
     namespace 'com.abyn.bloodylab'
     compileSdk 34
@@ -7,8 +10,22 @@ android {
         applicationId 'com.abyn.bloodylab'
         minSdk 24
         targetSdk 34
-        versionCode 1
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         versionName '1.0'
     }
-    buildTypes { release { minifyEnabled false } }
+    if (signingKey) {
+        signingConfigs {
+            fixed {
+                storeFile file(signingKey)
+                storeType 'pkcs12'
+                storePassword 'bloodylab' // not a secret: the whole file is
+                keyAlias 'bloodylab'
+                keyPassword 'bloodylab'
+            }
+        }
+    }
+    buildTypes {
+        debug { if (signingKey) signingConfig signingConfigs.fixed }
+        release { minifyEnabled false }
+    }
 }

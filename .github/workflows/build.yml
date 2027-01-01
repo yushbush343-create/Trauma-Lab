@@ -41,3 +41,9 @@ jobs:
         run: |
           gh release delete latest --cleanup-tag -y || true
           gh release create latest app/build/outputs/apk/debug/BloodyLab-debug.apk --title "Bloody Lab (latest build)" --notes "Debug build of ${GITHUB_SHA::7}"
+      - name: Publish the claude1 test APK, separate from "latest"
+        if: github.ref == 'refs/heads/claude1'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete claude1-test --cleanup-tag -y || true
+          gh release create claude1-test app/build/outputs/apk/debug/BloodyLab-debug.apk --prerelease --target "$GITHUB_SHA" --title "Bloody Lab claude1 test build $GITHUB_RUN_NUMBER" --notes "Test build of the claude1 branch, commit ${GITHUB_SHA::7}. The address stays the same; each new build replaces this one."

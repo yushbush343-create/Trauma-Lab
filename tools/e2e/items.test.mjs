@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { everyItem } from './items.mjs';
+import { openGame } from './game.mjs';
 
 const toss = (id) => `const c = chest(); I.toss('${id}', c.x - 110, c.y - 10, 900, -90);`;
 // [what should happen, seconds, set it up, true when it did]
@@ -20,3 +21,17 @@ const OUT = [
   ['quick beads pass lightning along', .5, "const e = I.H.pud('ch_beads', me() + 90, 26); adv(1); window.Z = 0; const a = emitSound; emitSound = function (k) { return a.apply(this, arguments); }; M0.v = V.pain; BL_ROOM.ev('shock', e.x, -2, 40)", "I.ENT.some((e) => e.id === 'ch_beads' && e.eshock != null)"],
 ];
 test('throwables and chemicals', { timeout: 280000 }, async () => { assert.equal(await everyItem(['thrown', 'chem'], OUT), 60); });
+test('undo takes back a new item used by touch', { timeout: 60000 }, async () => {
+  const g = await openGame({ map: 'hall', width: 740, height: 340, scale: 1 });
+  try {
+    for (const t of ['th_acid', 'm_kintsugi', 'su_dye']) {
+      const at = await g.run((t) => { reset(); adv(.3); selectTool(t); const c = chest(), r = cv.getBoundingClientRect(); return [r.left + VX + c.x * VS, r.top + VY + c.y * VS]; }, t);
+      await new Promise((r) => setTimeout(r, 1700));
+      const n = await g.run(() => BL_SCENE.undos);
+      await g.page.touchscreen.tap(at[0], at[1]); await g.run(() => adv(.3));
+      assert.ok(await g.run(() => BL_SCENE.undos) > n || n === 6, t + ' was not recorded');
+      assert.equal(await g.run(() => { const k = BL_SCENE.undo(); return k && !(V.bl?.st || []).length && !BL_ITEMS.FLY.length && !BL_ITEMS.ENT.length && woundCount() === 0; }), true, t + ' was not undone');
+    }
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});

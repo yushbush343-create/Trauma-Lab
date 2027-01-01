@@ -270,7 +270,7 @@ addEventListener('load', function go(n) {
 
   // ---------- using them ----------
   const ut0 = useTool;
-  useTool = function (d, w) { const f = USE[tool]; if (f && w && !STORY.on && view === 'side') { run(f, w, d); return; } return ut0.apply(this, arguments); };
+  useTool = function (d, w) { const f = USE[tool]; if (f && w && !STORY.on && view === 'side') { BL_SCENE.mark(); run(f, w, d); return; } return ut0.apply(this, arguments); };
   const H = { E, near, harm, later, arc, bolt, mat, pdist, zap, ev, segsNear, hurtAt, puff, R, pick, cl, TAU, low, rr, bodies, mid, live, shove, all, fling, damp, down, talk, him, each, onSeg, noBleed, heal, wounds, bones, pool, cell, give, end, has, seg, hitSince, spread, ci, ring, el, ln, poly, rc, glow, limb, limbs, coat, bits, hex, css, note, light, star, ent, pud, standing, add, shelf, GL, evry, hold, fresh, pop: emitSoft, STATE, LIVE, USE };
   window.BL_ITEMS = { THROW, CHEMS, LIVE, STATE, USE, H, toss, give, has: (id) => !!USE[id], use(id, x, y, dx, dy) { if (!USE[id]) return false; if (THROW[id]) { const k = Math.hypot(dx || 0, dy || 0) || 1; toss(id, x, y, (dx || 0) / k * 900, (dy || 0) / k * 900 - 90); } else USE[id]({ x, y }, null); return true; }, save: () => ({ FLY, ENT }), load(d) { FLY = d?.FLY || []; ENT = d?.ENT || []; }, get FLY() { return FLY; }, get ENT() { return ENT; } };
 });

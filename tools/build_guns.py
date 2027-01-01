@@ -6,7 +6,7 @@ import pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 html = root / 'app/src/main/assets/index.html'
 text = html.read_bytes().decode('utf8')
-for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js'), ('blBench', 'blbench.js')):
+for sid, name in (('blGuns', 'blguns.js'), ('blMelee2', 'blmelee2.js'), ('blMods', 'blmods.js'), ('blPowers', 'blpowers.js'), ('blPowers2', 'blpowers2.js'), ('blAfflictions', 'blafflictions.js'), ('blSignatures', 'blsignatures.js'), ('blCanon', 'blcanon.js'), ('blCanonFx', 'blcanonfx.js'), ('blFusion', 'blfusion.js'), ('blFiction', 'blfiction.js'), ('blBench', 'blbench.js'), ('blReact', 'blreact.js'), ('blQuick', 'blquick.js')):
     f = root / 'tools' / name
     if sid in ("blFusion","blFiction") and not f.exists():
         sys.exit("Missing power renderer")
@@ -81,5 +81,22 @@ for old, new in particle_option_patches:
         continue
     if text.count(old) != 1:
         sys.exit('Power particle option anchor changed: ' + old[:80])
+    text = text.replace(old, new, 1)
+
+# Small hooks in the game's own code for the overhaul systems. Each must match exactly once.
+overhaul_patches = [
+    # aware(): powers and traps report to BL_SENSE, next to the guns, blades and grenades he already senses
+    ("const c=null==V.thx?o>0?-1:1:Math.sign(o-V.thx)||1;",
+     "{const z=window.BL_SENSE&&BL_SENSE(o,e,t);z&&(r=r||!!z.in,s=s||!!z.blast,i=i||!!z.near)}const c=null==V.thx?V.fleeD=V.fleeD&&T-(V.hurtT??-9)<9?V.fleeD:o>0?-1:1:Math.sign(o-V.thx)||1;"),
+    # ^ also the "stab twitch": with no known threat he ran for the far wall, and the far wall flipped every time he
+    #   crossed the middle of the room, so he shuttled back and forth. Now he keeps the way he first picked.
+    # a blade bitten deep into bone held harder (up to 750) than the hand could ever pull (700)
+    ("const c=Math.min(700,40*(l-3)),i=a/l,d=r/l;", "const c=Math.min(1100,40*(l-3)),i=a/l,d=r/l;"),
+]
+for old, new in overhaul_patches:
+    if text.count(new) == 1:
+        continue
+    if text.count(old) != 1:
+        sys.exit('Overhaul anchor changed: ' + old[:80])
     text = text.replace(old, new, 1)
 html.write_bytes(text.encode('utf8'))

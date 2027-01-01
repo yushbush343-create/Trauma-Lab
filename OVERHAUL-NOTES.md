@@ -11,3 +11,12 @@ Tests that open the real game: `npm install --prefix tools/e2e`, then `CHROME=/p
 - [x] Speed test in Options > Display (tools/blbench.js): 3 people, 5 big powers, 12 seconds, shows fps.
 - [x] tools/e2e: headless Chrome plays the shipped index.html on every push.
 - [ ] Owner: add SIGNING_KEY. Owner: run the speed test on the Tecno Spark 10 Pro.
+
+## Phase 2: he sees it coming (tools/blreact.js, tools/blquick.js)
+- [x] Every power reports a threat (kind + place). `BL_THREAT.add({x, y, kind})` is open to any later system: traps and chain reactions should call it. 16 kinds, each with its own pose and words. 186 of 188 powers get a reaction when they miss by 2.35 m (it was 3).
+- [x] He learns: what was near when it hurt is feared sooner next time; after three times, picking the power up is enough to make him back off.
+- [x] Plays dead (the monitor still shows his heart rate), stop-drop-and-roll, hides behind somebody else, a brave bystander presses on a wound (bleeding really slows), swims up in a full tank, holds his worst wound.
+- [x] Quick bar: 8 slots, long press or star to pin, dice for a random tool, switches to the side view by itself for side-only tools.
+- [x] Old bugs: stab "twitch" (he ran back and forth because the far wall changed when he crossed the middle), blade bitten into bone could not be pulled, arrow or blade in a part that is cut off stayed on the stump, prosthetics came off when he was lifted (too light for the joint solver).
+- Still open from the old list: swab crash and operating screens (not touched, they are outside the sandbox loop), GPU strobe on rapid fire (phase 3).
+- Tests: tools/e2e/react.test.mjs. `EVERY=1` checks all powers.

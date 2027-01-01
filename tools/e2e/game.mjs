@@ -31,7 +31,7 @@ export async function openGame({ width = 420, height = 240, scale = 0.5, map = '
     window.woundCount = () => segs.reduce((a, s) => a + s.wounds.length, 0);
     window.chest = () => ({ x: P[SEG.chest.a].x, y: P[SEG.chest.a].y });
     window.cast = (id, x, y) => { selectTool(id); powerTap(0, { x, y }); };
-    setMap(map); reset(); adv(0.5);
+    setMap(map); reset(); for (let i = 0; i < 100 && T < 0.5; i++) adv(0.1); // the clock only starts once the game has warmed up
   }, map);
   return {
     page, errors,

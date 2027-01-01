@@ -23,6 +23,14 @@ CHANGELOG.unshift([CHANGELOG[0][0], 'Mods and fixes', [
   'Nothing can fling a body faster than 40 m/s.',
   'The log says she/her for a female subject (English).'
 ]]);
+CHANGELOG.unshift([CHANGELOG[0][0], 'Chain Reaction, part 1: he sees it coming', [
+  'He notices every power now, even one that misses: he ducks beams, covers his ears, swats bees, holds his breath, hops when the floor moves.',
+  'He remembers. Burn him once and he panics sooner the next time. After a few times, just picking that power up scares him.',
+  'He plays dead, but his heart rate gives him away. He stops, drops and rolls. He hides behind somebody else. A brave bystander presses on the wounds.',
+  'Quick bar at the bottom: hold a slot or tap the star to pin a tool, tap the dice for a surprise.',
+  'Fixed: running back and forth after a stab, blades stuck in bone, arrows left floating after a limb is cut, prosthetics coming off when you lift him.',
+  'Options has a speed test: three people and five big powers, and it shows the real fps.'
+]]);
 // Brain matters: a brain taken out kills at once; with both lungs out he stops breathing.
 (function () {
   const dm = drawMelee; let bad = 0;

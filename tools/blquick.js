@@ -1,0 +1,76 @@
+// Quick bar: eight one-tap slots in the bottom bar. Pinned tools stay put, the rest fill with what was used last.
+// Star pins the tool in hand, a long press pins or unpins a slot, the dice picks a surprise from the same shelf.
+addEventListener('load', function go(n) {
+  n = +n || 0;
+  if ((!window.__lab || !document.getElementById('nowRec') || !TOOLS?.length || !window.BL_FICTION) && n < 400) return void setTimeout(go, 100, n + 1);
+  'use strict';
+  const KEY = 'blQuick', SLOTS = 8, box = document.getElementById('nowRec');
+  let pins = [];
+  try { pins = JSON.parse(localStorage.getItem(KEY) || '[]').filter((id) => typeof id === 'string').slice(0, SLOTS); } catch (_) {}
+  let recent = pins.length ? [] : ['canon_spirit_bomb', 'fiction_inferno', 'rifle', 'c4'].filter((id) => TOOL[id]); // something to tap on day one
+  const allowed = (id) => TOOL[id] && !(CH && CH.on && !chAllowed(id));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  const css = document.createElement('style');
+  css.textContent = `#nowRec{display:flex;gap:4px;margin-left:auto;flex:0 0 auto;align-items:center}
+#now{overflow:hidden}#nowCur{min-width:0;flex:1 1 auto;overflow:hidden}
+#nowRec .q{position:relative;box-sizing:border-box;width:38px;height:34px;min-width:0;padding:0;display:grid;place-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:7px;color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#nowRec .q svg{width:20px;height:20px;pointer-events:none}#nowRec .q:active{transform:scale(.94)}
+#nowRec .q.pin{border-color:var(--accent)}#nowRec .q.on{background:var(--accent);color:#10140f}
+#nowRec .q i{position:absolute;right:2px;bottom:0;font:700 9px/11px var(--f-mono);font-style:normal;pointer-events:none}
+#nowRec .q.act{width:32px;background:transparent}
+@media (max-width:760px){#nowRec .q:nth-child(n+7):not(.act){display:none}}`;
+  document.head.appendChild(css);
+  const STAR = (f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.4l-5.7 3.1 1.2-6.4L2.8 9.7l6.4-.8z"/></svg>`;
+  const DICE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 15.5h.01M15.5 8.5h.01M8.5 15.5h.01M12 12h.01" stroke-width="3" stroke-linecap="round"/></svg>';
+  const two = (name) => name.split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase(); // many powers share an icon
+
+  function slots() {
+    const o = pins.filter(allowed);
+    for (const id of recent) if (o.length < SLOTS && !o.includes(id) && allowed(id)) o.push(id);
+    return o;
+  }
+  function toggle(id) {
+    const i = pins.indexOf(id);
+    if (i >= 0) pins.splice(i, 1); else { if (pins.length >= SLOTS) { emitLog('Quick bar full · hold a pinned tool to unpin it first', 'info'); return; } pins.push(id); }
+    try { localStorage.setItem(KEY, JSON.stringify(pins)); } catch (_) {}
+    emitLog(TOOL[id].name + (i >= 0 ? ' unpinned' : ' pinned to the quick bar'), 'info');
+    draw();
+  }
+  function use(id) {
+    closeMenu();
+    if (view !== 'side' && !TOOL[id].front) { setView('side'); emitLog(TOOL[id].name + ' works from the side · view switched', 'info'); }
+    selectTool(id);
+  }
+  function roll() {
+    const cat = TOOL[tool]?.cat || 'power', pool = TOOLS.filter((t) => t.cat === cat && t.id !== tool && allowed(t.id));
+    if (pool.length) use(pool[Math.random() * pool.length | 0].id);
+  }
+  let sig = '';
+  function draw(force) {
+    const ids = slots(), s = ids.join() + '|' + pins.join() + '|' + tool;
+    if (!force && s === sig && box.querySelector('.q')) return;
+    sig = s;
+    box.setAttribute('aria-label', 'Quick bar');
+    box.innerHTML = ids.map((id) => { const t = TOOL[id]; return `<button class="q${pins.includes(id) ? ' pin' : ''}${id === tool ? ' on' : ''}" data-q="${esc(id)}" title="${esc(t.name)}" aria-label="${esc(t.name)}${pins.includes(id) ? ', pinned' : ''}">${svgI(t.icon)}<i>${esc(two(t.name))}</i></button>`; }).join('')
+      + `<button class="q act" data-a="star" title="Pin this tool" aria-label="Pin ${esc(TOOL[tool]?.name || 'tool')}" aria-pressed="${pins.includes(tool)}">${STAR(pins.includes(tool))}</button><button class="q act" data-a="dice" title="Surprise me" aria-label="Pick a random tool">${DICE}</button>`;
+  }
+  let hold = 0, held = false;
+  box.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-q]'); held = false; clearTimeout(hold); if (b) hold = setTimeout(() => { held = true; toggle(b.dataset.q); }, 450); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) box.addEventListener(n, () => clearTimeout(hold));
+  box.addEventListener('contextmenu', (e) => e.preventDefault());
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.q'); if (!b || held) { held = false; return; }
+    if (b.dataset.q) use(b.dataset.q); else if (b.dataset.a === 'star') toggle(tool); else roll();
+  });
+
+  const now0 = nowUpdate;
+  nowUpdate = function () {
+    if (tool && TOOL[tool] && recent[0] !== tool && !pins.includes(tool)) recent = [tool, ...recent.filter((id) => id !== tool)].slice(0, SLOTS);
+    const r = now0.apply(this, arguments);
+    draw(true); // the game has just rewritten this box
+    return r;
+  };
+  nowUpdate();
+  window.BL_QUICK = { toggle, use, roll, slots, pins: () => pins.slice() };
+});

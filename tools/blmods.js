@@ -39,6 +39,13 @@ CHANGELOG.unshift([CHANGELOG[0][0], 'Chain Reaction, part 2: the room fights bac
   'Burn marks, ice, glass, oil and water stay on the floor until they melt, dry or you reset.',
   'Rapid fire no longer strobes the whole room.'
 ]]);
+CHANGELOG.unshift([CHANGELOG[0][0], 'Chain Reaction, part 3: the trap kit', [
+  '43 new props, devices and triggers: table saw, crusher, swap doors, gravity plate, piñata, spring box, tesla coil and more',
+  'Mount holds whatever you used last: any gun, melee weapon or power, ready to be set off',
+  'Triggers that read him: a heartbeat trigger, one that hears screams, one that tastes blood, one that feels someone fall',
+  'Weld, hinge, spring, motor and chain join any two things, people included. Wires link a trigger to as many devices as you like',
+  'Undo takes you back to just before your last move. Six scene slots keep everything as it is, wounds and traps included',
+]]);
 // Brain matters: a brain taken out kills at once; with both lungs out he stops breathing.
 (function () {
   const dm = drawMelee; let bad = 0;

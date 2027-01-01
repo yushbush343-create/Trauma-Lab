@@ -31,3 +31,13 @@ Tests that open the real game: `npm install --prefix tools/e2e`, then `CHROME=/p
 - T restarts at 0 on reset: anything that stores T outside V must be cleared in reset.
 - Not synced to multiplayer guests.
 - Tests: tools/e2e/room.test.mjs sets off every reaction in the book.
+
+## Phase 4: the trap kit (tools/bltraps.js, tools/blsave.js)
+- [x] 43 props, devices and triggers in `BL_TRAPS.K`. A device has `act`, a trigger calls `trip(p)`. A trigger with no wire sets off the nearest device. `BL_TRAPS.{place, join, wire, trip, set, JO}`.
+- [x] Mount and echo box: they hold or repeat the last thing used (gun, melee weapon, power; items too through `window.BL_ITEMS.use(id, x, y, dx, dy)`).
+- [x] Joints (weld hinge spring motor chain) between props, people, walls. Wires and joints point at `p.uid`, never at the object, so scenes can be saved.
+- [x] Undo (six steps, a picture of the room before you act) and six scene slots: `BL_SCENE`. Built on the multiplayer snapshot (snapTake, snapInstall) plus what that leaves out: previous point positions, typed arrays, joints, the floor (`BL_ROOM.save/load`). JSON turns typed arrays into plain objects and that gave NaN bodies: always go through pack/unpack in blsave.js.
+- A system that keeps state outside V, PROPS and the snapshot lists must add it to BL_SCENE.take and put.
+- The undo picture costs about 80 ms on a desktop without a GPU; it waits 60 times its own cost before the next one. Watch for a hitch on the phone.
+- Not synced to multiplayer guests, and undo is off while online.
+- Tests: tools/e2e/traps.test.mjs (every prop placed, drawn and set off; 15 traps checked by what they do; exact save and load; undo).

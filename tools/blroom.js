@@ -79,6 +79,7 @@ addEventListener('load', function go(n) {
   function harm(p, dmg, how, x, y) {
     if (!p || p.dead || p.type === 'pool' || p.story) return;
     const b = bl(p); if (b.frost > 0) dmg *= 3;
+    window.BL_ROOM.onHarm?.(p, dmg, how);
     p.hp = (p.hp ?? 100) - dmg;
     if (p.hp > 0) return;
     if (p.type === 'beaker') return shatterBeaker(p, null);
@@ -199,6 +200,7 @@ addEventListener('load', function go(n) {
         if (!hit) { const s = SCULPT.find((q) => Math.hypot(q.x - x, q.y - y) < r + 20); if (s) hit = { x: s.x, y: s.y - s.h / 2 }; }
         if (!hit && floor) cells(x, r, (c, i) => { if (!hit && (c.ice > .3 || c.glass > .5)) hit = { x: cx(i), y: -4 }; });
         if (!hit) { const g = GLOBE.find((q) => Math.hypot(q.x - x, q.y - y) < r); if (g) hit = g; }
+        if (kind === 'beam') near(x, y, r, (p) => { if (PROPDEF[p.type].blBeam && T - (p.blB ?? -9) > .5) { p.blB = T; PROPDEF[p.type].blBeam(p, x, y); } });
         if (hit) prism(hit.x, hit.y); else if (kind === 'beam') ev('fire', x, y, r * .5, { quiet: true });
         break;
       }
@@ -492,5 +494,7 @@ addEventListener('load', function go(n) {
   };
   const ps1 = physStep; physStep = function (dt) { const r = ps1.apply(this, arguments); swing(); return r; };
 
-  window.BL_ROOM = { ev, harm, heat, breakProp, piece, define, combo, BOOK, found: () => found, zap, steam, density, later, arc, bolt, mat, pdist, near, ignite, bl, box, bloodAt, get F() { return F; }, get SCULPT() { return SCULPT; }, get GLOBE() { return GLOBE; }, get STEAM() { return STEAM; }, get TWIST() { return TWIST; }, at };
+  const save = () => ({ F, room, STEAM, GLOBE, SCULPT, TWIST, FLY });
+  const load = (d) => { clear(); if (!d) return; F = d.F || []; room = d.room; STEAM = d.STEAM || []; GLOBE = d.GLOBE || []; SCULPT = d.SCULPT || []; TWIST = d.TWIST || []; FLY = d.FLY || []; };
+  window.BL_ROOM = { save, load, ev, harm, heat, breakProp, piece, define, combo, BOOK, found: () => found, zap, steam, density, later, arc, bolt, mat, pdist, near, ignite, bl, box, bloodAt, get F() { return F; }, get SCULPT() { return SCULPT; }, get GLOBE() { return GLOBE; }, get STEAM() { return STEAM; }, get TWIST() { return TWIST; }, at };
 });

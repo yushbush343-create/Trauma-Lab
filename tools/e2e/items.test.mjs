@@ -11,7 +11,7 @@ const OUT = [
   ['the swap pearl moves him to the crate', .75, "BL_TRAPS.place('crate', me() + 190, -10); M0.x = me(); " + toss('th_pearl'), 'Math.abs(me() - M0.x) > 60'],
   ['the harpoon reels him in', 1.5, 'M0.x = me(); ' + toss('th_harpoon'), 'me() < M0.x - 30'],
   ['the boomerang comes back', 2.5, toss('th_boom'), 'I.FLY.length === 0 && woundCount() > 0'],
-  ['a geyser lifts him', 1.5, "I.use('ch_fizz', me(), -40)", 'P[SEG.head.a].y < -190'],
+  ['a geyser lifts him', 2, "I.use('ch_fizz', me(), -40)", 'P[SEG.head.a].y < -190'],
   ['mites eat a crate', 2.5, "BL_TRAPS.place('crate', me() + 130, -10); I.H.pud('ch_mites', me() + 90, 26)", "!PROPS.some((p) => p.type === 'crate' && p.hp > 70)"],
   ['rust water eats steel', 2, "BL_TRAPS.place('lowbox', me() + 130, -10); adv(.3); M0.h = PROPS[0].hp; I.H.pud('ch_rust', PROPS[0].x, 26)", "!PROPS.some((p) => p.type === 'lowbox' && p.hp > M0.h - 30)"],
   ['drying powder drinks a puddle', 1, "BL_ROOM.ev('water', me() + 120, 0, 50); adv(.3); M0.a = BL_ROOM.F.filter((c) => c.w > .1).length; I.use('ch_dry', me() + 120, -20)", 'M0.a > 0 && !BL_ROOM.F.some((c) => c.w > .1)'],

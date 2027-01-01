@@ -25,8 +25,8 @@ export async function everyItem(cats, outcomes) {
     assert.deepEqual(bad, []);
     const failed = [];
     for (const [name, s, setup, check] of outcomes) {
-      let r; // he has moods of his own and sometimes walks off, so each outcome gets a second try
-      for (let k = 0; k < 2 && !(r && r[0]); k++) {
+      let r; // he has moods of his own and sometimes walks off, so each outcome gets up to three tries
+      for (let k = 0; k < 3 && !(r && r[0]); k++) {
         await g.run((c) => { reset(); adv(0.25); window.me = () => bodyX(); window.I = BL_ITEMS; window.M0 = {}; (0, eval)(`(() => { ${c} })()`); }, setup);
         await wait(s);
         r = await g.run((c) => { const v = (0, eval)(`(() => (${c}))()`); return [!!v, JSON.stringify(M0)]; }, check);

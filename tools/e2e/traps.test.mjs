@@ -52,17 +52,19 @@ test('a scene loads back exactly as it was saved, and undo goes back one move', 
     const r = await g.run(() => {
       const r1 = (v) => Math.round(v), B = BL_TRAPS;
       const sig = () => JSON.stringify({ people: [BODY0, ...BODIES].map((b) => withBody(b, () => [segs.map((s) => s.wounds.length).join(), r1(V.blood), r1(V.hr), r1(bodyX()), V.act])), props: PROPS.map((p) => [p.type, r1(p.x), r1(p.y), p.hp, p.uid, p.fixed, p.load, p.wires]), T: T.toFixed(2), joints: B.JO().length, pools: POOLS.length, floor: BL_ROOM.F.map((c) => c.w > 0 ? 'w' : '.').join('') });
+      const speeds = () => [BODY0, ...BODIES].flatMap((b) => withBody(b, () => P.flatMap((q) => [q.x - q.px, q.y - q.py])));
       reset(); adv(0.5); addPerson('f'); B.place('crate', 190, -10); B.last = { id: 'bees', x: 0, y: 0 };
       const m = B.place('mount', 200, -200), t = B.place('tplate', -100, -5), b = B.place('wball', -200, -120); B.wire(t, m); B.join('chain', { x: -200, y: -280 }, { x: b.x, y: b.y });
       BL_ROOM.ev('water', 120, 0, 50); stabAt(SEG.chest, 10, 0, 0, []); cutLimbAt(SEG.nearForearm, 10, []); adv(1);
-      const saved = sig(), ok = BL_SCENE.save(5); reset(); adv(0.3); BL_SCENE.load(5); const loaded = sig();
-      const w = woundCount(); adv(2); const later = woundCount(), alive = Number.isFinite(V.blood + P[0].x + V.hr), blood = V.blood;
+      const saved = sig(), v0 = speeds(), ok = BL_SCENE.save(5); reset(); adv(0.3); BL_SCENE.load(5); const loaded = sig(), v1 = speeds(), drift = Math.max(...v0.map((v, i) => Math.abs(v - v1[i])));
+      const w = woundCount(); adv(2); const alive = Number.isFinite(V.blood + P[0].x + V.hr), blood = V.blood;
       BL_SCENE.load(5); selectTool('pistol'); const c = chest(), before = sig();
       useTool({ id: 1, sx: 0, sy: 0, sw: c, cw: c, lw: c, moved: false, t0: T, fired: 0, acc: 0, ang: 0 }, c); adv(0.3); const shot = woundCount();
       BL_SCENE.undo(); localStorage.removeItem('blScene5');
-      return { ok, saved, loaded, w, later, alive, blood, before, shot, undone: sig(), oops };
+      return { ok, saved, loaded, drift, w, alive, blood, before, shot, undone: sig(), oops };
     });
-    assert.ok(r.ok); assert.equal(r.loaded, r.saved); assert.equal(r.later, r.w, 'no wounds appear by themselves after a load'); assert.ok(r.alive && r.blood > 4500);
+    assert.ok(r.ok); assert.equal(r.loaded, r.saved); assert.ok(r.drift < 0.01, 'every point keeps its speed, or wounds appear by themselves: ' + r.drift);
+    assert.ok(r.alive && r.blood > 4500);
     assert.ok(r.shot > r.w, 'the shot landed'); assert.equal(r.undone, r.before); assert.deepEqual(r.oops, []); assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });

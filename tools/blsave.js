@@ -10,14 +10,14 @@ addEventListener('load', function go(n) {
   const online = () => { try { return typeof MP !== 'undefined' && !!(MP && MP.on); } catch (_) { return false; } };
 
   function take() {
-    return pack({ v: 1, map: MAP, s: snapTake(), px: all(() => P.map((q) => [q.px, q.py])), room: BL_ROOM.save(), jo: BL_TRAPS.JO(), items: window.BL_ITEMS?.save() });
+    return pack({ v: 1, map: MAP, s: snapTake(), px: all(() => P.map((q) => [q.px, q.py, q.x, q.y])), room: BL_ROOM.save(), jo: BL_TRAPS.JO(), items: window.BL_ITEMS?.save() });
   }
   function put(text) {
     const d = unpack(text); grab = null; drag = null; HK = null; MWH = null;
     if (d.map && d.map !== MAP) setMap(d.map);
     reset(); STRANDS.length = 0; SNAP.canon = null; SNAP.inst = null; SNAP.sticky = null; // or it only applies the difference to an older scene
     snapInstall(d.s); SNAP.canon = null; SNAP.inst = null;
-    let i = 0; all(() => { const L = d.px[i++] || []; P.forEach((q, k) => { const o = L[k] || [q.x, q.y]; q.px = o[0]; q.py = o[1]; }); });
+    let i = 0; all(() => { const L = d.px[i++] || []; P.forEach((q, k) => { const o = L[k] || [q.x, q.y]; q.px = o[0]; q.py = o[1]; if (o.length > 2) { q.x = o[2]; q.y = o[3]; } }); });
     STRANDS.length = 0; BL_ROOM.load(d.room); BL_TRAPS.setJO(d.jo || []); window.BL_ITEMS?.load(d.items); nowUpdate(); return true;
   }
 

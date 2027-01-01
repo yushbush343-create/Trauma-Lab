@@ -114,4 +114,15 @@ for old, new in overhaul_patches:
     if text.count(old) != 1:
         sys.exit('Overhaul anchor changed: ' + old[:80])
     text = text.replace(old, new, 1)
+# The game looks its words up in packed tables. The lookup is meant to remember each word, but every module keeps a link to
+# the first version of it, which forgets, so each word was unpacked again on every use: 60% of a snapshot, and a part of
+# every frame. This gives those links a memory.
+memo = 'const blMemo=f=>{const c=[];return n=>{const v=c[n];return v===void 0?c[n]=f(n):v}};'
+if memo not in text:
+    first = re.search(r'const (_\w+x_0x[0-9a-f]+)=(_\w+x_0x[0-9a-f]+);\(function\(', text)
+    text, n = re.subn(r'const (_(\w+)x_0x[0-9a-f]+)=(_\2x_0x[0-9a-f]+);', r'const \1=blMemo(\3);', text)
+    if n < 30:
+        sys.exit('Word table anchor changed: %d' % n)
+    i = text.rfind('<script>', 0, first.start()) + len('<script>')
+    text = text[:i] + memo + text[i:]
 html.write_bytes(text.encode('utf8'))

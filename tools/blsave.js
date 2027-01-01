@@ -21,17 +21,24 @@ addEventListener('load', function go(n) {
     STRANDS.length = 0; BL_ROOM.load(d.room); BL_TRAPS.setJO(d.jo || []); window.BL_ITEMS?.load(d.items); nowUpdate(); return true;
   }
 
-  // ---- undo: a picture of the room just before you act. It costs a moment, so a slow phone takes them less often.
-  const U = []; let cost = 0, lastT = -1e9, busy = false;
-  function mark() {
-    const now = performance.now(); if (busy || STORY.on || online() || paused || now - lastT < Math.max(1500, cost * 60)) return;
-    lastT = now; try { U.push(take()); if (U.length > 6) U.shift(); } catch (e) { console.error(e); } cost = performance.now() - now;
+  // ---- undo: a picture of the room just before every move. A move is one touch, however long it lasts; quick taps with the
+  // same tool (a burst of shots) are one move too, or a burst would cost a picture per shot.
+  const U = [], BURST = 400; let cost = 0, lastT = -1e9, lastTool = '', seen = new WeakSet(), busy = false;
+  function mark(d) {
+    if (busy || STORY.on || online() || paused || (d && seen.has(d))) return false;
+    if (d) seen.add(d);
+    const now = performance.now(), same = lastTool === tool && now - lastT < BURST; lastT = now; lastTool = tool; if (same) return false;
+    try { U.push(take()); if (U.length > 6) U.shift(); } catch (e) { console.error(e); return false; } cost = performance.now() - now; return true;
   }
   function undo() {
     const s = U.pop(); if (!s) { emitLog('Nothing to undo yet', 'info'); return false; }
     busy = true; try { put(s); emitLog('Undone · back to just before your last move', 'info'); } catch (e) { console.error(e); reset(); } busy = false; lastT = -1e9; return true;
   }
-  const u0 = useTool; useTool = function (d, w) { if (w && view && TOOL[tool] && TOOL[tool].cat !== 'hand') mark(); return u0.apply(this, arguments); };
+  const u0 = useTool; useTool = function (d, w) {
+    const hand = TOOL[tool]?.cat === 'hand', n = w && view && mark(d), r = u0.apply(this, arguments);
+    if (n && hand && !grab) { U.pop(); lastT = -1e9; } // the hand touched nothing: no move
+    return r;
+  };
 
   // ---- slots
   const read = (i) => { try { return JSON.parse(localStorage.getItem(KEY + i) || 'null'); } catch (_) { return null; } };
@@ -39,7 +46,7 @@ addEventListener('load', function go(n) {
     try { localStorage.setItem(KEY + i, JSON.stringify({ t: Date.now(), n: BODIES.length + 1, p: PROPS.length, map: MAP, d: take() })); emitLog('Scene saved in slot ' + (i + 1), 'good'); return true; }
     catch (e) { emitLog('Could not save: the phone’s storage for the game is full. Delete a slot and try again', 'bad'); return false; }
   }
-  function load(i) { const s = read(i); if (!s) return false; try { mark(); put(s.d); lastT = -1e9; emitLog('Scene ' + (i + 1) + ' loaded', 'good'); return true; } catch (e) { console.error(e); reset(); emitLog('That scene could not be loaded', 'bad'); return false; } }
+  function load(i) { const s = read(i); if (!s) return false; try { lastT = -1e9; mark(); put(s.d); lastT = -1e9; emitLog('Scene ' + (i + 1) + ' loaded', 'good'); return true; } catch (e) { console.error(e); reset(); emitLog('That scene could not be loaded', 'bad'); return false; } }
   let sheet = null;
   function panel() {
     if (sheet) { sheet.remove(); sheet = null; return; }

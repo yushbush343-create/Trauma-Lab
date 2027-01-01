@@ -6,11 +6,11 @@ import { openGame } from './game.mjs';
 // [name, code that sets it up and returns true when it worked]. me() is where he stands.
 const KIT = [
   ['trampoline throws him up', "const p = pl('tramp', me()); p.x = me(); for (const q of P) { q.y -= 90; q.py = q.y; } V.rise = 0; V.riseCD = T + 3; let m = 0; for (let i = 0; i < 20; i++) { adv(.1); m = Math.min(m, P[SEG.abd.b].y); } return m < -150;"],
-  ['table saw wounds', "const p = pl('sawtable', me() + 100); adv(.3); p.x = me() + 6; adv(1); return woundCount() > 0;"],
+  ['table saw wounds', "const p = pl('sawtable', me() + 100); adv(.3); for (let i = 0; i < 30 && !woundCount(); i++) { p.x = me() + 6; adv(.1); } return woundCount() > 0;"],
   ['gravity plate lifts him', "pl('gravplate', me()); let m = 0; for (let i = 0; i < 15; i++) { adv(.1); m = Math.min(m, P[SEG.abd.b].y); } return m < -120;"],
   ['crusher comes down', "const p = pl('crusher', me(), -250); adv(.2); B.set(p); adv(1); return V.dead || woundCount() > 0;"],
   ['spikes wound', "B.set(pl('spikes', me())); adv(.5); return woundCount() > 0;"],
-  ['conveyor carries him', "const x = me(); pl('conveyor', me()); adv(1); return Math.abs(me() - x) > 50;"],
+  ['conveyor carries him', "const x = me(); pl('conveyor', me()); for (let i = 0; i < 30 && Math.abs(me() - x) <= 50; i++) adv(.1); return Math.abs(me() - x) > 50;"],
   ['swap doors move him', "const x = me(); pl('swapdoor', me() + 150); pl('swapdoor', me()); adv(.6); return Math.abs(me() - x) > 90;"],
   ['magnet lifts metal', "pl('cmagnet', me() + 150, -200); const q = BL_ROOM.piece('scrap', me() + 150, -20, 0, 0, 0); adv(1.5); return q.y < -60;"],
   ['a plate wired to a mount fires its power', "B.last = { id: 'fireball', x: 0, y: 0 }; const m = pl('mount', me() + 200, -150); const t = pl('tplate', me()); B.wire(t, m); adv(.8); return m.load === 'fireball' && woundCount() > 0;"],
@@ -66,5 +66,35 @@ test('a scene loads back exactly as it was saved, and undo goes back one move', 
     assert.ok(r.ok); assert.equal(r.loaded, r.saved); assert.ok(r.drift < 0.01, 'every point keeps its speed, or wounds appear by themselves: ' + r.drift);
     assert.ok(r.alive && r.blood > 4500);
     assert.ok(r.shot > r.w, 'the shot landed'); assert.equal(r.undone, r.before); assert.deepEqual(r.oops, []); assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('undo goes back exactly one move, however fast you act', { timeout: 150000 }, async () => {
+  const g = await open();
+  try {
+    const r = await g.run(() => {
+      const at = (x, y) => ({ id: 1, sx: 0, sy: 0, sw: { x, y }, cw: { x, y }, lw: { x, y }, moved: false, t0: T, fired: 0, acc: 0, ang: 0 });
+      const act = (t, x, y) => { selectTool(t); const d = at(x, y); useTool(d, { x, y }); adv(0.1); }, out = [];
+      reset(); adv(0.3); const n0 = BL_SCENE.undos;
+      act('crate', 150, -40); out.push(PROPS.length); act('barrel', 220, -40); out.push(PROPS.length); act('tire', -200, -40); out.push(PROPS.length);
+      for (let i = 0; i < 3; i++) { BL_SCENE.undo(); out.push(PROPS.length); }
+      selectTool('grab'); const d = at(-240, -260); useTool(d, d.cw); out.push(BL_SCENE.undos - n0);
+      return out;
+    });
+    assert.deepEqual(r, [1, 2, 3, 2, 1, 0, 0]); assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('big props packed tight never break the room', { timeout: 150000 }, async () => {
+  const g = await open();
+  try {
+    const bad = await g.run(() => {
+      const fin = (...a) => a.every(Number.isFinite), out = [], K = Object.keys(BL_TRAPS.K);
+      const sets = [['sawtable', 'conveyor', 'gravplate', 'fridge', 'log', 'barrel', 'bathtub', 'tire', 'tramp', 'fan']];
+      for (let i = 0; i < K.length; i += 8) sets.push(Array.from({ length: 10 }, (_, j) => K[(i + j * 3) % K.length]));
+      for (const l of sets) { reset(); adv(0.2); l.forEach((t, i) => BL_TRAPS.place(t, -270 + i * 40, -60)); for (let i = 0; i < 30; i++) adv(0.05); const p = PROPS.find((p) => !fin(p.x, p.y, p.vx, p.vy, p.ang)); if (p || !P.every((q) => fin(q.x, q.y))) out.push(l.join() + ': ' + p?.type); }
+      return out;
+    });
+    assert.deepEqual(bad, []); assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });

@@ -51,3 +51,12 @@ Tests that open the real game: `npm install --prefix tools/e2e`, then `CHROME=/p
 - Names that bite: the game has globals called W, N, G, T, P, V and FACE. A const with the same name inside a pack hides them.
 - Tests wait in game time (T), not in steps: the first moments and big hits run in slow motion.
 - Tests: items.test.mjs and medicine.test.mjs use all 135 once, check that each starts or joins a reaction, and check 26 outcomes.
+
+## Overhaul 2, phase 1: stopped half way (2027-01-02)
+The owner chose to make a new game with its own engine, so this phase ends here. Nothing below is half-built on the branch: the open points were not started.
+- [x] Start: weapon pictures are painted when first looked at (`modLazy`, patched in by build_guns.py). 14 to 15 s before, about 6 s after, same headless desktop test. 2 to 3 s of what is left is the test machine's software graphics.
+- [x] The game's packed word tables now remember what they unpacked (`blMemo`, build_guns.py). A picture for undo went from about 130 ms to 10 to 12 ms, a second with three people from about 180 ms to 130 ms of work.
+- [x] Crash with big props packed tight: two fixed props in contact, or a fixed prop touching the floor, divided by zero mass. Test: traps.test.mjs packs every prop.
+- [x] Undo goes back exactly one move. A move is one touch; quick taps with one tool (under 0.4 s apart) count as one move. Dragging by hand counts when he was really grabbed.
+- [ ] Not started: effects that lower themselves, menu for 1,000+ items, 80 powers, stealing switch, new look.
+- Not tested on a phone.
